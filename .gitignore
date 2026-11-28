@@ -1,0 +1,4 @@
+/.worktrees
+# Emacs autosaves and backups:
+*~
+*\#

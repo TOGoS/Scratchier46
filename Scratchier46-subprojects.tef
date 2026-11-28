@@ -1,0 +1,13 @@
+#format http://ns.nuke24.net/TEF/Formats/SyntaxV0.3
+title: Scratchier46 Subproject List
+
+=project CRAT-15002
+title: Demonstration Allocation
+
+=project CRAT-15003
+title: Another Demonstration Allocation
+
+This was created as a side-effect of testing that
+`scripts/request-new-s46-id.sh` actually works.
+
+We use it as an example in the README.

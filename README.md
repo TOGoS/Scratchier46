@@ -41,9 +41,8 @@ replacing slashes with dashes.  e.g. `.worktrees/crat150003-master`.
 To create a new worktree and branch:
 
 ```sh
-git worktree add .worktrees/crat15003-master
+git worktree add --orphan -b subtrees/crat15003/master .worktrees/crat15003-master
 cd .worktrees/crat15003-master
-git switch --orphan subtrees/crat15003/master
 ```
 
 ## Sub-Project Template

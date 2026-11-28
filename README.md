@@ -27,8 +27,13 @@ This is where we'll record sub-projects.
 
 Sub-projects get their own *completely separate* branches with no shared history.
 
-Subtrees should be named `subtrees/crat` + number + `/` + normal subproject-relative branch name,
+Sub-project branches should be named `subtrees/crat` + number + `/` + normal subproject-relative branch name,
 e.g. `subtrees/crat15003/master`.
+Note that while the branch name prefix includes `subtrees`, most sub-projects
+will *not* actually become git subtrees of the main project.
+If a sub-project is ever added as a git subtree on the main branch,
+its directory name should be the upper-case form of the second path component of the branch name.
+e.g. `./CRAT15003` corresponds to `subtrees/crat15003`.
 
 Think of them as essentially separate repos, just sharing one object store
 and branch/tag namespace (hence the prefixes).

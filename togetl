@@ -6,4 +6,4 @@ export TOGETL_ROOT
 . "$TOGETL_ROOT/scripts/java-env.sh"
 
 exec "$JAVA" -cp "$TOGETL_ROOT/out/classes:$TOGETL_ROOT/lib/*" \
-    net.nuke24.togetl.cli.Main "$@"
+    net.nuke24.s46.crat15004.cli.Main "$@"

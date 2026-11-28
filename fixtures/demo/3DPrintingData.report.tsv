@@ -1,0 +1,25 @@
+kind	entryType	field	count	firstLocation
+as-written-field	part	oopenscad-rendering-ref	1	L971C1...L971C165
+as-written-field	part	stl-ref	1	L433C1...L433C119
+as-written-field	part	sytl-file	1	L383C1...L383C128
+unmapped-entry-type	part		5	L4093C1...L4104C1
+unmapped-entry-type	part-set		4	L860C1...L867C1
+unmapped-field	part	brickholder1-actual-cavity-size	3	L145C1...L145C48
+unmapped-field	part	brickholder1-brick-size	3	L143C1...L143C47
+unmapped-field	part	brickholder1-margin	3	L144C1...L144C25
+unmapped-field	part	member-of	1	L5180C1...L5180C17
+unmapped-field	part	minirail-mating-offset	3	L870C1...L870C31
+unmapped-field	part	obsoleted-by	1	L6060C1...L6060C20
+unmapped-field	part	openscad-rendering-ref	5	L4096C1...L4096C164
+unmapped-field	part	outer-dimensions	2	L5382C1...L5382C38
+unmapped-field	part	short-description	5	L4094C1...L4094C95
+unmapped-field	part	stl-file	5	L4095C1...L4095C106
+unmapped-field	part	tgx11-offset	18	L3473C1...L3473C21
+unmapped-field	part	tgx12-foot-column-offset	5	L6702C1...L6702C33
+unmapped-field	part	togridpile-block-height	3	L3685C1...L3685C34
+unmapped-field	part	togridpile-bottom-segmentation	3	L3649C1...L3649C39
+unmapped-field	part	togridpile-lip-height	3	L3650C1...L3650C29
+unmapped-field	part-set	members	5	L862C1...L862C71
+unmapped-field	part-set	mirror	4	L863C1...L863C49
+unmapped-field	part-set	short-description	4	L861C1...L861C47
+unmapped-field	part-set	update/2026-11-23	1	L4943C1...L4943C30

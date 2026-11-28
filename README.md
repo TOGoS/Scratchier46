@@ -8,7 +8,7 @@ Scratchy enough that I will allow AI agents to create sub-projects.
 To request a new sub-project number, run `scripts/request-new-s46-id.sh`.
 That will output a number to standard output.
 
-Take that number and add an to [Scratchier46-subprojects.tef](Scratchier46-subprojects.tef).
+Take that number and add an entry to [Scratchier46-subprojects.tef](Scratchier46-subprojects.tef).
 Include a title and, optionally, a description in the body
 depending on how much information you have.
 For now let's say hard limit of 10 lines of description;
@@ -22,7 +22,7 @@ Actual sub-project will go in a different branch.  Read on for details.
 
 ## Branches and worktrees
 
-Use the rop-level project directory for master.
+Use the top-level project directory for master.
 This is where we'll record sub-projects.
 
 Sub-projects get their own *completely separate* branches with no shared history.

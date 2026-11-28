@@ -7,11 +7,11 @@ apply to [presumably but not necessarily LLM-based] agentic coding tools.)
 
 ## General agent guidelines in TSoft40
 
-Read [../../docs/TSoft40/AGENT-STARTER.md](https://github.com/TOGoS/TSoft40/blob/master/AGENT-STARTER.md)
+Read [/home/tog/docs/TSoft40/AGENT-STARTER.md](https://github.com/TOGoS/TSoft40/blob/master/AGENT-STARTER.md)
 (if that path is missing locally, fetch the GitHub URL).
 
-Read [../../docs/TSoft40/2026/ai-coding/deno-style-guide.md](https://github.com/TOGoS/TSoft40/blob/master/2026/ai-coding/deno-style-guide.md) for TypeScript work,
-and [../../docs/TSoft40/2026/ai-coding/java-style-guide.md](https://github.com/TOGoS/TSoft40/blob/master/2026/ai-coding/java-style-guide.md) for Java work.
+Read [/home/tog/docs/TSoft40/2026/ai-coding/deno-style-guide.md](https://github.com/TOGoS/TSoft40/blob/master/2026/ai-coding/deno-style-guide.md) for TypeScript work,
+and [/home/tog/docs/TSoft40/2026/ai-coding/java-style-guide.md](https://github.com/TOGoS/TSoft40/blob/master/2026/ai-coding/java-style-guide.md) for Java work.
 
 TSoft40's AGENT-STARTER.md may be updated from time-to-time
 to add specific instructions for different languages/platforms (PHP, Rust, Idris, our own made-up languages, etc).
@@ -28,7 +28,7 @@ Never push to remotes.  Only the human user should ever run `git push`.
 ## Subprojects
 
 Scratchier46 (a.k.a. TOGSOFT-46) exists as an umbrella project
-for quick (or not-so-quick, as thecase may be) sub-projects.
+for quick (or not-so-quick, as the case may be) sub-projects.
 See [README.md](./README.md) for instructions on how to
 allocate a sub-project number and how to name branches and worktrees.
 

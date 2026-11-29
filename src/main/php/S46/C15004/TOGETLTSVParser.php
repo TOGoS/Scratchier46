@@ -15,9 +15,6 @@
  *  - as a streaming stage: constructed with a downstream row sink, then fed
  *    whole lines by invoking it (null to signal end-of-input), pushing each row
  *    straight through so no full row set is ever held in memory.
- *
- * @see S46_C15004_LineSplitter for the chunk->line stage that feeds this one.
- * @see S46_C15004_TOGETLTSVImporter for the SQLite side.
  */
 class S46_C15004_TOGETLTSVParser
 {
@@ -39,18 +36,11 @@ class S46_C15004_TOGETLTSVParser
 		$this->rowSink = $rowSink;
 	}
 
-	/** @return array the aliases accumulated so far (for inspection/debugging). */
-	public function getAliases() { return $this->aliases; }
-
 	/**
-	 * Streaming entry point: consume one line, or null to signal end-of-input.
-	 * Being invokable, a parser can be passed to S46_C15004_LineSplitter's
-	 * constructor as its downstream. In streaming mode the parsed row (if any)
-	 * is pushed to the row sink. On the EOF marker (null) the parser has no
-	 * buffered state to flush, but propagates null downstream so the whole chain
-	 * sees end-of-input uniformly (mirroring the Java pipeline stages).
+	 * Streaming entry point: consume one line, or null to signal end-of-input
+	 * (propagated to the row sink so the whole chain sees EOF uniformly).
 	 * @param string|null $line
-	 * @return array|null the parsed row (or null for blank/directive/EOF).
+	 * @return array|null the parsed row, or null for blank/directive/EOF.
 	 */
 	public function __invoke( $line ) {
 		if( $line === null ) {

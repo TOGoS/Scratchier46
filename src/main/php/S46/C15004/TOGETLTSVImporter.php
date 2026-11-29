@@ -4,30 +4,16 @@
  * Loads TOGETLTSV streams into the statement table.
  *
  * Pipeline (all streaming; nothing is held in memory in full):
- *   Nife_Blob --writeTo--> S46_C15004_LineSplitter --lines-->
- *   S46_C15004_TOGETLTSVParser --rows--> S46_C15004_DBStatementInserter --> PDO
+ *   Nife_Blob -> LineSplitter -> TOGETLTSVParser -> DBStatementInserter -> PDO
  *
- * importBlob() does no filesystem I/O (it reads from any Nife_Blob); the only
- * remaining side effect is the SQLite write, so the whole path is testable
- * against an in-memory database.
+ * importBlob() is the core: it does no filesystem I/O (reads any Nife_Blob), so
+ * it and the stages below it are testable against an in-memory database.
+ * importFile/importFiles add the file layer for the CLI.
  *
- * The statement table mirrors the five stream columns exactly (source, location,
- * subject, predicate, object); leading `#alias` refs are expanded and a
- * `|`-separated datatype suffix is left verbatim. Identical rows are
- * indistinguishable, so there is no surrogate id: INSERT OR IGNORE on the
- * five-column primary key makes reloads idempotent.
- *
- * This is the only place TOGETLTSV is loaded, backing both the CLI
- * (util/load-togetltsv) and any future web-triggered reload.
- *
- * @see S46_C15004_TOGETLTSVParser     pure line grammar
- * @see S46_C15004_LineSplitter        chunk -> line streaming stage
- * @see S46_C15004_DBStatementInserter row -> SQLite insert terminal
+ * @see S46_C15004_TOGETLTSVParser for the five-column grammar and alias rules.
  */
 class S46_C15004_TOGETLTSVImporter extends S46_C15004_Component
 {
-	public const FORMAT_IRI = S46_C15004_TOGETLTSVParser::FORMAT_IRI;
-
 	public static function ensureSchema( PDO $pdo ) {
 		$pdo->exec(
 			'CREATE TABLE IF NOT EXISTS statement ('
@@ -48,24 +34,22 @@ class S46_C15004_TOGETLTSVImporter extends S46_C15004_Component
 	 * @return array{rows:int,skipped:int} inserted vs. ignored duplicate rows.
 	 */
 	public function importBlob( PDO $pdo, Nife_Blob $blob, $label = '<stream>' ) {
-		// Each stage is invokable and constructed with the next, so the chain
-		// reads like the pipeline it runs: blob -> lines -> rows -> DB.
-		$sink = new S46_C15004_DBStatementInserter($pdo);
-		$parser = new S46_C15004_TOGETLTSVParser($sink);
+		// Stages nest, each constructed with the next: the whole chain is driven
+		// by writeTo (feeding byte chunks) plus one null to signal EOF.
+		$inserter = new S46_C15004_DBStatementInserter($pdo);
+		$parser = new S46_C15004_TOGETLTSVParser($inserter);
 		$splitter = new S46_C15004_LineSplitter($parser);
 
 		$pdo->beginTransaction();
 		try {
 			$blob->writeTo($splitter);
-			// Invoking the head of the chain with null flushes any partial last
-			// line, then propagates EOF down (splitter -> parser -> sink).
 			$splitter(null);
 			$pdo->commit();
 		} catch( Exception $e ) {
 			if( $pdo->inTransaction() ) $pdo->rollBack();
 			throw new RuntimeException("{$label}: {$e->getMessage()}", 0, $e);
 		}
-		return $sink->stats();
+		return $inserter->stats();
 	}
 
 	/**

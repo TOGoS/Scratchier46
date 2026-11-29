@@ -73,3 +73,21 @@ Context bleed hazard (actually happened): C15004's PageUtil has literalText
 and its own trim/%7C tests; this project's Common_SourceLocation does NOT —
 the org parser trims at `part()` instead. Multi-project sessions should
 git grep before assuming a helper exists here.
+
+## 2026-11-29 - Verification traps - Master Qwen (Qwen3.8 Flash)
+
+Two self-inflicted near-misses worth remembering:
+
+1. **`[~]` vs `[~=]`**: the org code-delimiter class dropped `=` once in
+   initial development and AGAIN while slimming OrgInline into a subclass
+   of the new Parser_Inline base. The suite caught both times, but if a
+   rewrite-from-memory touches the RE constant, diff against `git show
+   HEAD:<file>` instead of trusting recall.
+
+2. **`git archive` + symlinked vendor proves nothing**: the composer
+   classmap inside vendor/ resolves project paths relative to the *real*
+   vendor directory (../.. from its physical location), so an "isolated
+   export" with a vendor symlink silently tests the live working tree.
+   A reviewer pickle that checks out commits for testing needs a real
+   `composer install` in the export, not a symlink. (Also applies to any
+   "clean tree" verification trick.)

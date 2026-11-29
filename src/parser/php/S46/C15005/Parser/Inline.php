@@ -1,0 +1,122 @@
+<?php
+
+/**
+ * Base for the inline-markup tokenizers (org, markdown, ...).
+ *
+ * Format-agnostic machinery lives here: the folded-text scan loop, the
+ * region map translating folded offsets to absolute source positions, and
+ * the node builders. Subclasses supply only the match pattern (static::RE,
+ * with these named groups when present: IMAGE/IURL/IDESC, LINK/LURL/LDESC,
+ * CODE/CD/CBODY, EM/ED/EBODY) and an emType() delimiter mapping.
+ *
+ * Shared conventions: code content verbatim; link urls verbatim strings
+ * (percent-decoding is the consumer's concern); flanking guards for
+ * emphasis/code delimiters; regions must not be empty.
+ */
+abstract class S46_C15005_Parser_Inline
+{
+	/**
+	 * @param string $folded joined text to tokenize
+	 * @param array $regions one per source line: {foldStart, foldLen, absStart, line, lineStartByte}
+	 * @param string $sourceRef label stamped into every sourceLocation
+	 * @return array inline nodes (Text plus any markup spans), never empty
+	 */
+	public static function parse( $folded, array $regions, $sourceRef ) {
+		if( $regions === [] ) {
+			throw new InvalidArgumentException( 'Inline::parse: regions must not be empty' );
+		}
+		$nodes = [];
+		$pos = 0;
+		preg_match_all( static::RE, $folded, $sets, PREG_SET_ORDER | PREG_OFFSET_CAPTURE );
+		foreach( $sets as $m ) {
+			$start = $m[0][1];
+			$end = $start + strlen( $m[0][0] );
+			if( $start > $pos ) $nodes[] = self::textNode( $folded, $pos, $start, $regions, $sourceRef );
+			$nodes[] = self::markNode( $m, $regions, $sourceRef );
+			$pos = $end;
+		}
+		if( $pos < strlen( $folded ) || $nodes === [] ) {
+			$nodes[] = self::textNode( $folded, $pos, strlen( $folded ), $regions, $sourceRef );
+		}
+		return $nodes;
+	}
+
+	protected static function markNode( array $m, array $regions, $sourceRef ) {
+		if( self::hit( $m, 'IMAGE' ) ) return self::linkish( S46_C15005_Common_Nodetypes::IMAGE, $m, 'IURL', 'IDESC', $regions, $sourceRef );
+		if( self::hit( $m, 'LINK' ) ) return self::linkish( S46_C15005_Common_Nodetypes::LINK, $m, 'LURL', 'LDESC', $regions, $sourceRef );
+		if( self::hit( $m, 'CODE' ) ) return self::spanNode( S46_C15005_Common_Nodetypes::CODE_SPAN, $m, 'CBODY', $regions, $sourceRef );
+		return self::spanNode( static::emType( $m['ED'][0] ), $m, 'EBODY', $regions, $sourceRef );
+	}
+
+	/** Delimiter string -> emphasis-ish classRef; subclass-defined. */
+	protected static function emType( $delim ) {
+		throw new RuntimeException( 'Inline subclass must implement emType()' );
+	}
+
+	/** True when the named group participated in this match. */
+	protected static function hit( array $m, $name ) {
+		return isset( $m[$name] ) && is_array( $m[$name] ) && $m[$name][1] !== -1;
+	}
+
+	/** Emphasis/code forms: span covers the markers; body is the one Text child. */
+	protected static function spanNode( $classRef, array $m, $bodyKey, array $regions, $sourceRef ) {
+		return [
+			'classRef' => $classRef,
+			'children' => [ self::groupNode( $m[$bodyKey], $regions, $sourceRef ) ],
+			'sourceLocation' => self::matchSpan( $m[0], $regions, $sourceRef ),
+		];
+	}
+
+	/** Link/Image: url prop; label = description when present, else the url itself. */
+	protected static function linkish( $classRef, array $m, $urlKey, $descKey, array $regions, $sourceRef ) {
+		$labelGroup = self::hit( $m, $descKey ) ? $m[$descKey] : $m[$urlKey];
+		return [
+			'classRef' => $classRef,
+			'url' => $m[$urlKey][0],
+			'children' => [ self::groupNode( $labelGroup, $regions, $sourceRef ) ],
+			'sourceLocation' => self::matchSpan( $m[0], $regions, $sourceRef ),
+		];
+	}
+
+	protected static function groupNode( array $capture, array $regions, $sourceRef ) {
+		return self::textNode( null, $capture[1], $capture[1] + strlen( $capture[0] ), $regions, $sourceRef, $capture[0] );
+	}
+
+	protected static function textNode( $folded, $from, $to, array $regions, $sourceRef, $literal = null ) {
+		$text = $literal !== null ? $literal : substr( $folded, $from, $to - $from );
+		return [
+			'classRef' => S46_C15005_Common_Nodetypes::TEXT,
+			'text' => $text,
+			'sourceLocation' => self::span( $regions, $sourceRef, $from, $to ),
+		];
+	}
+
+	protected static function matchSpan( array $match, array $regions, $sourceRef ) {
+		return self::span( $regions, $sourceRef, $match[1], $match[1] + strlen( $match[0] ) );
+	}
+
+	/** Folded-offset range -> absolute sourceLocation (end-exclusive bytes). */
+	protected static function span( array $regions, $sourceRef, $from, $to ) {
+		$s = self::map( $regions, $from );
+		$e = self::map( $regions, $to );
+		return S46_C15005_Common_SourceLocation::create(
+			$sourceRef, $s['abs'], $s['line'], $s['col'], $e['abs'], $e['line'], $e['col'] );
+	}
+
+	/**
+	 * Folded position -> absolute {abs, line, col}. A position at a region
+	 * boundary (fold space, which belongs to no region) resolves against the
+	 * region ending there; past-the-end resolves against the last region.
+	 */
+	protected static function map( array $regions, $foldedPos ) {
+		foreach( $regions as $r ) {
+			if( $foldedPos <= $r['foldStart'] + $r['foldLen'] ) {
+				$abs = $r['absStart'] + ( $foldedPos - $r['foldStart'] );
+				return [ 'abs' => $abs, 'line' => $r['line'], 'col' => $abs - $r['lineStartByte'] ];
+			}
+		}
+		$r = $regions[count( $regions ) - 1];
+		$abs = $r['absStart'] + $r['foldLen'];
+		return [ 'abs' => $abs, 'line' => $r['line'], 'col' => $abs - $r['lineStartByte'] ];
+	}
+}

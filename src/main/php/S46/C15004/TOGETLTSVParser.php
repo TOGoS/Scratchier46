@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Pure TOGETLTSV 202601 line parser. No I/O: it turns text lines into rows.
+ * TOGETLTSV 202601 parser. Turns text lines into five-column rows; no I/O.
  *
  * Each data line is five whitespace-separated columns:
  *   source location subject predicate object
@@ -10,20 +10,56 @@
  * appear in a URI) is left verbatim. Blank lines, comments, and non-#alias/
  * #format directives yield null.
  *
- * The statement table mirrors these five columns exactly, so no surrogate id
- * is needed; callers dedupe via the primary key.
+ * Usable two ways:
+ *  - directly, via parseLine()/parseAll() (pure, good for unit tests); or
+ *  - as a streaming sink: constructed with a `$rowSink` callable, then fed
+ *    whole lines via accept() (null to signal end-of-input), pushing each row
+ *    straight through so no full row set is ever held in memory.
  *
- * @see S46_C15004_Importer for the I/O side (files + SQLite).
+ * @see S46_C15004_LineSplitter for the chunk->line stage that feeds accept().
+ * @see S46_C15004_TOGETLTSVImporter for the SQLite side.
  */
-class S46_C15004_TogetltsvParser
+class S46_C15004_TOGETLTSVParser
 {
 	public const FORMAT_IRI = 'urn:uuid:b783bac7-58e9-4340-93ef-7973914732d5';
 
 	/** @var array alias-name => expanded target */
 	private $aliases = [];
 
+	/** @var callable|null(array $row):void downstream row sink (streaming mode) */
+	private $rowSink;
+
+	/** @var int lines accepted so far (1-based); used for error messages */
+	private $lineno = 0;
+
+	/**
+	 * @param callable|null $rowSink receives each parsed row (array of 5 strings).
+	 */
+	public function __construct( ?callable $rowSink = null ) {
+		$this->rowSink = $rowSink;
+	}
+
 	/** @return array the aliases accumulated so far (for inspection/debugging). */
 	public function getAliases() { return $this->aliases; }
+
+	/**
+	 * Streaming sink entry point: consume one line, or null to signal
+	 * end-of-input (flush + propagate). In streaming mode the parsed row (if
+	 * any) is pushed to the row sink. The parser holds no buffered state, so a
+	 * null carries no data to flush; it exists only so the same callable can
+	 * sit behind S46_C15004_LineSplitter.
+	 * @param string|null $line
+	 * @return array|null the parsed row (or null for blank/directive/EOF).
+	 */
+	public function accept( $line ) {
+		if( $line === null ) return null;
+		$this->lineno++;
+		$row = $this->parseLine($line, $this->lineno);
+		if( $row !== null && $this->rowSink !== null ) {
+			call_user_func($this->rowSink, $row);
+		}
+		return $row;
+	}
 
 	/**
 	 * Parse a single line.
@@ -70,13 +106,13 @@ class S46_C15004_TogetltsvParser
 	 */
 	public function parseAll( array $lines ) {
 		$this->aliases = [];
+		$this->lineno = 0;
 		$rows = [];
-		$lineno = 0;
 		foreach( $lines as $line ) {
-			$lineno++;
-			$row = $this->parseLine($line, $lineno);
+			$row = $this->accept($line);
 			if( $row !== null ) $rows[] = $row;
 		}
+		$this->accept(null);
 		return $rows;
 	}
 

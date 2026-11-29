@@ -67,7 +67,7 @@ class S46_C15004_Registry
 	}
 
 	public function loadDatabase() { return new S46_C15004_Database($this); }
-	public function loadImporter() { return new S46_C15004_Importer($this); }
+	public function loadImporter() { return new S46_C15004_TOGETLTSVImporter($this); }
 	public function loadRouter()  { return new S46_C15004_Router($this); }
 
 	/** Directory holding view templates (src/views/php). */

@@ -3,25 +3,30 @@
 /**
  * Loads TOGETLTSV streams into the statement table.
  *
- * The read side is expressed as Nife blobs (see S46_C15004_TogetltsvParser for
- * the pure line grammar), so importBlob does no filesystem I/O. The write side
- * is the statement table, which is inherently a side effect, so the whole
- * importer's behavior is only free of I/O when handed an in-memory PDO.
+ * Pipeline (all streaming; nothing is held in memory in full):
+ *   Nife_Blob --writeTo--> S46_C15004_LineSplitter --lines-->
+ *   S46_C15004_TOGETLTSVParser --rows--> S46_C15004_StatementSink --> PDO
+ *
+ * importBlob() does no filesystem I/O (it reads from any Nife_Blob); the only
+ * remaining side effect is the SQLite write, so the whole path is testable
+ * against an in-memory database.
  *
  * The statement table mirrors the five stream columns exactly (source, location,
- * subject, predicate, object); each term's leading token has its `#alias`
- * prefixes expanded, while a `|`-separated datatype suffix is left verbatim.
- * Identical rows are indistinguishable, so there is no surrogate id: INSERT OR
- * IGNORE on the five-column primary key makes reloads idempotent.
+ * subject, predicate, object); leading `#alias` refs are expanded and a
+ * `|`-separated datatype suffix is left verbatim. Identical rows are
+ * indistinguishable, so there is no surrogate id: INSERT OR IGNORE on the
+ * five-column primary key makes reloads idempotent.
  *
  * This is the only place TOGETLTSV is loaded, backing both the CLI
  * (util/load-togetltsv) and any future web-triggered reload.
  *
- * @see S46_C15004_TogetltsvParser for the pure parsing/alias logic.
+ * @see S46_C15004_TOGETLTSVParser   pure line grammar
+ * @see S46_C15004_LineSplitter      chunk -> line streaming stage
+ * @see S46_C15004_StatementSink     row -> SQLite streaming sink
  */
-class S46_C15004_Importer extends S46_C15004_Component
+class S46_C15004_TOGETLTSVImporter extends S46_C15004_Component
 {
-	public const FORMAT_IRI = S46_C15004_TogetltsvParser::FORMAT_IRI;
+	public const FORMAT_IRI = S46_C15004_TOGETLTSVParser::FORMAT_IRI;
 
 	public static function ensureSchema( PDO $pdo ) {
 		$pdo->exec(
@@ -43,37 +48,22 @@ class S46_C15004_Importer extends S46_C15004_Component
 	 * @return array{rows:int,skipped:int} inserted vs. ignored duplicate rows.
 	 */
 	public function importBlob( PDO $pdo, Nife_Blob $blob, $label = '<stream>' ) {
-		$insert = $pdo->prepare(
-			'INSERT OR IGNORE INTO statement'
-			.' (source, location, subject, predicate, object)'
-			.' VALUES (?, ?, ?, ?, ?)'
-		);
-		$parser = new S46_C15004_TogetltsvParser();
-		$lines = explode("\n", Nife_Util::stringifyBlob($blob));
+		$sink = new S46_C15004_StatementSink($pdo);
+		$parser = new S46_C15004_TOGETLTSVParser($sink->asRowSink());
+		$splitter = new S46_C15004_LineSplitter([$parser, 'accept']);
 
-		$inserted = 0;
-		$ignored = 0;
 		$pdo->beginTransaction();
 		try {
-			$lineno = 0;
-			foreach( $lines as $line ) {
-				$lineno++;
-				try {
-					$row = $parser->parseLine($line, $lineno);
-				} catch( RuntimeException $e ) {
-					throw new RuntimeException("{$label}: {$e->getMessage()}", 0, $e);
-				}
-				if( $row === null ) continue;
-				$insert->execute($row);
-				if( $insert->rowCount() > 0 ) $inserted++;
-				else $ignored++;
-			}
+			$blob->writeTo([$splitter, 'accept']);
+			// accept(null) flushes any partial last line, then signals EOF down
+			// the chain (splitter -> parser->accept(null)).
+			$splitter->accept(null);
 			$pdo->commit();
 		} catch( Exception $e ) {
 			if( $pdo->inTransaction() ) $pdo->rollBack();
-			throw $e;
+			throw new RuntimeException("{$label}: {$e->getMessage()}", 0, $e);
 		}
-		return ['rows'=>$inserted, 'skipped'=>$ignored];
+		return $sink->stats();
 	}
 
 	/**

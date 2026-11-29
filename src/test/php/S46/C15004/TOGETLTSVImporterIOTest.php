@@ -2,24 +2,24 @@
 
 /**
  * Importer tests that touch the database (and, for the file path, a temp file).
- * These are the I/O cases; the pure grammar lives in TogetltsvParserTest.
+ * These are the I/O cases; the pure grammar lives in TOGETLTSVParserTest.
  * The DB is in-memory (sqlite::memory:), so no files persist between runs.
  */
-class S46_C15004_ImporterIOTest extends TOGoS_SimplerTest_TestCase
+class S46_C15004_TOGETLTSVImporterIOTest extends TOGoS_SimplerTest_TestCase
 {
 	private function importer() {
-		return new S46_C15004_Importer(new S46_C15004_Registry('/tmp'));
+		return new S46_C15004_TOGETLTSVImporter(new S46_C15004_Registry('/tmp'));
 	}
 
 	private function memoryDb() {
 		$pdo = new PDO('sqlite::memory:');
 		$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-		S46_C15004_Importer::ensureSchema($pdo);
+		S46_C15004_TOGETLTSVImporter::ensureSchema($pdo);
 		return $pdo;
 	}
 
 	private function sampleStream() {
-		$fmt = S46_C15004_TogetltsvParser::FORMAT_IRI;
+		$fmt = S46_C15004_TOGETLTSVParser::FORMAT_IRI;
 		return implode("\n", [
 			"#format {$fmt}",
 			'#alias togetl: tag:nuke24.net,2026-11:togetl:',
@@ -56,9 +56,39 @@ class S46_C15004_ImporterIOTest extends TOGoS_SimplerTest_TestCase
 		$this->assertEquals(2, $total, 'table still has two rows');
 	}
 
+	public function testImportBlob_streamsAcrossChunkBoundaries() {
+		// Same stream, but delivered in awkward chunks that split lines mid-token
+		// and even mid-newline, to prove the LineSplitter reassembles correctly.
+		$fmt = S46_C15004_TOGETLTSVParser::FORMAT_IRI;
+		$full = "#format {$fmt}\n"
+			."#alias togetl: tag:nuke24.net,2026-11:togetl:\n"
+			."#alias gen: tag:nuke24.net,2026-11:general:\n"
+			."gen:part1 L1C1 gen:name gen:p data:,Violate%20Value\n";
+		// Split arbitrarily, including right before a "\n" and inside "data:,".
+		$chunks = str_split($full, 7);
+
+		$pdo = $this->memoryDb();
+		$result = $this->importer()->importBlob($pdo, new Nife_CatBlob($chunks), 'chunked');
+		$this->assertEquals(1, $result['rows'], 'one row reassembled across chunks');
+		$row = $pdo->query('SELECT source,subject,predicate,object FROM statement')->fetch(PDO::FETCH_ASSOC);
+		$this->assertEquals('tag:nuke24.net,2026-11:general:part1', $row['source'], 'source expanded');
+		$this->assertEquals('data:,Violate%20Value', $row['object'], 'object intact across split');
+	}
+
+	public function testImportBlob_noTrailingNewline() {
+		$fmt = S46_C15004_TOGETLTSVParser::FORMAT_IRI;
+		// deliberately no trailing \n on the last data line
+		$stream = "#format {$fmt}\n"
+			."#alias gen: tag:nuke24.net,2026-11:general:\n"
+			."gen:s L1C1 gen:p1 gen:p2 data:,x";
+		$pdo = $this->memoryDb();
+		$result = $this->importer()->importBlob($pdo, new Nife_StringBlob($stream), 'notrail');
+		$this->assertEquals(1, $result['rows'], 'unterminated final line still flushed');
+	}
+
 	public function testImportBlob_rollsBackOnBadLine() {
 		$pdo = $this->memoryDb();
-		$bad = "#format ".S46_C15004_TogetltsvParser::FORMAT_IRI."\n"
+		$bad = "#format ".S46_C15004_TOGETLTSVParser::FORMAT_IRI."\n"
 			."good line\n"            // 3 columns -> invalid
 			."imp L1 sub pred obj\n"; // valid
 		$threw = false;
@@ -82,7 +112,7 @@ class S46_C15004_ImporterIOTest extends TOGoS_SimplerTest_TestCase
 		try {
 			$pdo = new PDO('sqlite:'.$dbPath);
 			$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-			S46_C15004_Importer::ensureSchema($pdo);
+			S46_C15004_TOGETLTSVImporter::ensureSchema($pdo);
 			$result = $this->importer()->importFile($pdo, $streamPath);
 			$this->assertEquals(2, $result['rows'], 'file rows inserted');
 		} finally {

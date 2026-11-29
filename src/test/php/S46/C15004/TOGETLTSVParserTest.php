@@ -1,13 +1,13 @@
 <?php
 
 /**
- * Pure tests for S46_C15004_TogetltsvParser: no database, no filesystem.
+ * Pure tests for S46_C15004_TOGETLTSVParser: no database, no filesystem.
  * Run under bare phpsimplertest with no grants.
  */
-class S46_C15004_TogetltsvParserTest extends TOGoS_SimplerTest_TestCase
+class S46_C15004_TOGETLTSVParserTest extends TOGoS_SimplerTest_TestCase
 {
 	public function testParseLine_expandsFiveColumns() {
-		$p = new S46_C15004_TogetltsvParser();
+		$p = new S46_C15004_TOGETLTSVParser();
 		$p->parseLine('#alias gen: tag:nuke24.net,2026-11:general:');
 		$row = $p->parseLine(
 			'import1 L1C1 gen:Foo gen:bar data:,hi', 1);
@@ -23,47 +23,47 @@ class S46_C15004_TogetltsvParserTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testParseLine_skipsBlankCommentAndDirectives() {
-		$p = new S46_C15004_TogetltsvParser();
+		$p = new S46_C15004_TOGETLTSVParser();
 		$this->assertNull($p->parseLine('', 1), 'blank line');
 		$this->assertNull($p->parseLine('   ', 2), 'whitespace line');
 		$this->assertNull($p->parseLine('# not a directive', 3), 'free comment');
 		$this->assertNull($p->parseLine(
-			'#format '.S46_C15004_TogetltsvParser::FORMAT_IRI, 4), 'valid format line');
+			'#format '.S46_C15004_TOGETLTSVParser::FORMAT_IRI, 4), 'valid format line');
 	}
 
 	public function testParseLine_passesThroughUnknownDirectives() {
-		$p = new S46_C15004_TogetltsvParser();
+		$p = new S46_C15004_TOGETLTSVParser();
 		$this->assertNull($p->parseLine('#somethingelse foo bar', 1), 'unknown directive ignored');
 	}
 
 	public function testWrongColumnCountThrows() {
-		$p = new S46_C15004_TogetltsvParser();
+		$p = new S46_C15004_TOGETLTSVParser();
 		$this->expectException('RuntimeException');
 		$p->parseLine('only four fields here', 1);
 	}
 
 	public function testBadFormatIriThrows() {
-		$p = new S46_C15004_TogetltsvParser();
+		$p = new S46_C15004_TOGETLTSVParser();
 		$this->expectException('RuntimeException');
 		$p->parseLine('#format urn:uuid:not-the-right-format', 1);
 	}
 
 	public function testFormatWithoutIriThrows() {
-		$p = new S46_C15004_TogetltsvParser();
+		$p = new S46_C15004_TOGETLTSVParser();
 		$this->expectException('RuntimeException');
 		$p->parseLine('#format', 1);
 	}
 
 	public function testAliasWithWrongArityThrows() {
-		$p = new S46_C15004_TogetltsvParser();
+		$p = new S46_C15004_TOGETLTSVParser();
 		$this->expectException('RuntimeException');
 		$p->parseLine('#alias lonely-name', 1);
 	}
 
 	public function testParseAll_returnsOnlyDataRows() {
-		$p = new S46_C15004_TogetltsvParser();
+		$p = new S46_C15004_TOGETLTSVParser();
 		$rows = $p->parseAll([
-			'#format '.S46_C15004_TogetltsvParser::FORMAT_IRI,
+			'#format '.S46_C15004_TOGETLTSVParser::FORMAT_IRI,
 			'#alias a: http://e/a/',
 			'',
 			'x - a:subj a:pred a:obj',
@@ -79,7 +79,7 @@ class S46_C15004_TogetltsvParserTest extends TOGoS_SimplerTest_TestCase
 
 	public function testExpandAlias_exactMatchReturnsTarget() {
 		$this->assertEquals('http://e/a/',
-			S46_C15004_TogetltsvParser::expandAlias('a:', ['a:'=>'http://e/a/']),
+			S46_C15004_TOGETLTSVParser::expandAlias('a:', ['a:'=>'http://e/a/']),
 			'token equal to alias expands to bare target');
 	}
 
@@ -89,27 +89,27 @@ class S46_C15004_TogetltsvParserTest extends TOGoS_SimplerTest_TestCase
 			'gen:'=>'http://e/general/',
 		];
 		$this->assertEquals('http://e/general/name',
-			S46_C15004_TogetltsvParser::expandAlias('gen:name', $aliases),
+			S46_C15004_TOGETLTSVParser::expandAlias('gen:name', $aliases),
 			'longest namespace alias applied');
 	}
 
 	public function testExpandAlias_ignoresNonNamespaceAlias() {
 		// An alias not ending in : # / must not prefix-match.
 		$this->assertEquals('abc:xyz',
-			S46_C15004_TogetltsvParser::expandAlias('abc:xyz', ['abc'=>'BAD/']),
+			S46_C15004_TOGETLTSVParser::expandAlias('abc:xyz', ['abc'=>'BAD/']),
 			'non-namespace alias is not a prefix match');
 	}
 
 	public function testExpandAlias_noMatchPassesThrough() {
 		$this->assertEquals('http://elsewhere/x',
-			S46_C15004_TogetltsvParser::expandAlias('http://elsewhere/x', ['a:'=>'http://e/a/']),
+			S46_C15004_TOGETLTSVParser::expandAlias('http://elsewhere/x', ['a:'=>'http://e/a/']),
 			'unmatched token unchanged');
 	}
 
 	public function testExpandHead_expandsLeadingRefOnly() {
 		$aliases = ['d:'=>'http://e/d/'];
 		$this->assertEquals('http://e/d/x|d:not-expanded',
-			S46_C15004_TogetltsvParser::expandHead('d:x|d:not-expanded', $aliases),
+			S46_C15004_TOGETLTSVParser::expandHead('d:x|d:not-expanded', $aliases),
 			'first ref expands, everything from first | stays verbatim');
 	}
 
@@ -117,14 +117,14 @@ class S46_C15004_TogetltsvParserTest extends TOGoS_SimplerTest_TestCase
 		$aliases = ['xsd:'=>'http://www.w3.org/2001/XMLSchema#'];
 		// data: payload has no alias; the |datatype token is left verbatim (MVP).
 		$this->assertEquals('data:,123|xsd:integer',
-			S46_C15004_TogetltsvParser::expandHead('data:,123|xsd:integer', $aliases),
+			S46_C15004_TOGETLTSVParser::expandHead('data:,123|xsd:integer', $aliases),
 			'data: head has no alias match; suffix kept raw');
 	}
 
 	public function testIsNamespaceAlias_detectsTrailingSeparators() {
-		$this->assertTrue(S46_C15004_TogetltsvParser::isNamespaceAlias('a:'), 'colon');
-		$this->assertTrue(S46_C15004_TogetltsvParser::isNamespaceAlias('a#'), 'hash');
-		$this->assertTrue(S46_C15004_TogetltsvParser::isNamespaceAlias('a/'), 'slash');
-		$this->assertFalse(S46_C15004_TogetltsvParser::isNamespaceAlias('a'), 'bare');
+		$this->assertTrue(S46_C15004_TOGETLTSVParser::isNamespaceAlias('a:'), 'colon');
+		$this->assertTrue(S46_C15004_TOGETLTSVParser::isNamespaceAlias('a#'), 'hash');
+		$this->assertTrue(S46_C15004_TOGETLTSVParser::isNamespaceAlias('a/'), 'slash');
+		$this->assertFalse(S46_C15004_TOGETLTSVParser::isNamespaceAlias('a'), 'bare');
 	}
 }

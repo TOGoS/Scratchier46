@@ -4,9 +4,9 @@
 /**
  * Thin CLI: load one or more TOGETLTSV streams into the database.
  *
- * All real work is in the S46_C15004_Importer component, which is also what a
- * web-triggered reload would call. This script only builds the Registry from the
- * arguments and prints a summary.
+ * All real work is in the S46_C15004_TOGETLTSVImporter component, which is also
+ * what a web-triggered reload would call. This script only builds the Registry
+ * from the arguments and prints a summary.
  *
  * Usage: util/load-togetltsv [--reset] <stream.togetltsv> [...]
  */

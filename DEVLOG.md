@@ -239,3 +239,22 @@ appear at the exact point the page stopped rendering, instead of a clean 500
 that hides which template line broke. Verified with a deliberately-throwing
 template: `HTTP/1.0 200`, partial HTML, full backtrace appended inline.
 (Bootstrap also leaves `display_errors` on.)
+
+### Dot-relative link generation (2026-11-29T09 - Master Qwen)
+
+Generated inter-page links are `./page?query` form. All app pages are
+depth-1 siblings under whatever mount the browser sees, so dot-relative
+links resolve correctly through any prefix a reverse proxy adds, strips, or
+outright rewrites — server-side code cannot know that prefix, and need not.
+
+Removed the old `basePath` derivation from `SCRIPT_NAME` (Request/Router):
+it was guesswork that stays wrong behind path-rewriting proxies. `basePath`
+remains only as an *explicit* PageUtil param — an embedding host that mounts
+us under a prefix lacking a trailing slash (`/app`, where the mount itself is
+a served page and `./` would resolve above it) is the one case needing
+absolute links, and that host knows the truth while we can't.
+
+Verified by crawling 5 pages under (a) plain docroot, (b) prefix mount that
+also lies about SCRIPT_NAME, and (c) a hostile proxy rewriting
+`/public/togetl/...` while the app is told `/ignored-inner`: 1013 distinct
+links, all relative, all resolving to 200 in every case.

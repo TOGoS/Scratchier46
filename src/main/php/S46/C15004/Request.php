@@ -12,15 +12,13 @@ class S46_C15004_Request implements Nife_HTTP_Request
 	protected $queryString;
 	protected $params;
 	protected $headers;
-	protected $basePath;
 
-	public function __construct( $method, $pathInfo, $queryString = '', array $params = [], array $headers = [], $basePath = '' ) {
+	public function __construct( $method, $pathInfo, $queryString = '', array $params = [], array $headers = [] ) {
 		$this->method = strtoupper($method);
 		$this->pathInfo = $pathInfo;
 		$this->queryString = $queryString;
 		$this->params = $params;
 		$this->headers = $headers;
-		$this->basePath = $basePath;
 	}
 
 	public static function fromGlobals() {
@@ -42,18 +40,12 @@ class S46_C15004_Request implements Nife_HTTP_Request
 			$pathInfo = substr($pathInfo, strlen($script));
 		}
 		if( $pathInfo === '' ) $pathInfo = '/';
-		// Mount prefix for generated links: the script's directory. Under
-		// `php -S -t www` SCRIPT_NAME == the request path (dirname '/'), so this
-		// is empty unless Apache mounts the app under a subdirectory.
-		$basePath = ($script !== '' && preg_match('/\.php$/', $script))
-			? rtrim(str_replace('\\', '/', dirname($script)), '/')
-			: '';
 		$queryString = isset($server['QUERY_STRING']) ? $server['QUERY_STRING'] : '';
 		$params = isset($_GET) ? $_GET : [];
 		$headers = self::collectHeaders($server);
 		return new self(
 			isset($server['REQUEST_METHOD']) ? $server['REQUEST_METHOD'] : 'GET',
-			$pathInfo, $queryString, $params, $headers, $basePath
+			$pathInfo, $queryString, $params, $headers
 		);
 	}
 
@@ -79,7 +71,6 @@ class S46_C15004_Request implements Nife_HTTP_Request
 
 	// --- routing helpers (beyond the interface) ---
 	public function getPathInfo() { return $this->pathInfo; }
-	public function getBasePath() { return $this->basePath; }
 	public function getParams() { return $this->params; }
 	public function getParam( $key, $default = null ) {
 		return array_key_exists($key, $this->params) ? $this->params[$key] : $default;

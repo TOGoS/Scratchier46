@@ -27,7 +27,6 @@ class S46_C15004_Router extends S46_C15004_Component
 	 * @return S46_C15004_PageAction|null
 	 */
 	protected function requestToAction( Nife_HTTP_Request $request, $path, array $params ) {
-		$params['basePath'] = $this->basePath($request);
 		switch( $path ) {
 			case '':
 			case '/':
@@ -62,11 +61,6 @@ class S46_C15004_Router extends S46_C15004_Component
 		$qs = parse_url($request->getUri(), PHP_URL_QUERY);
 		if( $qs ) parse_str($qs, $query);
 		return $query;
-	}
-
-	/** Mount prefix for generated links, from the request (empty for foreign ones). */
-	protected function basePath( Nife_HTTP_Request $request ) {
-		return $request instanceof S46_C15004_Request ? $request->getBasePath() : '';
 	}
 
 	protected function isStaticAsset( $path ) {

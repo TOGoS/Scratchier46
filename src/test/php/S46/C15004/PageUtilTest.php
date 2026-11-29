@@ -42,4 +42,20 @@ class S46_C15004_PageUtilTest extends TOGoS_SimplerTest_TestCase
 		$this->assertEquals("a\nb", S46_C15004_PageUtil::literalText('data:,a%0Ab%0A'),
 			'interior newlines kept; only the tail is trimmed');
 	}
+
+	public function testUrlDefaultsToRelative() {
+		$pu = new S46_C15004_PageUtil(new S46_C15004_Registry('/nonexistent-root'), []);
+		$this->assertEquals('./parts', $pu->url('/parts'), 'dot-relative: resolves against the current directory');
+		$this->assertEquals('./part?uri=x%20y', $pu->url('/part', ['uri' => 'x y']), 'query appended');
+		$this->assertEquals('./subject?uri=a%2Fb%23c', $pu->url('/subject', ['uri' => 'a/b#c']), 'RFC3986-encodes');
+	}
+
+	public function testUrlRespectsExplicitBasePath() {
+		$pu = new S46_C15004_PageUtil(new S46_C15004_Registry('/nonexistent-root'), ['basePath' => '/app']);
+		$this->assertEquals('/app/parts', $pu->url('/parts'), 'mount prefix prepended');
+		$pu = new S46_C15004_PageUtil(new S46_C15004_Registry('/nonexistent-root'), ['basePath' => '/app/']);
+		$this->assertEquals('/app/parts', $pu->url('/parts'), 'trailing slash normalized');
+		$pu = new S46_C15004_PageUtil(new S46_C15004_Registry('/nonexistent-root'), ['basePath' => '']);
+		$this->assertEquals('/parts', $pu->url('/parts'), 'explicit empty = server-root absolute');
+	}
 }

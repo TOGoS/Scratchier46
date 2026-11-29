@@ -84,16 +84,24 @@ class S46_C15004_PageUtil extends S46_C15004_Component
 		return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 	}
 
-	/** Build an app URL from the current script base. */
+	/**
+	 * Build a URL for a generated page. Default is relative to the current
+	 * page's directory: all pages are depth-1 siblings under the mount, so
+	 * relative links survive whatever prefix reaches the router (subdirectory,
+	 * reverse-proxy rewrites, plain root) with no configuration. Pass a
+	 * `basePath` param to force absolute links under a known mount prefix
+	 * (e.g. an embedding host serving us at a prefix with no trailing slash,
+	 * the one case where relative resolution escapes the mount).
+	 */
 	public function url( $path, array $query = [] ) {
-		$base = $this->basePath();
 		$qs = $query ? '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986) : '';
-		return $base.$path.$qs;
-	}
-
-	protected function basePath() {
-		if( isset($this->params['basePath']) ) return rtrim($this->params['basePath'], '/');
-		return '';
+		if( isset($this->params['basePath']) ) {
+			return rtrim($this->params['basePath'], '/').$path.$qs;
+		}
+		// './' makes the relativity explicit; resolution is identical to the
+		// bare form and depends only on the browser-visible URL, so any prefix
+		// a reverse proxy adds or strips is irrelevant.
+		return './'.ltrim($path, '/').$qs;
 	}
 
 	public function subjectUrl( $uri ) {

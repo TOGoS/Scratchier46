@@ -1,0 +1,33 @@
+{
+	"name": "togos/s46-c15005",
+	"description": "Structured document model with Org/Markdown/HTML parsers and emitters (Scratchier46-C15005)",
+	"type": "library",
+	"license": "MIT",
+	"require": {
+		"php": ">=7.4",
+		"ryprop/nife": "^0.2.12",
+		"earthit/php-common": "^1.5.0"
+	},
+	"require-dev": {
+		"togos/simpler-test": "^1.2"
+	},
+	"autoload": {
+		"psr-0": {
+			"S46_C15005_Common_": "src/common/php/",
+			"S46_C15005_Doc_": "src/doc/php/",
+			"S46_C15005_Parser_": "src/parser/php/",
+			"S46_C15005_Emitter_": "src/emitter/php/"
+		}
+	},
+	"autoload-dev": {
+		"psr-0": {
+			"S46_C15005_Common_": "src/common-test/php/",
+			"S46_C15005_Doc_": "src/doc-test/php/",
+			"S46_C15005_Parser_": "src/parser-test/php/",
+			"S46_C15005_Emitter_": "src/emitter-test/php/"
+		}
+	},
+	"config": {
+		"optimize-autoloader": true
+	}
+}

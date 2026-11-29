@@ -1,0 +1,61 @@
+# Scratchier46-C15005: Structured Document Library (Org/Markdown/HTML)
+
+A PHP library representing structured documents in a common in-memory
+format, with parsers that ingest `.org`, `.md`, and `.html`, and emitters
+that write those three formats back out.
+
+Round-tripping aims to preserve *meaning* rather than bytes; re-emitting a
+document we generated should be stable (parse → emit → parse is a fixpoint).
+
+## Module layout
+
+Each source module is a separate autoload "namespace root" so it can be
+extracted into its own project later with minimal surgery:
+
+| Module    | Source              | Tests               | Prefix                 |
+|-----------|---------------------|---------------------|------------------------|
+| common    | `src/common/php`    | `src/common-test`   | `S46_C15005_Common_`   |
+| doc       | `src/doc/php`       | `src/doc-test`      | `S46_C15005_Doc_`      |
+| parser    | `src/parser/php`    | `src/parser-test`   | `S46_C15005_Parser_`   |
+| emitter   | `src/emitter/php`   | `src/emitter-test`  | `S46_C15005_Emitter_`  |
+
+## Design conventions (agreed with the architect)
+
+- **Arrays for data, objects for components with behavior.** A document node
+  is a JSON-serializable PHP array (a "JSO"), following the
+  `classRef` convention used across TOGVM/EarthIT code.
+- `classRef` carries the node's type as a full tag URI in the
+  `tag:nuke24.net,2026-11:s46c15005:` space; understood properties live as
+  sibling keys (e.g. `children`); markup attributes found in input live in an
+  `xmlAttrs` map verbatim.
+- Key shape for both element names and `xmlAttrs` keys:
+  `namespace + " " + localName`, with `-` standing for "not in a namespace"
+  (so a plain HTML5 `<p>` is `- p`).
+- Text is always an explicit node, never a bare string (may gain
+  string-shorthand sugar later; same stance as IDB refs).
+- Unknown markup becomes a Generic node of the *same shape* as understood
+  nodes — no structural difference between what we parse and what we merely
+  carry.
+- Source provenance: every node carries a `sourceLocation` array
+  `{source, startByte, startLine, startCol, endByte, endLine, endCol}`,
+  zero-based; `Common_SourceLocation` holds the behavior (e.g. rendering to
+  the TOGETLTSV-style `L12C3...L14C8` display form).
+- Pipelines follow the push-sink pattern
+  (`/home/tog/docs/TSoft40/2026/ai-coding/push-sinks.md`): invokable stages,
+  `null` = end-of-input exactly once, input arrives as `Nife_Blob`s.
+- The "mountain top" representation is the nested tree; the stage just below
+  emits the isomorphic `Open / Open+Close / Close` event stream for sinks that
+  cannot afford a full document.
+- Node vocabulary lives in `vocab/` as TEF (the format S0036 parses), with
+  subspaces such as `:nodetype:` and `:attr:` under
+  `tag:nuke24.net,2026-11:s46c15005:`.
+
+## Status
+
+Skeleton + `common` precursors. The node vocabulary is deliberately *not*
+nailed down yet; the second commit (first parser sliver) will start that.
+
+## Development
+
+    make            # lint + test
+    composer install

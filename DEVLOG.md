@@ -145,6 +145,37 @@ file first (the old richer Java-loaded DB there is disposable). We do not keep a
 second DB file in parallel — the database is recreatable from the
 `fixtures/demo/*.togetltsv` streams at any time, so it doesn't matter.
 
+### Storage-size measurements (2026-11-28T19 - Master Qwen)
+
+Threw the door-open question at real numbers: loaded the two demo streams
+(5837 statements; 4515 distinct URIs = 2 source, 2075 subject, 40 predicate,
+3545 object) into three variants.
+
+| variant | file size | vs full | `WHERE subject=?` ×500 |
+| --- | --- | --- | --- |
+| A full-URI (what we shipped) | 4018 KB | — | 8.0 ms |
+| B `idb_reference(id,uri)` dict, statement stores 4 int FKs | 1733 KB | −57% | 7.6 ms |
+| C prefix-shortened TEXT (known namespaces → short URI-like tokens, no schema change) | 2953 KB | −27% | same shape as A |
+
+Key findings:
+- **SQLite does not auto-compress repeated long strings** (A's table is ~2.3×
+  its raw 1.6 MB term text), so a compression pass would actually save space.
+- **Query speed is irrelevant** here (A 8.0 ms vs B 7.6 ms): the index lookup
+  dominates; integer keys barely help at this scale. This is purely disk size.
+- **The PK index, not the term text, is the biggest cost.** A's breakdown:
+  `statement` table 1737 KB + `sqlite_autoindex_statement_1` (PK) **1864 KB**
+  + `ix_subj` 414 KB. The PK on the five TEXT columns stores every value a
+  second time; `ix_subj` is a third copy of `subject`.
+
+Decision for MVP: **stay with A (full URIs).** 4 MB is not painful, it keeps the
+"columns are just TOGETLTSV text" property, and it's YAGNI. If the DB grows, the
+cheap first lever is fixing the redundant indexing (drop the 5-col PK for a rowid
+table + a single `UNIQUE`/covering `(subject, predicate)` index, no data-model
+change). Only then consider C (prefix-shortened TEXT: −27%, zero schema change,
+columns stay URI-shaped IDB refs; symmetric shorten-on-write / expand-on-read).
+Reserve B for when size genuinely matters — it costs a dictionary join on every
+page and makes the columns non-URI-shaped.
+
 ### Terminology: URI and "IDB ref"
 
 Drop the `IRI` naming; a URI is just a URI (we are not concerned with non-ASCII
@@ -166,10 +197,8 @@ still must not carry a `-ref` suffix.
 ### MVP restraint
 
 - Store full expanded URIs. Do NOT compress via an alias table yet, and do NOT
-  rewrite `data:` to a shorter `d:` prefix. (An `idb_reference` alias table is
-  possible later; measure and discuss before adding it — the demo has ~5837
-  statements and ~1.06 MB of term text, with high repetition, so the door is
-  left open deliberately.)
+  rewrite `data:` to a shorter `d:` prefix. (Measured since — see the
+  "Storage-size measurements" section above for the numbers and rationale.)
 - Importer expansion: expand `#alias` prefixes on the leading ref of each term;
   leave everything from the first `|` onward verbatim. `data:` payloads carry no
   alias, so they're already left alone.

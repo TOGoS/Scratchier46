@@ -2,8 +2,6 @@
 // Isolated "nice" part view. Styles are inlined so this file owns the whole look
 // and can be deleted with its PageAction. @see S46_C15004_PageAction_ShowPartPage
 ?><style>
-.part .pid { font-size: 1.5rem; margin: 0 0 .1rem; }
-.part .heading { font-size: 1.05rem; color: #37474f; margin: 0 0 .5rem; }
 .part .subtitle { color: #555; margin: .1rem 0 .6rem; }
 .part .desc { max-width: 70ch; }
 .thumbs { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0; }
@@ -20,11 +18,9 @@ $DF = 'S46_C15004_DescriptionFormatter';
 $PU->emitHtmlBoilerplate(trim($pid.(($heading && $heading !== $pid) ? ' · '.$heading : '')), $params);
 ?>
 <div class="part">
-	<h1 class="pid"><?= $PU->e($pid) ?></h1>
 	<p class="muted"><code><?= $PU->e($iri) ?></code>
 		· <a href="<?= $PU->e($PU->subjectUrl($iri)) ?>">all statements (<?= $PU->e($count) ?>)</a></p>
 
-	<?php if( $heading ): ?><div class="heading"><?= $DF::toHtml($heading, $declaredType) ?></div><?php endif; ?>
 	<?php if( $summary ): ?><p class="subtitle"><?= $DF::toHtml($summary, $declaredType) ?></p><?php endif; ?>
 	<?php foreach( $texts as $t ): ?><div class="desc"><?= $DF::toHtml($t, $declaredType) ?></div><?php endforeach; ?>
 

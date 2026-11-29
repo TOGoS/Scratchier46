@@ -25,3 +25,10 @@ Time load started and ended, which imports were affected, possibly other informa
 Same 'new table or just extra statements' question as for reports.
 
 Slightly more meta, since it's about the tool that actually talks to the database.
+
+** TODO Load vocab data into the database
+
+Emit `vocab/*.tef` through Scratch38-S0036's namespaces dialect as a TOGETLTSV
+stream (verified: 0 unmapped fields) and load it like any other stream; the
+'defined vs used' vocab view is then just a query over the statement table, with
+no vocab-specific loader. Needs only a committed `fixtures/demo/vocab.togetltsv`.

@@ -3,14 +3,14 @@ SHELL := bash
 .DELETE_ON_ERROR:
 
 .PHONY: all
-all: lint out/thedb.sqlite3
+all: lint test out/thedb.sqlite3
 
 .PHONY: clean
 clean:
 	rm -rf out
 
 # PHP source files (library, views, CLI entry points, bootstrap, tests).
-PHP_FILES := $(shell find src www util init-environment.php init-error-handling.php -type f \( -name '*.php' -o -name 'load-togetltsv' \) 2>/dev/null)
+PHP_FILES := $(shell find src www util init-environment.php init-error-handling.php -type f -name '*.php' 2>/dev/null) $(wildcard util/load-togetltsv)
 
 .PHONY: lint
 lint:
@@ -19,6 +19,11 @@ lint:
 
 vendor/autoload.php: composer.json
 	composer install
+
+.PHONY: test
+test: vendor/autoload.php
+	php vendor/bin/phpsimplertest --bootstrap vendor/autoload.php src/test/php
+
 
 # The browsed database uses the lean 5-column schema and is produced by the
 # PHP importer, recreated from the committed TOGETLTSV streams. It deletes any

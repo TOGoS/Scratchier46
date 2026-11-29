@@ -3,7 +3,6 @@
 // and can be deleted with its PageAction. @see S46_C15004_PageAction_ShowPartPage
 ?><style>
 .part .subtitle { color: #555; margin: .1rem 0 .6rem; }
-.part .desc { max-width: 70ch; }
 .thumbs { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0; }
 .thumbs a { line-height: 0; }
 .thumbs img { max-height: 160px; max-width: 160px; object-fit: contain; border: 1px solid #ddd; background: #fff; }

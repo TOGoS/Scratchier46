@@ -25,6 +25,7 @@ class S46_C15005_Emitter_MdTest extends TOGoS_SimplerTest_TestCase
 			"[](u) and ![](p.png) and [x](y)\n",
 			"~~~\na\n```\nb\n~~~\n",
 			"```\nx\n\n```\n",
+			"| a | b |\n|---+---|\n| 1 | 2 |\n",
 		];
 		foreach( $inputs as $i => $sourceText ) {
 			$doc1 = S46_C15005_Parser_Md::parseBlob( new Nife_StringBlob( $sourceText ), "in$i.md" );

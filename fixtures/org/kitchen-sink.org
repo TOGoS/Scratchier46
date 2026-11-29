@@ -1,0 +1,22 @@
+* Sample
+
+A paragraph with *emphasis*, a [[http://example.com][link]], and a
+second physical line (soft break folds to a space).
+
+#+TITLE: Kitchen Sink
+# a comment line
+#+NAME: t1
+| Header | B   |
+|--------+-----|
+| 1      | two |
+| x\y    | --- |
+
+#+begin_example
+verbatim |not| a table
+and a blank line follows
+
+#+end_example
+
+- item one
+  - nested
+  continued item text

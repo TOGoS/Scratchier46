@@ -63,6 +63,27 @@ class S46_C15005_Emitter_Org
 				$text = self::codeText( $node );
 				return '#+BEGIN_SRC'.( isset( $node['language'] ) ? ' '.$node['language'] : '' )
 					."\n".$text."\n#+END_SRC";
+			case S46_C15005_Common_Nodetypes::COMMENT:
+				return '#'.$node['text'];
+			case S46_C15005_Common_Nodetypes::ORG_DIRECTIVE:
+				return '#+'.$node['keyword'].( isset( $node['value'] ) ? ': '.$node['value'] : '' );
+			case S46_C15005_Common_Nodetypes::ORG_LITERAL:
+				$out = $node['open'];
+				if( $node['text'] !== '' ) $out .= "\n".$node['text'];
+				if( $node['close'] !== '' ) $out .= "\n".$node['close'];
+				return $out;
+			case S46_C15005_Common_Nodetypes::TABLE:
+				$lines = [];
+				foreach( $node['children'] as $row ) {
+					if( ( $row['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::TABLE_SEPARATOR ) {
+						$lines[] = $row['text']; // verbatim: preserves column groups
+					} else {
+						$lines[] = '| '.implode( ' | ', array_map( function ( $c ) {
+							return $c['text'];
+						}, $row['children'] ?? [] ) ).' |';
+					}
+				}
+				return implode( "\n", $lines );
 			default: // Generic/unknown: inline only; v1 org has no generic
 				// block syntax, so block children of unknown nodes are dropped
 				// (the html emitter keeps them; revisit with NodeType:Generic).

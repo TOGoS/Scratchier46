@@ -53,6 +53,30 @@ class S46_C15005_Emitter_Md
 				return implode( "\n", $lines );
 			case S46_C15005_Common_Nodetypes::CODE_BLOCK:
 				return self::fence( $node );
+			case S46_C15005_Common_Nodetypes::TABLE:
+				$lines = [];
+				foreach( $node['children'] as $row ) {
+					if( ( $row['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::TABLE_SEPARATOR ) {
+						$lines[] = $row['text'];
+					} else {
+						$lines[] = '| '.implode( ' | ', array_map( function ( $c ) {
+							return $c['text'];
+						}, $row['children'] ?? [] ) ).' |';
+					}
+				}
+				return implode( "\n", $lines );
+			// Org-only constructs (possible via cross-format conversion):
+			// tables pass through unchanged (org syntax is the corpus habit in
+			// md files); comments become HTML comments; #+ lines stay literal.
+			case S46_C15005_Common_Nodetypes::COMMENT:
+				return '<!--'.trim( $node['text'] ).'-->';
+			case S46_C15005_Common_Nodetypes::ORG_DIRECTIVE:
+				return '#+'.$node['keyword'].( isset( $node['value'] ) ? ': '.$node['value'] : '' );
+			case S46_C15005_Common_Nodetypes::ORG_LITERAL:
+				$out = $node['open'];
+				if( $node['text'] !== '' ) $out .= "\n".$node['text'];
+				if( $node['close'] !== '' ) $out .= "\n".$node['close'];
+				return $out;
 			default:
 				$text = self::inline( $node );
 				return $text === '' ? null : $text;

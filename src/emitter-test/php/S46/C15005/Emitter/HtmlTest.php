@@ -95,6 +95,27 @@ class S46_C15005_Emitter_HtmlTest extends TOGoS_SimplerTest_TestCase
 			'link plus escaping of surrounding text' );
 	}
 
+	public function testTableRendersAsTbodyGroupedTable() {
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob(
+			"| h | k |\n|---|---|\n| 1 | x y |\n" ), 't.org' );
+		$this->assertSame(
+			"<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n</head>\n<body>\n"
+			."<table>\n<tbody>\n<tr><td>h</td><td>k</td></tr>\n</tbody>\n"
+			."<tbody>\n<tr><td>1</td><td>x y</td></tr>\n</tbody>\n</table>\n"
+			."</body>\n</html>",
+			S46_C15005_Emitter_Html::emit( $doc ) );
+	}
+
+	public function testOrgExtrasRenderAsCommentsAndPre() {
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob(
+			"# hi\n#+NAME: t1\n\n#+begin_example\n<raw>\n#+end_example\n" ), 'e.org' );
+		$html = S46_C15005_Emitter_Html::emit( $doc );
+		$this->assertTrue( strpos( $html, '<!-- hi -->' ) !== false, 'comment' );
+		$this->assertTrue( strpos( $html, '<!-- #+NAME: t1 -->' ) !== false, 'directive as comment' );
+		$this->assertTrue( strpos( $html, "<div data-classref=\"tag:nuke24.net,2026-11:s46c15005:NodeType:OrgLiteral\"><!-- #+begin_example -->\n<pre>&lt;raw&gt;</pre><!-- #+end_example --></div>" ) !== false,
+			'literal block as annotated pre' );
+	}
+
 	public function testStrayBlockLevelTextNotSwallowedByDiv() {
 		// Review M5: a bare Text child of the root must render its own text,
 		// not an empty data-classref shell.

@@ -45,6 +45,8 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 			"",
 			"* H\n\nText with *bold*, /it/, ~code~, and [[http://ex.org][a link]].\n\n- [[http://u]]\n",
 			"[[u][]]\n",
+			"# a comment\n#+TITLE: Doc\n\n| a | b |\n|---+---|\n| 1 | 2 |\n\n"
+			."#+begin_example\nraw |not| a table\n#+end_example\n",
 		];
 		foreach( $inputs as $i => $sourceText ) {
 			$doc1 = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $sourceText ), "in$i.org" );

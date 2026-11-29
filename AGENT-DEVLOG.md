@@ -183,3 +183,27 @@ how they REVISE the earlier "named tables" design note (commit 20b4201):
   modelling column groups -- preserves them for exact round-trip cheaply.
   Cells contain no escapes (confirmed against corpus) -> plain split on
   '|', trim each cell.
+
+## 2026-11-29 - Tables, directives, literals; 1.2MB real-file verification - Master Qwen (Qwen3.8 Flash)
+
+Parser now handles pipe tables (shared BlockBuilder machinery, so markdown
+gets them too -- matching the architect's habit of org tables inside .md),
+#+begin_X..#+end_X as OrgLiteral (verbatim interior, case-insensitive end
+match, EOF-unclosed tolerated), other #+ lines as OrgDirective (keyword
+verbatim -- NAME vs TBLNAME spelling and case survive for free, which is
+why the earlier pendingName design was deleted), and col-0 '#' as Comment.
+
+Verified against the real 3DPrintingLog.org (1.2MB, 9577 table lines, 95
+'#+ lines): parse+emit round-trip trees/texts stable, and whole-file
+content is source-identical after two documented normalizations (table
+padding collapse; self-label [[X][X]] -> [[X]]). The check itself needs
+care: a shell-inlined regex had "\1" eaten by PHP double-quote octal
+escapes (use a file + single quotes); and fidelity must normalize BOTH
+sides identically or you chase ghosts. Pinned in-repo via
+fixtures/org/kitchen-sink.org + FidelityTest (private corpus not portable).
+
+Known tiny loss: org hard line breaks (trailing '\') fold to spaces -- one
+instance in the corpus; needs a LineBreak inline node to fix properly.
+Also found: 'x\y' inside cells survives verbatim (no escape semantics),
+consistent with the architect's "no escape sequences" reading, which held
+across the whole file.

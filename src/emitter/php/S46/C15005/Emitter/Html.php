@@ -96,6 +96,33 @@ class S46_C15005_Emitter_Html
 				$cls = isset( $node['language'] ) && $node['language'] !== ''
 					? ' class="language-'.self::escape( $node['language'] ).'"' : '';
 				return '<pre><code'.$cls.'>'.self::escape( self::codeText( $node ) ).'</code></pre>';
+			case S46_C15005_Common_Nodetypes::TABLE:
+				$out = "<table>\n<tbody>";
+				foreach( $node['children'] as $row ) {
+					if( ( $row['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::TABLE_SEPARATOR ) {
+						$out .= "\n</tbody>\n<tbody>"; // row groups become tbody boundaries
+						continue;
+					}
+					$cells = '';
+					foreach( $row['children'] ?? [] as $cell ) {
+						$cells .= '<td>' . self::escape( $cell['text'] ?? '' ) . '</td>';
+					}
+					$out .= "\n<tr>$cells</tr>";
+				}
+				return $out . "\n</tbody>\n</table>";
+			case S46_C15005_Common_Nodetypes::COMMENT:
+				return '<!-- ' . str_replace( '--', '- -', trim( $node['text'] ?? '' ) ) . ' -->';
+			case S46_C15005_Common_Nodetypes::ORG_DIRECTIVE:
+				return '<!-- #+' . $node['keyword']
+					. ( isset( $node['value'] ) ? ': ' . $node['value'] : '' ) . ' -->';
+			case S46_C15005_Common_Nodetypes::ORG_LITERAL:
+				$open = $node['open'] ?? '';
+				$close = $node['close'] ?? '';
+				$out = '<div data-classref="' . self::escape( S46_C15005_Common_Nodetypes::ORG_LITERAL ) . '">';
+				if( $open !== '' ) $out .= '<!-- ' . str_replace( '--', '- -', $open ) . ' -->' . "\n";
+				$out .= '<pre>' . self::escape( $node['text'] ?? '' ) . '</pre>';
+				if( $close !== '' ) $out .= '<!-- ' . str_replace( '--', '- -', $close ) . ' -->';
+				return $out . '</div>';
 			default:
 				$inner = self::inline( $node );
 				$blocks = self::children( self::blockChildren( $node ) );

@@ -16,21 +16,21 @@ class S46_C15005_Common_LineSplitterTest extends TOGoS_SimplerTest_TestCase
 {
 	/** Run $chunks through a splitter; return [collected tokens, eof count]. */
 	private function run( $source, array $chunks ) {
-		$got = []; $eofs = 0;
+		$got = []; $eofCount = 0;
 		$splitter = new S46_C15005_Common_LineSplitter($source,
-			function( $item ) use ( &$got, &$eofs ) {
-				if( $item === null ) { $eofs++; return; }
+			function( $item ) use ( &$got, &$eofCount ) {
+				if( $item === null ) { $eofCount++; return; }
 				$got[] = $item;
 			});
 		foreach( $chunks as $c ) $splitter($c);
 		$splitter(null);
-		return [$got, $eofs];
+		return [$got, $eofCount];
 	}
 
 	public function testSimpleLinesWithPositions() {
-		list($got, $eofs) = $this->run('t.org', ["ab\r\ncd\n"]);
+		list($got, $eofCount) = $this->run('t.org', ["ab\r\ncd\n"]);
 		$this->assertEquals(2, count($got), 'two lines');
-		$this->assertEquals(1, $eofs, 'EOF forwarded once');
+		$this->assertEquals(1, $eofCount, 'EOF forwarded once');
 		$this->assertSame('ab', $got[0]['text'], 'CR before LF is terminator, not content');
 		$this->assertEquals('t.org', $got[0]['sourceLocation']['source']);
 		$this->assertEquals([0, 0, 0, 2, 0, 2], [
@@ -54,7 +54,7 @@ class S46_C15005_Common_LineSplitterTest extends TOGoS_SimplerTest_TestCase
 		$this->assertEquals(2, $got[2]['sourceLocation']['startLine'], 'line index counts across chunks');
 	}
 
-	public function testCRLFSplitAcrossChunks() {
+	public function testCrLfSplitAcrossChunks() {
 		list($got,) = $this->run('x', ["a\r", "\nb\n"]);
 		$this->assertEquals(['a', 'b'], array_column($got, 'text'),
 			'a CR/LF pair delivered in two chunks still ends one line');
@@ -82,10 +82,10 @@ class S46_C15005_Common_LineSplitterTest extends TOGoS_SimplerTest_TestCase
 		$this->assertEquals(1, count($got), 'terminated input yields no extra empty line');
 	}
 
-	public function testEmptyInputEmitsNothingButEOF() {
-		list($got, $eofs) = $this->run('x', []);
+	public function testEmptyInputEmitsNothingButEof() {
+		list($got, $eofCount) = $this->run('x', []);
 		$this->assertEquals(0, count($got), 'nothing to emit');
-		$this->assertEquals(1, $eofs, 'marker still forwarded');
+		$this->assertEquals(1, $eofCount, 'marker still forwarded');
 	}
 
 	public function testTokensArePlainArrays() {

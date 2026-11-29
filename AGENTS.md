@@ -24,6 +24,12 @@ Project-specific rules:
   `null` end-of-input forwarded exactly once after flushing buffers (see
   push-sinks.md).
 - Do not push to remotes; the architect pushes.
+- **Naming casing:** method/property/variable names are lowerCamelCase with
+  acronyms folded as words (`xmlHttpRequest`, `eofCount`, `testCrLfSplit...`);
+  type names are UpperCamelCase keeping acronym uppercase
+  (`S46_C15005_TOGETLTSVParser`-style, like `XMLHTTPRequest`). The agent's
+  model doesn't "see" casing naturally — self-review diffs for this, and
+  expect occasional cleanup commits.
 
 ## Build
 

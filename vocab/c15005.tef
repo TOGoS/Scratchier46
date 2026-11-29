@@ -16,8 +16,13 @@ short-description: this project's term space
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Document
 short-description: root of a whole parsed input
-Children are block nodes. A Fragment root type (for fragment-vs-document as
-a model-level decision) will arrive with the html format work.
+Children are block nodes.
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Fragment
+short-description: root of a content fragment
+Children are block nodes; emitters must not wrap it in document chrome
+(HTML doctype/html/head etc.). Fragment-vs-document is a model-level
+decision, not an emitter option.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Section
 short-description: content belonging to one headline position

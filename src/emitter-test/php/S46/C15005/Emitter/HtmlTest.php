@@ -1,0 +1,86 @@
+<?php
+
+/**
+ * Tests for the org-tree -> HTML emitter.
+ *
+ * Format decisions pinned here: block-per-line layout joined by newlines,
+ * consecutive sibling Items grouped into <ul> (v1: all lists are bullets),
+ * nested content rides inside its <li>, unknown node types degrade to
+ * <div data-classref="...">, headline levels clamp to h1..h6, and the
+ * Document-vs-Fragment root decides whether document chrome appears.
+ *
+ * @see S46_C15005_Emitter_Html
+ */
+class S46_C15005_Emitter_HtmlTest extends TOGoS_SimplerTest_TestCase
+{
+	private const T = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
+
+	public function testGoldenFromParsedOrg() {
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob(
+			"* Top\n\nBody.\n\n- one\n  * two\n- three\n\n** Sub\n\nx\n" ), 'g.org' );
+		$this->assertSame(
+			"<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n</head>\n<body>\n"
+			."<section>\n"
+			."<h1>Top</h1>\n"
+			."<p>Body.</p>\n"
+			."<ul>\n"
+			."<li>one\n<ul>\n<li>two</li>\n</ul>\n</li>\n"
+			."<li>three</li>\n"
+			."</ul>\n"
+			."<section>\n<h2>Sub</h2>\n<p>x</p>\n</section>\n"
+			."</section>\n"
+			."</body>\n</html>",
+			S46_C15005_Emitter_Html::emit( $doc ) );
+	}
+
+	public function testDocumentRootAddsChrome() {
+		$html = S46_C15005_Emitter_Html::emit( [
+			'classRef' => self::T.'Document',
+			'children' => [ [ 'classRef' => self::T.'Paragraph', 'children' => [
+				[ 'classRef' => self::T.'Text', 'text' => 'hi' ] ] ] ],
+		] );
+		$this->assertTrue( strpos( $html, '<!DOCTYPE html>' ) === 0, 'doctype first' );
+		$this->assertTrue( strpos( $html, '<meta charset="utf-8">' ) !== false, 'charset' );
+		$this->assertTrue( strpos( $html, "<body>\n<p>hi</p>\n</body>" ) !== false, 'body wrap' );
+		$this->assertTrue( strpos( $html, '</html>' ) !== false );
+	}
+
+	public function testFragmentRootHasNoChrome() {
+		$html = S46_C15005_Emitter_Html::emit( [
+			'classRef' => self::T.'Fragment',
+			'children' => [ [ 'classRef' => self::T.'Paragraph', 'children' => [
+				[ 'classRef' => self::T.'Text', 'text' => 'frag' ] ] ] ],
+		] );
+		$this->assertSame( '<p>frag</p>', $html );
+		$this->assertFalse( strpos( $html, '<html' ) !== false, 'no document chrome' );
+	}
+
+	public function testEscaping() {
+		$html = S46_C15005_Emitter_Html::emit( [
+			'classRef' => self::T.'Fragment',
+			'children' => [ [ 'classRef' => self::T.'Paragraph', 'children' => [
+				[ 'classRef' => self::T.'Text', 'text' => '<script> & "q"' ] ] ] ],
+		] );
+		$this->assertSame( '<p>&lt;script&gt; &amp; &quot;q&quot;</p>', $html );
+	}
+
+	public function testUnknownTypeDegradesToDiv() {
+		$html = S46_C15005_Emitter_Html::emit( [
+			'classRef' => self::T.'Widget',
+			'children' => [ [ 'classRef' => self::T.'Text', 'text' => 'stuff' ] ],
+		] );
+		$this->assertSame( '<div data-classref="'.self::T.'Widget">stuff</div>', $html,
+			'lossy but visible and debuggable' );
+	}
+
+	public function testHeadlineLevelClamps() {
+		$sect = function( $level ) {
+			return [ 'classRef' => self::T.'Section', 'children' => [
+				[ 'classRef' => self::T.'Headline', 'level' => $level, 'children' => [] ] ] ];
+		};
+		$frag = function( $kids ) { return [ 'classRef' => self::T.'Fragment', 'children' => $kids ]; };
+		$html = S46_C15005_Emitter_Html::emit( $frag( [ $sect( 9 ), $sect( 0 ) ] ) );
+		$this->assertTrue( strpos( $html, '<h6></h6>' ) !== false, '9 clamps to h6' );
+		$this->assertTrue( strpos( $html, '<h1></h1>' ) !== false, '0 floors to h1' );
+	}
+}

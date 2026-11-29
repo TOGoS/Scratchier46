@@ -1,0 +1,18 @@
+{
+	"name": "togos/s46-crat15004",
+	"description": "TOGETLTSV SQLite loader and PHP browser (Scratchier46-CRAT-15004)",
+	"type": "project",
+	"license": "MIT",
+	"require": {
+		"ryprop/nife": "^0.2.12",
+		"togos/action": "^1.0.0"
+	},
+	"autoload": {
+		"psr-0": {
+			"S46_C15004_": "src/main/php/"
+		}
+	},
+	"config": {
+		"optimize-autoloader": true
+	}
+}

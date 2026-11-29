@@ -6,3 +6,6 @@
 /fixtures/upstream/
 /lib/*.jar
 /out/
+/vendor/
+/config/www.json
+/logs/

@@ -1,0 +1,30 @@
+<?php $PU->emitHtmlBoilerplate("Subject", $params); ?>
+
+<?php if( isset($error) ): ?>
+	<p class="error"><?= $PU->e($error) ?></p>
+<?php else: ?>
+	<p>Subject: <code><?= $PU->e($uri) ?></code>
+		· <span class="muted"><?= $PU->e($count) ?> statement(s) across all imports</span></p>
+
+	<?php if( empty($byPredicate) ): ?>
+		<p class="muted">No statements have this subject.</p>
+	<?php else: ?>
+		<?php foreach( $byPredicate as $predicate => $rows ): ?>
+			<h2><a href="<?= $PU->e($PU->subjectUrl($predicate)) ?>">
+				<?= $PU->e($PU->shortUri($predicate)) ?></a></h2>
+			<table>
+			<tr><th>Object</th><th>Import</th><th>Location</th></tr>
+			<?php foreach( $rows as $row ): ?>
+				<tr>
+					<td><?= $PU->refLink($row['object']) ?></td>
+					<td><a href="<?= $PU->e($PU->importUrl($row['source'])) ?>">
+						<?= $PU->e($PU->shortUri($row['source'])) ?></a></td>
+					<td><code><?= $PU->e($row['location']) ?></code></td>
+				</tr>
+			<?php endforeach; ?>
+			</table>
+		<?php endforeach; ?>
+	<?php endif; ?>
+<?php endif; ?>
+
+<?php $PU->emitHtmlFooter(); ?>

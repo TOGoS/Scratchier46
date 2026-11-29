@@ -1,0 +1,42 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Thin CLI: load one or more TOGETLTSV streams into the database.
+ *
+ * All real work is in the S46_C15004_Importer component, which is also what a
+ * web-triggered reload would call. This script only builds the Registry from the
+ * arguments and prints a summary.
+ *
+ * Usage: util/load-togetltsv [--reset] <stream.togetltsv> [...]
+ */
+
+require_once __DIR__.'/../init-error-handling.php';
+$registry = require __DIR__.'/../init-environment.php';
+
+$args = array_slice($argv, 1);
+$reset = false;
+$paths = [];
+foreach( $args as $a ) {
+	if( $a === '--reset' ) $reset = true;
+	else if( $a === '-h' || $a === '--help' ) {
+		fwrite(STDERR, "Usage: util/load-togetltsv [--reset] <stream.togetltsv> [...]\n");
+		exit(0);
+	} else $paths[] = $a;
+}
+
+if( empty($paths) ) {
+	fwrite(STDERR, "No TOGETLTSV streams given. Usage: util/load-togetltsv [--reset] <stream> [...]\n");
+	exit(2);
+}
+
+if( $reset ) {
+	$dbPath = $registry->database->path();
+	if( file_exists($dbPath) ) unlink($dbPath);
+}
+
+$result = $registry->importer->importFiles($paths);
+printf(
+	"Imported %d statement(s) from %d stream(s) (%d duplicate(s) skipped) into %s\n",
+	$result['rows'], $result['streams'], $result['skipped'], $registry->database->path()
+);

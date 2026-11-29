@@ -1,35 +1,54 @@
-# TOGETLTSV SQLite Loader and Web Browser (Scratchier46-CRAT-15004)
+# TOGETLTSV Loader and Web Browser (Scratchier46-CRAT-15004)
 
-Loads TOGETLTSV 202601 statement streams and importer reports into a SQLite
-database and serves a read-only PHP browser over the result.
+A read-only web browser over TOGETLTSV statement streams loaded into SQLite.
 
-Split out from Scratch38-S0036 (TOGETL), which handles converting source
-documents (TEF, Org, music) into TOGETLTSV streams.
+Split out from Scratch38-S0036 (TOGETL), which converts source documents into
+TOGETLTSV. This project focuses on loading those streams and browsing them.
 
-## Build and Demo
+## Layout
+
+This follows the Phrebar / PHPTemplateProject conventions:
+
+- `composer.json` - PHP package/dependency info (Composer). Pulls `ryprop/nife`
+  and `togos/action`.
+- `init-environment.php` - autoloading, global helpers, builds the Registry.
+- `init-error-handling.php` - robust early error/exception logging.
+- `config/` - deployment config; only `*.example` files are checked in.
+- `www/` - web document root (`bootstrap.php`, static assets).
+- `util/` - thin command-line entry points (executables, no `.php` extension).
+- `src/main/php/S46/C15004/` - application components (Registry, Router,
+  Database, Importer, PageUtil, PageAction/*).
+- `src/views/php/` - view templates.
+- `out/` - generated: `out/thedb.sqlite3` and compiled Java classes.
+
+## Terminology
+
+Values are called **URIs** (not IRIs). Anything stored in the
+`source`/`subject`/`predicate`/`object` columns is an **IDB ref** by convention
+(see `DEVLOG.md`): a URI-shaped name owned by this database. The browser returns
+Nife `HTTP_Response`/`Blob` objects, so it can be embedded from another site.
+
+## Build and Run
 
 ```sh
-./scripts/install-deps.sh --distro debian   # or --distro alpine; see SETUP.md
-./scripts/get-jdk.sh          # only if no JDK 8 on PATH or in JAVA_HOME
-make
+make            # Java build + tests, then PHP composer install + DB load
+make run-web-server   # load the demo DB and serve at http://localhost:8080/
 ```
 
-`make` builds the loader, runs the tests, fetches the SQLite JDBC jar if
-missing, and loads the sample streams in `fixtures/demo/` into
-`out/thedb.sqlite3`.
-
-`make run-web-server` then serves the database read-only at
-<http://localhost:8080/>.
-
-## Usage
+To load streams by hand:
 
 ```sh
-# Load TOGETLTSV streams and importer reports into SQLite.
-./togetl load --db=out/thedb.sqlite3 \
-    --input=fixtures/demo/3DPrintingData.togetltsv \
-    --report=fixtures/demo/3DPrintingData.report.tsv \
-    --input=fixtures/demo/namespaces.togetltsv
-
-# Browse read-only.
-TOGETL_DB=out/thedb.sqlite3 php -S localhost:8080 web/router.php
+php util/load-togetltsv --reset fixtures/demo/3DPrintingData.togetltsv \
+                        fixtures/demo/namespaces.togetltsv
 ```
+
+The database is disposable and recreated from the committed TOGETLTSV streams on
+demand. See [SETUP.md](SETUP.md) for prerequisites.
+
+## Status
+
+- **Java loader:** kept for now so its build/tests stay green; slated to be
+  re-implemented in PHP as a later, separate step (tracked in `TODO.org`).
+- **PHP browser:** minimal skeleton - imports list, per-import, and per-subject
+  pages. Special-purpose views come later.
+- **Schema:** lean 5-column `statement` table, no surrogate id.

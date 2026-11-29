@@ -1,0 +1,8 @@
+# Example Apache config. Copy to .htaccess and adjust.
+# Route everything that isn't a real file to bootstrap.php.
+RewriteEngine On
+RewriteBase /
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^.*$ bootstrap.php [QSA,L]

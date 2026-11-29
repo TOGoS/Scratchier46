@@ -51,16 +51,21 @@ run-tests: out/.test-classes-built
 	${RUN_TESTS}
 
 TOGETLTSV_INPUTS := $(DEMO_FIXTURES)/3DPrintingData.togetltsv $(DEMO_FIXTURES)/namespaces.togetltsv
-IMPORT_REPORTS := $(DEMO_FIXTURES)/3DPrintingData.report.tsv
+PHP_SOURCES := $(shell find src/main/php src/views util -type f 2>/dev/null)
 
-out/thedb.sqlite3: $(TOGETLTSV_INPUTS) $(IMPORT_REPORTS) $(VOCAB_FILES) out/.main-classes-built
-	./togetl load --db="$@" \
-		$(foreach f,$(TOGETLTSV_INPUTS),--input="$(f)") \
-		$(foreach f,$(IMPORT_REPORTS),--report="$(f)")
+# The browsed database uses the lean 5-column schema and is produced by the
+# PHP importer, recreated from the committed TOGETLTSV streams. It deletes any
+# pre-existing file first, since the schema may differ from an older build.
+out/thedb.sqlite3: vendor/autoload.php $(TOGETLTSV_INPUTS) $(PHP_SOURCES)
+	rm -f "$@"
+	php util/load-togetltsv $(foreach f,$(TOGETLTSV_INPUTS),"$f")
+
+vendor/autoload.php: composer.json
+	composer install
 
 .PHONY: load
 load: out/thedb.sqlite3
 
 .PHONY: run-web-server
 run-web-server: out/thedb.sqlite3
-	TOGETL_DB=out/thedb.sqlite3 php -S localhost:8080 web/router.php
+	php -S localhost:8080 -t www www/bootstrap.php

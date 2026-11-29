@@ -6,9 +6,29 @@ For general instructions
 
 ## What this project is
 
-CRAT-15004 (split out from Scratch38-S0036 / TOGETL) loads TOGETLTSV 202601 statement streams and importer reports into SQLite and provides a read-only PHP browser in `web/`.
+CRAT-15004 (split out from Scratch38-S0036 / TOGETL) loads TOGETLTSV 202601
+statement streams into SQLite and provides a read-only web browser in `www/`.
 
-Planned direction: eventually replace the Java loader with a PHP implementation so that loading and browsing form one cohesive PHP project.
+Planned direction: re-implement the loader in PHP so loading and browsing form
+one cohesive PHP project. The Java loader is kept for now (its build/tests stay
+green) and removal is a separate later step tracked in `TODO.org`.
+
+## Structure and conventions
+
+Follows the Phrebar / PHPTemplateProject layout and PHP style (smart tabs for
+leading indentation, same-line braces):
+
+- Class prefix `S46_C15004_` -> directory `src/main/php/S46/C15004/` (underscores
+  in class names are PSR-0 namespace separators; directory names have none).
+- Components reach siblings via the Registry (`$this->database`, `$this->router`).
+- `init-environment.php` builds and returns the `$registry`; `util/` scripts and
+  `www/bootstrap.php` are thin entry points over those components.
+- Public API is Nife: pages return `Nife_HTTP_Response`/`Nife_Blob`, so the
+  browser can be embedded from another site.
+- Terminology: "URI" (not "IRI"); term-column values are "IDB refs" (see
+  `DEVLOG.md`). Predicates still must not carry a `-ref` suffix.
+- The browsed DB is `out/thedb.sqlite3` with the lean 5-column `statement`
+  table, recreated from `fixtures/demo/*.togetltsv` by `util/load-togetltsv`.
 
 ## Validation
 
@@ -16,4 +36,5 @@ Planned direction: eventually replace the Java loader with a PHP implementation 
 make
 ```
 
-Runs the Java build, database loader unit tests, and loads the demo TOGETLTSV streams from `fixtures/demo/` into `out/thedb.sqlite3`.
+Runs the Java build + tests, `composer install`, and the PHP load of the demo
+streams into `out/thedb.sqlite3`. Serve with `make run-web-server`.

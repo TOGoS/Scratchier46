@@ -18,3 +18,16 @@ title: TOGETLTSV SQLite Loader and Web Browser
 Loads TOGETLTSV statement streams and importer reports into SQLite
 and provides a read-only PHP web browser over the loaded database.
 Split out from Scratch38-S0036 (TOGETL).
+
+=project C15005
+title: Structured Document Library (Org/Markdown/HTML)
+
+PHP library representing structured documents in a common in-memory
+format, with parsers that ingest .org, .md, and .html (as Nife_Blobs
+driven through push-sink pipelines) and emitters that write those three
+formats back out. Round-tripping aims to preserve meaning rather than
+bytes, with re-emission of generated documents being stable.
+
+Source modules are separated so they can be extracted to their own
+projects later: src/doc, src/common, src/parser, src/emitter.
+Intended as the future home for C15004's stopgap description formatting.

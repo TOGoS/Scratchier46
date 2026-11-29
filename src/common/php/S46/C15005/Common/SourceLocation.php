@@ -6,16 +6,25 @@
  * — per the project convention (arrays for data, objects for behavior),
  * deliberately without classRef since the holding field's role fixes it.
  *
- * Coordinates are zero-based in the array and 1-based in the display form
- * (TOGETLTSV's "L3C1...L11C5" spelling). Byte ranges are half-open,
+ * Any field may be null ("we don't know that dimension"): LineSplitter
+ * produces fully-populated arrays, while a location parsed from a TOGETLTSV
+ * `b10...b23` token carries no line/column, and `L3C1...L11C5` no bytes.
+ * Internal coordinates are zero-based; byte ranges are half-open,
  * [startByte, endByte), so zero-width positions are legal and adjacent
  * ranges never overlap.
+ *
+ * The display form follows the TOGETLTSV location grammar (mirroring
+ * net.nuke24.togetl.rdf.Location in Scratch38-S0036): "L5C2" one-based or
+ * "l4c1" zero-based line/column tokens, "b10" zero-based byte-offset tokens,
+ * optionally "start...end" spans (one kind per side-set), and "-" meaning
+ * "no location". toString() emits the uppercase/span form, preferring
+ * line/column when known; fromString() accepts the rest.
  */
 class S46_C15005_Common_SourceLocation
 {
 	private function __construct() {} // static-only
 
-	/** @return array the canonical zero-based sourceLocation shape. */
+	/** @return array the canonical sourceLocation shape (nulls allowed). */
 	public static function create( $source, $startByte, $startLine, $startCol,
 		$endByte, $endLine, $endCol ) {
 		return [
@@ -25,25 +34,52 @@ class S46_C15005_Common_SourceLocation
 		];
 	}
 
-	/** 1-based, TOGETLTSV-style rendering; excludes the source label. */
+	/**
+	 * TOGETLTSV-style rendering (1-based L/C preferred when known, else the
+	 * byte form; "-" when nothing is known). Not lossless for arrays carrying
+	 * both representations — the array remains the source of truth.
+	 */
 	public static function toString( array $loc ) {
-		return 'L'.($loc['startLine'] + 1).'C'.($loc['startCol'] + 1)
-			.'...L'.($loc['endLine'] + 1).'C'.($loc['endCol'] + 1);
+		if( $loc['startLine'] !== null ) {
+			$start = 'L'.($loc['startLine'] + 1).'C'.($loc['startCol'] + 1);
+			return $loc['endLine'] === null ? $start
+				: $start.'...L'.($loc['endLine'] + 1).'C'.($loc['endCol'] + 1);
+		}
+		if( $loc['startByte'] !== null ) {
+			$start = 'b'.$loc['startByte'];
+			return $loc['endByte'] === null ? $start : $start.'...b'.$loc['endByte'];
+		}
+		return '-';
 	}
 
 	/**
-	 * Parse the toString() display form. Byte offsets are not represented in
-	 * it and come back 0. Returns null if $display isn't the range form.
+	 * Parse a TOGETLTSV location token (see class docblock for the grammar).
+	 * Unknown dimensions come back null: LC tokens leave bytes null, b tokens
+	 * leave line/column null. Returns null for "-" and for unparseable input.
 	 */
 	public static function fromString( $display, $source = '' ) {
-		if( !preg_match('/^L(\d+)C(\d+)\.\.\.L(\d+)C(\d+)$/', $display, $m) ) return null;
-		return self::create($source, 0, (int)$m[1] - 1, (int)$m[2] - 1,
-			0, (int)$m[3] - 1, (int)$m[4] - 1);
+		if( $display === '-' ) return null;
+		if( preg_match('/^([Ll])(\d+)[Cc](\d+)(?:\.\.\.([Ll])(\d+)[Cc](\d+))?$/', $display, $m) ) {
+			$startLine = (int)$m[2]; $startCol = (int)$m[3];
+			if( $m[1] === 'L' ) { --$startLine; --$startCol; } // display is 1-based
+			$endLine = $endCol = null;
+			if( ($m[4] ?? '') !== '' ) {
+				$endLine = (int)$m[5]; $endCol = (int)$m[6];
+				if( $m[4] === 'L' ) { --$endLine; --$endCol; }
+			}
+			return self::create($source, null, $startLine, $startCol, null, $endLine, $endCol);
+		}
+		if( preg_match('/^b(\d+)(?:\.\.\.b(\d+))?$/', $display, $m) ) {
+			$endByte = ($m[2] ?? '') === '' ? null : (int)$m[2];
+			return self::create($source, (int)$m[1], null, null, $endByte, null, null);
+		}
+		return null;
 	}
 
-	/** Whether $byte falls in [startByte, endByte), optionally same-source. */
+	/** Whether $byte falls in [startByte, endByte); false if either is null. */
 	public static function covers( array $loc, $byte, $source = null ) {
 		if( $source !== null && $loc['source'] !== $source ) return false;
+		if( $loc['startByte'] === null || $loc['endByte'] === null ) return false;
 		return $byte >= $loc['startByte'] && $byte < $loc['endByte'];
 	}
 }

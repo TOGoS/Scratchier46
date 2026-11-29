@@ -35,15 +35,54 @@ class S46_C15005_Common_SourceLocationTest extends TOGoS_SimplerTest_TestCase
 		$this->assertEquals(10, $loc['endLine'], 'display L11 -> zero-based 10');
 		$this->assertEquals(4, $loc['endCol'], 'display C5 -> zero-based 4');
 		$this->assertEquals('a.org', $loc['source'], 'source label attached');
+		$this->assertNull($loc['startByte'], 'LC tokens do not imply byte offsets');
 		$this->assertEquals('L3C1...L11C5',
 			S46_C15005_Common_SourceLocation::toString($loc), 'round-trips');
+	}
+
+	public function testFromStringLowercaseIsZeroBased() {
+		// Per TOGETLTSV grammar (Location.java in S0036): l/c are 0-based,
+		// normalized to the same internal shape as their L/C equivalents.
+		$this->assertEquals(
+			S46_C15005_Common_SourceLocation::fromString('L3C1...L11C5', 'a.org'),
+			S46_C15005_Common_SourceLocation::fromString('l2c0...l10c4', 'a.org'),
+			'lowercase parses zero-based');
+		$this->assertEquals('L3C1',
+			S46_C15005_Common_SourceLocation::toString(
+				S46_C15005_Common_SourceLocation::fromString('l2c0', 'x')),
+			'single position renders without end; canonical display is uppercase 1-based');
+	}
+
+	public function testByteOffsetTokens() {
+		$span = S46_C15005_Common_SourceLocation::fromString('b10...b23', 'x');
+		$this->assertEquals(10, $span['startByte']);
+		$this->assertEquals(23, $span['endByte']);
+		$this->assertNull($span['startLine'], 'b tokens carry no line/col');
+		$this->assertEquals('b10...b23', S46_C15005_Common_SourceLocation::toString($span),
+			'byte form round-trips when it is all we know');
+		$at = S46_C15005_Common_SourceLocation::fromString('b0', 'x');
+		$this->assertEquals(0, $at['startByte'], 'b0 is the very beginning');
+		$this->assertNull($at['endByte'], 'bare position, no span');
+		$this->assertEquals('b0', S46_C15005_Common_SourceLocation::toString($at));
+	}
+
+	public function testDashIsNoLocation() {
+		$this->assertNull(S46_C15005_Common_SourceLocation::fromString('-', 'x'),
+			'TOGETLTSV null-location marker');
+	}
+
+	public function testToStringPrefersLineColumn() {
+		$both = S46_C15005_Common_SourceLocation::create('x', 10, 2, 0, 25, 2, 15);
+		$this->assertEquals('L3C1...L3C16',
+			S46_C15005_Common_SourceLocation::toString($both),
+			'arrays may carry both representations; display prefers the familiar one');
 	}
 
 	public function testFromStringRejectsGarbage() {
 		$this->assertNull(S46_C15005_Common_SourceLocation::fromString('nonsense', 'a.org'),
 			'unparseable -> null (caller decides severity)');
-		$this->assertNull(S46_C15005_Common_SourceLocation::fromString('L1C1', 'a.org'),
-			'single point is not the range form');
+		$this->assertNull(S46_C15005_Common_SourceLocation::fromString('L1C1x', 'a.org'),
+			'anchored: trailing junk rejected');
 	}
 
 	public function testCovers() {
@@ -58,5 +97,8 @@ class S46_C15005_Common_SourceLocationTest extends TOGoS_SimplerTest_TestCase
 		$this->assertTrue(S46_C15005_Common_SourceLocation::covers($b, 7, 'y'), 'matching source ok');
 		$empty = S46_C15005_Common_SourceLocation::create('x', 3, 0, 3, 3, 0, 3);
 		$this->assertFalse(S46_C15005_Common_SourceLocation::covers($empty, 3), 'zero-width covers nothing');
+		$positionOnly = S46_C15005_Common_SourceLocation::fromString('b5', 'x');
+		$this->assertFalse(S46_C15005_Common_SourceLocation::covers($positionOnly, 5),
+			'a bare position (endByte null) covers nothing');
 	}
 }

@@ -38,8 +38,10 @@ extracted into its own project later with minimal surgery:
   carry.
 - Source provenance: every node carries a `sourceLocation` array
   `{source, startByte, startLine, startCol, endByte, endLine, endCol}`,
-  zero-based; `Common_SourceLocation` holds the behavior (e.g. rendering to
-  the TOGETLTSV-style `L12C3...L14C8` display form).
+  zero-based with nulls for unknown dimensions; `Common_SourceLocation`
+  holds the behavior, including parse/render of the TOGETLTSV location
+  grammar (`L5C2` 1-based, `l4c1` 0-based, `b10...b23` byte spans,
+  `-` = none; mirrors S0036's `Location.java`).
 - Pipelines follow the push-sink pattern
   (`/home/tog/docs/TSoft40/2026/ai-coding/push-sinks.md`): invokable stages,
   `null` = end-of-input exactly once, input arrives as `Nife_Blob`s.

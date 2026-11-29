@@ -25,6 +25,15 @@ class S46_C15004_PartsTest extends TOGoS_SimplerTest_TestCase
 			S46_C15004_Parts::RDF_TYPE => [S46_C15004_Parts::GENERAL.'Format']]), 'other type is not a part');
 	}
 
+	public function testIsCollection() {
+		$this->assertTrue(S46_C15004_Parts::isCollection([
+			S46_C15004_Parts::RDF_TYPE => [S46_C15004_Parts::TYPE_PART_SET]]), 'PartSet is a collection');
+		$this->assertTrue(S46_C15004_Parts::isCollection([
+			S46_C15004_Parts::RDF_TYPE => [S46_C15004_Parts::TYPE_PART_CATEGORY]]), 'PartCategory is');
+		$this->assertFalse(S46_C15004_Parts::isCollection($this->byPred()), 'plain part is not');
+		$this->assertFalse(S46_C15004_Parts::isCollection([]), 'no types is not');
+	}
+
 	public function testFirstTextDecodesLiteral() {
 		$this->assertEquals('2x2 cap',
 			S46_C15004_Parts::firstText($this->byPred(), S46_C15004_Parts::SUMMARY),

@@ -24,6 +24,14 @@ class S46_C15004_PageAction_ShowPartPage extends S46_C15004_PageAction
 		);
 		$byPred = S46_C15004_Parts::groupByPredicate($rows);
 
+		// Groups this part belongs to, either direction: the part's own
+		// isMemberOf refs, and sets that name it in a forward member row.
+		$parentRows = $this->database->fetchAll(
+			'SELECT DISTINCT object AS iri FROM statement WHERE predicate = ? AND subject = ?'
+			.' UNION SELECT DISTINCT subject AS iri FROM statement WHERE predicate = ? AND object = ?',
+			[S46_C15004_Parts::IS_MEMBER_OF, $iri, S46_C15004_Parts::MEMBER, $iri]
+		);
+
 		$heading = S46_C15004_Parts::firstText($byPred, S46_C15004_Parts::NAMES)
 			?: S46_C15004_Parts::firstText($byPred, S46_C15004_Parts::SUMMARY);
 		$summary = S46_C15004_Parts::firstText($byPred, S46_C15004_Parts::SUMMARY);
@@ -37,6 +45,7 @@ class S46_C15004_PageAction_ShowPartPage extends S46_C15004_PageAction
 			'images' => S46_C15004_Parts::files($byPred, S46_C15004_Parts::IMAGES),
 			'downloads' => S46_C15004_Parts::files($byPred, S46_C15004_Parts::DOWNLOADS),
 			'links' => S46_C15004_Parts::files($byPred, S46_C15004_Parts::LINKS),
+			'memberOf' => S46_C15004_Parts::sortIris(array_column($parentRows, 'iri')),
 			'rows' => $rows,
 			'count' => count($rows),
 		];

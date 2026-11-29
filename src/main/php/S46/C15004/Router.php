@@ -41,6 +41,8 @@ class S46_C15004_Router extends S46_C15004_Component
 				return new S46_C15004_PageAction_ShowPartPage($this->registry, $params);
 			case '/parts':
 				return new S46_C15004_PageAction_ShowPartsPage($this->registry, $params);
+			case '/group':
+				return new S46_C15004_PageAction_ShowGroupPage($this->registry, $params);
 			default:
 				return null;
 		}

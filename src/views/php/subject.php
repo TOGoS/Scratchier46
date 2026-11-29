@@ -5,6 +5,8 @@
 
 <?php if( !empty($isPart) ): ?>
 	<p><a href="<?= $PU->e($PU->url('/part', ['iri' => $uri])) ?>">&#8594; Nice part view</a></p>
+<?php elseif( !empty($isCollection) ): ?>
+	<p><a href="<?= $PU->e($PU->url('/group', ['iri' => $uri])) ?>">&#8594; Nice set/category view</a></p>
 <?php endif; ?>
 
 <?php if( empty($byPredicate) ): ?>

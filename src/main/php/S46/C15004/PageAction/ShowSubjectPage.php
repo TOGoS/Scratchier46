@@ -18,11 +18,13 @@ class S46_C15004_PageAction_ShowSubjectPage extends S46_C15004_PageAction
 		);
 		$byPredicate = [];
 		foreach( $rows as $row ) $byPredicate[$row['predicate']][] = $row;
+		$objectsByPredicate = S46_C15004_Parts::groupByPredicate($rows);
 		return [
 			'uri' => $uri,
 			'byPredicate' => $byPredicate,
 			'count' => count($rows),
-			'isPart' => S46_C15004_Parts::isPart(S46_C15004_Parts::groupByPredicate($rows)),
+			'isPart' => S46_C15004_Parts::isPart($objectsByPredicate),
+			'isCollection' => S46_C15004_Parts::isCollection($objectsByPredicate),
 		];
 	}
 }

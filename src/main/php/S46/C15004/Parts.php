@@ -3,9 +3,9 @@
 /**
  * URI vocabulary and presentation helpers for the 3D-parts views.
  *
- * Self-contained to that feature (see PageAction/ShowPartPage and ShowPartsPage)
- * so it can be removed alongside them. Knows nothing about the framework beyond
- * taking a PageUtil for escaping/linking.
+ * Self-contained to that feature (see PageAction/ShowPartPage, ShowPartsPage,
+ * ShowGroupPage) so it can be removed alongside them. Knows nothing about the
+ * framework beyond a PageUtil for escaping/linking and a Database for cards.
  */
 class S46_C15004_Parts
 {
@@ -16,7 +16,14 @@ class S46_C15004_Parts
 	public const RDFS_COMMENT = 'http://www.w3.org/2000/01/rdf-schema#comment';
 
 	public const TYPE_PART = self::PARTS . 'Part';
+	public const TYPE_PART_SET = self::PARTS . 'PartSet';
+	public const TYPE_PART_CATEGORY = self::PARTS . 'PartCategory';
 	public const CONTENT_TYPE = self::TOGETL . 'contentType';
+
+	// PartSets list members forward (`general:member`); PartCategories are
+	// populated implicitly by their parts' `general:isMemberOf` back-refs.
+	public const MEMBER = self::GENERAL . 'member';
+	public const IS_MEMBER_OF = self::GENERAL . 'isMemberOf';
 
 	// Predicate groups used to build the "nice" part view.
 	public const NAMES = [ self::GENERAL.'name', self::GENERAL.'title' ];
@@ -42,6 +49,12 @@ class S46_C15004_Parts
 
 	public static function isPart( array $byPred ) {
 		return isset($byPred[self::RDF_TYPE]) && in_array(self::TYPE_PART, $byPred[self::RDF_TYPE], true);
+	}
+
+	/** True if the subject is typed PartSet or PartCategory (a "collection"). */
+	public static function isCollection( array $byPred ) {
+		if( empty($byPred[self::RDF_TYPE]) ) return false;
+		return array_intersect($byPred[self::RDF_TYPE], [self::TYPE_PART_SET, self::TYPE_PART_CATEGORY]) !== [];
 	}
 
 	/** First non-empty decoded literal among the given predicates, or null. */
@@ -83,6 +96,48 @@ class S46_C15004_Parts
 		return $files ? $files[0]['url'] : null;
 	}
 
+	/**
+	 * Gallery cards ['iri','name','thumb'] for the subjects produced by
+	 * $subjectSql (a SELECT whose column is aliased `subject`, bound with
+	 * $subjectParams), e.g. all parts, or one set/category's members. Three
+	 * bounded queries (subjects, their short descriptions, their renderings)
+	 * instead of one per subject. Cards are ordered by Parts::sortKey.
+	 */
+	public static function partCards( S46_C15004_Database $db, $subjectSql, array $subjectParams ) {
+		$names = self::firstBySubject($db->fetchAll(
+			'SELECT subject, object FROM statement WHERE predicate = ? AND subject IN ('.$subjectSql.')',
+			array_merge([self::GENERAL.'shortDescription'], $subjectParams)
+		));
+		$thumbs = self::firstBySubject($db->fetchAll(
+			'SELECT subject, object FROM statement WHERE predicate = ? AND subject IN ('.$subjectSql.')',
+			array_merge([self::PARTS.'openscadRendering'], $subjectParams)
+		));
+		$cards = [];
+		foreach( $db->fetchAll($subjectSql, $subjectParams) as $row ) {
+			$iri = $row['subject'];
+			$thumb = $thumbs[$iri] ?? null;
+			$cards[] = [
+				'iri' => $iri,
+				'name' => isset($names[$iri]) ? self::literalText($names[$iri]) : null,
+				'thumb' => $thumb !== null && self::isHttp($thumb) ? $thumb : null,
+			];
+		}
+		usort($cards, function( $a, $b ) {
+			return self::cmp($a['iri'], $b['iri']);
+		});
+		return $cards;
+	}
+
+	/** Rows of [subject, object] as subject => first object. */
+	private static function firstBySubject( array $rows ) {
+		$out = [];
+		foreach( $rows as $row ) {
+			$iri = $row['subject'];
+			if( !isset($out[$iri]) ) $out[$iri] = $row['object'];
+		}
+		return $out;
+	}
+
 	/** Render an object cell: http -> direct file/link, data: -> text, else subject link. */
 	public static function objectHtml( S46_C15004_PageUtil $pu, $object ) {
 		if( self::isHttp($object) ) {
@@ -118,5 +173,18 @@ class S46_C15004_Parts
 	public static function sortKey( $uri ) {
 		if( preg_match('/(\d+)$/', $uri, $m) ) return [(int)$m[1], $uri];
 		return [PHP_INT_MAX, $uri];
+	}
+
+	/** Sort URIs by sortKey (in place); returns them. */
+	public static function sortIris( array $iris ) {
+		usort($iris, [self::class, 'cmp']);
+		return $iris;
+	}
+
+	/** Order URIs by sortKey. */
+	private static function cmp( $a, $b ) {
+		$ka = self::sortKey($a);
+		$kb = self::sortKey($b);
+		return $ka[0] === $kb[0] ? strcmp($ka[1], $kb[1]) : ($ka[0] < $kb[0] ? -1 : 1);
 	}
 }

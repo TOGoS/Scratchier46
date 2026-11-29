@@ -12,6 +12,7 @@
 	<strong>C15004</strong>
 	<nav>
 		<a href="<?= $PU->e($PU->url('/imports')) ?>">Imports</a>
+		<a href="<?= $PU->e($PU->url('/parts')) ?>">3D Parts</a>
 	</nav>
 </header>
 <main>

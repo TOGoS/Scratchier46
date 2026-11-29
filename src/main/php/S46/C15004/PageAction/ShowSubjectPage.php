@@ -22,6 +22,7 @@ class S46_C15004_PageAction_ShowSubjectPage extends S46_C15004_PageAction
 			'uri' => $uri,
 			'byPredicate' => $byPredicate,
 			'count' => count($rows),
+			'isPart' => S46_C15004_Parts::isPart(S46_C15004_Parts::groupByPredicate($rows)),
 		];
 	}
 }

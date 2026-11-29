@@ -3,6 +3,10 @@
 <p>Subject: <code><?= $PU->e($uri) ?></code>
 	· <span class="muted"><?= $PU->e($count) ?> statement(s) across all imports</span></p>
 
+<?php if( !empty($isPart) ): ?>
+	<p><a href="<?= $PU->e($PU->url('/part', ['iri' => $uri])) ?>">&#8594; Nice part view</a></p>
+<?php endif; ?>
+
 <?php if( empty($byPredicate) ): ?>
 	<p class="muted">No statements have this subject.</p>
 <?php else: ?>

@@ -1,4 +1,4 @@
-# TOGETLTSV Loader and Web Browser (Scratchier46-CRAT-15004)
+# TOGETLTSV Loader and Web Browser (Scratchier46-C15004)
 
 A read-only web browser over TOGETLTSV statement streams loaded into SQLite.
 

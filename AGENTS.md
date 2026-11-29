@@ -1,4 +1,4 @@
-# Agent instructions for Scratchier46-15004
+# Agent instructions for Scratchier46-C15004
 
 For general instructions
 [/home/tog/docs/TSoft40/AGENT-STARTER.md](https://github.com/TOGoS/TSoft40/blob/master/AGENT-STARTER.md)
@@ -6,8 +6,9 @@ For general instructions
 
 ## What this project is
 
-CRAT-15004 (split out from Scratch38-S0036 / TOGETL) loads TOGETLTSV 202601
-statement streams into SQLite and provides a read-only web browser in `www/`.
+Scratchier46-C15004 (split out from Scratch38-S0036 / TOGETL)
+loads TOGETLTSV 202601 statement streams into SQLite
+and provides a read-only web browser in `www/`.
 
 Planned direction: re-implement the loader in PHP so loading and browsing form
 one cohesive PHP project. The Java loader is kept for now (its build/tests stay

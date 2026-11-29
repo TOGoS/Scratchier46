@@ -1,6 +1,6 @@
 {
-	"name": "togos/s46-crat15004",
-	"description": "TOGETLTSV SQLite loader and PHP browser (Scratchier46-CRAT-15004)",
+	"name": "togos/s46-c15004",
+	"description": "TOGETLTSV SQLite loader and PHP browser (Scratchier46-C15004)",
 	"type": "project",
 	"license": "MIT",
 	"require": {

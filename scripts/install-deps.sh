@@ -11,7 +11,7 @@ Options:
   --dry-run      Print the commands instead of running them.
   -h, --help     Show this message.
 
-Does not install JDK 8, the SQLite JDBC jar, or uv; see SETUP.md.
+Installs PHP (CLI + SQLite PDO), Composer, and fetch/composer prerequisites.
 EOF
 }
 
@@ -60,10 +60,10 @@ run() {
 case "$distro" in
 	debian)
 		run $SUDO apt-get update
-		run $SUDO apt-get install -y curl ca-certificates php-cli php-sqlite3
+		run $SUDO apt-get install -y curl ca-certificates php-cli php-sqlite3 php-mbstring composer
 		;;
 	alpine)
-		run $SUDO apk add --no-cache curl ca-certificates openjdk8-jdk php php-pdo_sqlite
+		run $SUDO apk add --no-cache curl ca-certificates php php-cli php-pdo_sqlite php-tokenizer php-mbstring composer
 		;;
 	"")
 		usage >&2
@@ -74,4 +74,4 @@ case "$distro" in
 		;;
 esac
 
-echo "Done. Remaining steps are in SETUP.md."
+echo "Done. Remaining steps are in SETUP.md (then 'make')."

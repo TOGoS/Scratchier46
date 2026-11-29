@@ -1,10 +1,6 @@
-*.class
 *~
 /.available-ticket-ids.txt
-/.toolchain/
 /.worktrees/
-/fixtures/upstream/
-/lib/*.jar
 /out/
 /vendor/
 /config/www.json

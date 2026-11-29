@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "98aa1dd0e17539def348268b07898487",
+    "content-hash": "a3761f2bd010bed7caae4a75ccfc31f7",
     "packages": [
         {
             "name": "ryprop/nife",

@@ -7,14 +7,14 @@ The main conventions are here so that generated agents and humans follow the sam
 
 Aim for simplicity in API, then simplicity in implementation. Specifically,
 recovering from badly-formed input is a non-goal. Known typos should be errors.
-Other unrecognized terms should be warnings. Erroneous syntax (malformed TEF
-headers, unclosed tags in Org/JSON/XML, etc.) are definitely errors. Continue
+Other unrecognized terms should be warnings. Erroneous syntax (malformed TOGETLTSV
+lines, unclosed tags in Org/JSON/XML, etc.) are definitely errors. Continue
 parsing only when doing so does not complicate the parser implementation.
 
 **Do** make an effort to provide clear and specific error messages
 so that problems in the source material can be easily identified and corrected
-(this is one reason we go out of our way to track line/column numbers through the entire process)
-or parser rules can be adjusted to accomodate intentional variations.
+(this is one reason we carry line/column location through the entire pipeline),
+or parser rules can be adjusted to accommodate intentional variations.
 
 ## Documentation
 
@@ -22,22 +22,26 @@ Avoid redundant documentation -- it becomes confusing when things change.
 
 Do not document implementation details in README or archived plan documents.
 
-The Java code itself is the canonical source of truth about the Java code.
-Design decisions and the change-request backlog now live in the issue tracker / PR
-discussion; there is no live PLAN.md or TODO.tef anymore (see `.archived-docs/`).
+The code itself is the canonical source of truth about the code.
+Design decisions and the change-request backlog live in the issue tracker / PR
+discussion and `TODO.org`.
 
 When in doubt, avoid cluttering README.
-Notes about the current implementation, changes you have made, or changes you are planing
-may go into DEVLOG.md under a header of the form "## <date> - <title> - <your name>"
+Notes about the current implementation, changes you have made, or changes you are
+planning may go into DEVLOG.md under a header of the form
+"## <date> - <title> - <your name>".
 
-## Java style
+## PHP style
 
-See [JAVASTYLE.md](./JAVASTYLE.md).
+Follow Phrebar / PHPTemplateProject conventions:
+[smart tabs for leading indentation](http://www.nuke24.net/docs/2012/Tabs.html),
+opening braces on the same line for functions and control structures.
+Class prefix `S46_C15004_` maps to directory `src/main/php/S46/C15004/`.
 
 ## Project notes and agent handoff
 
 - Keep changes consistent with the architecture described in README.md
-  and design / documentation principles indicated above.
+  and the design / documentation principles indicated above.
 - [AGENTS.md](./AGENTS.md) provides a reasonable primer for Clankers who
   are asked to contribute.
 
@@ -47,10 +51,10 @@ A good prompt to get your sessions primed:
 > I will then fork this conversation for new tasks in order to have the core information cached.
 
 In VS Code, you can then `/fork My new pre-primed session` to have that info cached
-and save some processing time.  OpenCode provides simialar facilities.
+and save some processing time.  OpenCode provides similar facilities.
 
 ## Tooling
 
-- The Java source tree is built, tested, and processed with `make` (see [Makefile](./Makefile)).
-  `scripts/run-tests` runs the test suite with arguments.
-- Use the project-local formatter for indentation-only cleanups rather than adding a heavy external dependency unless the project grows beyond its current size.
+- `make` lints the PHP, fetches composer dependencies, and loads the demo
+  TOGETLTSV streams into `out/thedb.sqlite3`. See the [Makefile](./Makefile).
+- `make run-web-server` serves the browser at <http://localhost:8080/>.

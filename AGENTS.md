@@ -10,9 +10,9 @@ Scratchier46-C15004 (split out from Scratch38-S0036 / TOGETL)
 loads TOGETLTSV 202601 statement streams into SQLite
 and provides a read-only web browser in `www/`.
 
-Planned direction: re-implement the loader in PHP so loading and browsing form
-one cohesive PHP project. The Java loader is kept for now (its build/tests stay
-green) and removal is a separate later step tracked in `TODO.org`.
+It is PHP-only. Scratch38-S0036 converts source documents into TOGETLTSV; this
+project loads those streams and browses them. An earlier Java loader was retired
+once the PHP importer covered what the browser needs.
 
 ## Structure and conventions
 
@@ -37,5 +37,5 @@ leading indentation, same-line braces):
 make
 ```
 
-Runs the Java build + tests, `composer install`, and the PHP load of the demo
-streams into `out/thedb.sqlite3`. Serve with `make run-web-server`.
+Lints the PHP, runs `composer install`, and loads the demo streams into
+`out/thedb.sqlite3`. Serve with `make run-web-server`.

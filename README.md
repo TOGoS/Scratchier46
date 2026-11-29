@@ -19,7 +19,7 @@ This follows the Phrebar / PHPTemplateProject conventions:
 - `src/main/php/S46/C15004/` - application components (Registry, Router,
   Database, Importer, PageUtil, PageAction/*).
 - `src/views/php/` - view templates.
-- `out/` - generated: `out/thedb.sqlite3` and compiled Java classes.
+- `out/` - generated: the loaded `out/thedb.sqlite3`.
 
 ## Terminology
 
@@ -31,7 +31,7 @@ Nife `HTTP_Response`/`Blob` objects, so it can be embedded from another site.
 ## Build and Run
 
 ```sh
-make            # Java build + tests, then PHP composer install + DB load
+make            # composer install + lint, then load the demo streams
 make run-web-server   # load the demo DB and serve at http://localhost:8080/
 ```
 
@@ -47,8 +47,9 @@ demand. See [SETUP.md](SETUP.md) for prerequisites.
 
 ## Status
 
-- **Java loader:** kept for now so its build/tests stay green; slated to be
-  re-implemented in PHP as a later, separate step (tracked in `TODO.org`).
+- **PHP importer:** loads TOGETLTSV streams into the lean schema; exercised by
+  `util/load-togetltsv` (CLI) and the Makefile. (A prior Java loader was retired
+  once the PHP importer covered what the browser needs; see `DEVLOG.md`.)
 - **PHP browser:** minimal skeleton - imports list, per-import, and per-subject
   pages. Special-purpose views come later.
 - **Schema:** lean 5-column `statement` table, no surrogate id.

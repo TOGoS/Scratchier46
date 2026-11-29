@@ -1,62 +1,68 @@
 #format http://ns.nuke24.net/TEF/Formats/SyntaxV0.3
 title: Scratchier46-C15005 Node Vocabulary
 
-Vocabulary for the common structured-document model. Node types are written
-as `classRef` URIs `tag:nuke24.net,2026-11:s46c15005:nodetype:<Name>`.
-Understood properties live as bare lowerCamelCase sibling keys of `classRef`
-(their canonical URIs are `...:s46c15005:attr:<name>`; legality is
-constrained by the node's classRef). Every node may also carry
-`sourceLocation` (see S46_C15005_Common_SourceLocation) and `xmlAttrs`
-(attributes found verbatim in markup input, keyed
+Vocabulary for the common structured-document model. Entry-type spellings
+are kebab-case here (=node-type); the canonical URIs are the PascalCase
+translation, e.g. node-type becomes NodeType. Node types are therefore
+`tag:nuke24.net,2026-11:s46c15005:NodeType:<Name>`, written as the node's
+`classRef` key. Understood properties are bare lowerCamelCase sibling keys
+on the node; their canonical URIs are `...:s46c15005:Attr:<name>`. Nodes may
+also carry `sourceLocation` (see S46_C15005_Common_SourceLocation) and
+`xmlAttrs` (attributes found verbatim in markup input, keyed
 "namespace␠localName" with "-" standing for "no namespace").
 
-=nodeType Document
-title: Document (root)
-Children are block nodes. The root of a whole parsed input. A Fragment
-root type (for fragment-vs-document as a model-level decision) will arrive
-with the html format work.
+=namespace tag:nuke24.net,2026-11:s46c15005:
+short-description: this project's term space
 
-=nodeType Section
-title: Section
-Content under one headline, nested by headline level. Children: one
-Headline, then block nodes (Section, Paragraph, Item, ...).
-Status: emitted by the org parser.
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Document
+short-description: root of a whole parsed input
+Children are block nodes. A Fragment root type (for fragment-vs-document as
+a model-level decision) will arrive with the html format work.
 
-=nodeType Headline
-title: Headline
-A section's title. Children: inline nodes.
-attr:level — 1-based star count of the source headline.
-Status: emitted by the org parser.
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Section
+short-description: content belonging to one headline position
+Children: one Headline (first), then block nodes (Section, Paragraph,
+Item, ...). Emitted by the org parser.
 
-=nodeType Paragraph
-title: Paragraph
-Flowing text; soft line breaks already folded to spaces by the org
-parser's canonicalization. Children: inline nodes.
-Status: emitted by the org parser.
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Headline
+short-description: a section's title line
+Children: inline nodes. Carries Attr:level (1-based star count). Emitted
+by the org parser.
 
-=nodeType Item
-title: Item (list entry)
-Children: inline nodes, then nested Items.
-attr:marker — the source marker character ("-", "*", "+"), preserved for
-re-emission; emitted Items indent nested Items by two spaces.
-Status: emitted by the org parser.
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Paragraph
+short-description: flowing text
+Children: inline nodes; the org parser folds soft line breaks to single
+spaces. Emitted by the org parser.
 
-=nodeType Text
-title: Text (inline)
-Literal text.
-attr:text — the string.
-Status: the only inline node type so far; explicit nodes for inline markup
-(Emphasis, Link, ...) will follow.
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Item
+short-description: a list entry
+Children: inline nodes, then nested Items. Carries Attr:marker (the source
+marker character "-", "*", or "+", preserved for re-emission; emitted Items
+indent nested Items by two spaces). Emitted by the org parser.
 
-=nodeType Generic
-title: Generic (unrecognized markup)
-Same shape as understood nodes (classRef/children/xmlAttrs/sourceLocation),
-for constructs no active profile interprets. Planned; nothing emits it yet.
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Text
+short-description: literal inline text
+Carries Attr:text. The only inline type so far; Emphasis, Link, etc. will
+follow.
 
-=nodeType Table
-title: Table
-Planned: org-style tables (and their appearance inside markdown).
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Generic
+short-description: unrecognized markup, carried through
+Same shape as understood nodes (classRef/children/xmlAttrs/sourceLocation).
+Planned; nothing emits it yet.
 
-=nodeType SourceBlock
-title: SourceBlock
-Planned: org #+BEGIN_SRC blocks and markdown fenced code.
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Table
+short-description: planned table node type
+Org-style tables (and their appearance inside markdown).
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:SourceBlock
+short-description: planned source-code block type
+Org #+BEGIN_SRC blocks and markdown fenced code.
+
+=attribute tag:nuke24.net,2026-11:s46c15005:Attr:level
+short-description: 1-based headline star count, on Headline nodes
+
+=attribute tag:nuke24.net,2026-11:s46c15005:Attr:marker
+short-description: source bullet marker character, on Item nodes
+
+=attribute tag:nuke24.net,2026-11:s46c15005:Attr:text
+short-description: literal string content, on Text nodes

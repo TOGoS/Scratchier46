@@ -14,7 +14,7 @@
 class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 {
 	public function testEmitHandbuiltTree() {
-		$type = 'tag:nuke24.net,2026-11:s46c15005:nodetype:';
+		$type = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
 		$tree = [
 			'classRef' => $type.'Document',
 			'children' => [

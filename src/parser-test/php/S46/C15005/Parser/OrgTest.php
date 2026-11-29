@@ -29,12 +29,12 @@ class S46_C15005_Parser_OrgTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	private function text( $s ) {
-		return [ 'classRef' => 'tag:nuke24.net,2026-11:s46c15005:nodetype:Text', 'text' => $s ];
+		return [ 'classRef' => 'tag:nuke24.net,2026-11:s46c15005:NodeType:Text', 'text' => $s ];
 	}
 
 	public function testHeadlineNestsContentIntoSection() {
 		$doc = $this->stripLocations( $this->parse( "* Top\nIntro text.\n" ) );
-		$type = 'tag:nuke24.net,2026-11:s46c15005:nodetype:';
+		$type = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
 		$this->assertEquals( [
 			'classRef' => $type.'Document',
 			'children' => [
@@ -53,13 +53,13 @@ class S46_C15005_Parser_OrgTest extends TOGoS_SimplerTest_TestCase
 		$parsed = $this->parse( "* A\na1\n** B\nb1\n* C\nc1\n" );
 		$this->assertEquals( 2, count( $parsed['children'] ), 'C closes B and A as siblings' );
 		$b = $parsed['children'][0]['children']; // A's children: Headline, para, Section(B)
-		$this->assertEquals( 'tag:nuke24.net,2026-11:s46c15005:nodetype:Section', $b[2]['classRef'] );
+		$this->assertEquals( 'tag:nuke24.net,2026-11:s46c15005:NodeType:Section', $b[2]['classRef'] );
 		$this->assertEquals( 2, $b[2]['children'][0]['level'], 'B is level 2 inside A' );
 	}
 
 	public function testLeadingParagraphBeforeAnyHeadline() {
 		$doc = $this->parse( "Preamble.\n* Later\n" );
-		$this->assertEquals( 'tag:nuke24.net,2026-11:s46c15005:nodetype:Paragraph',
+		$this->assertEquals( 'tag:nuke24.net,2026-11:s46c15005:NodeType:Paragraph',
 			$doc['children'][0]['classRef'], 'bare blocks may live directly under Document' );
 	}
 
@@ -74,7 +74,7 @@ class S46_C15005_Parser_OrgTest extends TOGoS_SimplerTest_TestCase
 
 	public function testListMarkersAndNesting() {
 		$doc = $this->stripLocations( $this->parse( "- a\n  + b\n  + c\n- d\n" ) );
-		$type = 'tag:nuke24.net,2026-11:s46c15005:nodetype:';
+		$type = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
 		$this->assertEquals( [
 			'classRef' => $type.'Document',
 			'children' => [
@@ -100,13 +100,13 @@ class S46_C15005_Parser_OrgTest extends TOGoS_SimplerTest_TestCase
 		// a list needs -, +, or an indented *.
 		$doc = $this->parse( "* one\n* two\n" );
 		$this->assertEquals( 2, count( $doc['children'] ) );
-		$this->assertEquals( 'tag:nuke24.net,2026-11:s46c15005:nodetype:Section',
+		$this->assertEquals( 'tag:nuke24.net,2026-11:s46c15005:NodeType:Section',
 			$doc['children'][0]['classRef'] );
 	}
 
 	public function testIndentedStarIsList() {
 		$doc = $this->parse( " * x\n" );
-		$this->assertEquals( 'tag:nuke24.net,2026-11:s46c15005:nodetype:Item',
+		$this->assertEquals( 'tag:nuke24.net,2026-11:s46c15005:NodeType:Item',
 			$doc['children'][0]['classRef'] );
 		$this->assertEquals( '*', $doc['children'][0]['marker'] );
 	}
@@ -120,7 +120,7 @@ class S46_C15005_Parser_OrgTest extends TOGoS_SimplerTest_TestCase
 
 	public function testEmptyInputYieldsEmptyDocument() {
 		$doc = $this->parse( '' );
-		$this->assertEquals( 'tag:nuke24.net,2026-11:s46c15005:nodetype:Document', $doc['classRef'] );
+		$this->assertEquals( 'tag:nuke24.net,2026-11:s46c15005:NodeType:Document', $doc['classRef'] );
 		$this->assertEquals( [], $doc['children'] );
 	}
 

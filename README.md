@@ -48,9 +48,11 @@ extracted into its own project later with minimal surgery:
 - The "mountain top" representation is the nested tree; the stage just below
   emits the isomorphic `Open / Open+Close / Close` event stream for sinks that
   cannot afford a full document.
-- Node vocabulary lives in `vocab/` as TEF (the format S0036 parses), with
-  subspaces such as `:nodetype:` and `:attr:` under
-  `tag:nuke24.net,2026-11:s46c15005:`.
+- Node vocabulary lives in `vocab/c15005.tef` (TEF, the format S0036
+  parses). Entry-type identifiers are kebab-case there (`=node-type`);
+  canonical URIs use the PascalCase translation of the term:
+  `tag:nuke24.net,2026-11:s46c15005:NodeType:Document`, attributes
+  `...:s46c15005:Attr:<name>`. The TEF file owns the mapping.
 
 ## Status
 

@@ -21,7 +21,7 @@ class S46_C15005_Doc_TreeSinkTest extends TOGoS_SimplerTest_TestCase
 
 	public function testSimpleTree() {
 		$sink = new S46_C15005_Doc_TreeSink();
-		$doc = 'tag:nuke24.net,2026-11:s46c15005:nodetype:Document';
+		$doc = 'tag:nuke24.net,2026-11:s46c15005:NodeType:Document';
 		$sink( $this->open( $doc ) );
 		$sink( $this->openClose( [ 'classRef' => $doc, 'text' => 'hi' ] ) );
 		$sink( $this->close() );

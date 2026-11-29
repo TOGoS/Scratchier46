@@ -21,13 +21,14 @@ class S46_C15004_StatementSink
 		);
 	}
 
-	/** @return callable row sink suitable for S46_C15004_TOGETLTSVParser. */
-	public function asRowSink() {
-		return function( array $row ) { $this->consume($row); };
-	}
-
-	/** Insert one five-element row; count it as inserted or duplicate-skipped. */
-	public function consume( array $row ) {
+	/**
+	 * Consume one row, or null for end-of-input (a no-op here; the Importer owns
+	 * the transaction). Invokable so it can be handed straight to a downstream
+	 * stage's constructor.
+	 * @param array|null $row five-element row, or null at EOF.
+	 */
+	public function __invoke( $row ) {
+		if( $row === null ) return;
 		$this->insert->execute($row);
 		if( $this->insert->rowCount() > 0 ) $this->rows++;
 		else $this->skipped++;

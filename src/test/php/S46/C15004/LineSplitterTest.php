@@ -5,9 +5,9 @@
  * database or filesystem. Feeding arbitrary chunk boundaries must reproduce the
  * same line stream as feeding the whole text at once.
  *
- * The splitter's only public method is accept(): feed a chunk string, or null
- * to flush the tail and signal end-of-input. A trailing LF terminates the
- * current line; it does NOT add a phantom empty line (only "\n\n" yields "").
+ * The splitter is invokable: call it with a chunk string, or with null to flush
+ * the tail and signal end-of-input. A trailing LF terminates the current line;
+ * it does NOT add a phantom empty line (only "\n\n" yields "").
  */
 class S46_C15004_LineSplitterTest extends TOGoS_SimplerTest_TestCase
 {
@@ -15,8 +15,8 @@ class S46_C15004_LineSplitterTest extends TOGoS_SimplerTest_TestCase
 	private function collect( array $chunks ) {
 		$out = [];
 		$sp = new S46_C15004_LineSplitter(function( $line ) use (&$out) { $out[] = $line; });
-		foreach( $chunks as $c ) $sp->accept($c);
-		$sp->accept(null);
+		foreach( $chunks as $c ) $sp($c);
+		$sp(null);
 		return $out;
 	}
 
@@ -70,9 +70,9 @@ class S46_C15004_LineSplitterTest extends TOGoS_SimplerTest_TestCase
 	public function testPendingTailIsNotEmittedBeforeEof() {
 		$out = [];
 		$sp = new S46_C15004_LineSplitter(function( $line ) use (&$out) { $out[] = $line; });
-		$sp->accept("x\ny");
+		$sp("x\ny");
 		$this->assertEquals(['x'], $out, 'partial tail held back until EOF');
-		$sp->accept(null);
+		$sp(null);
 		$this->assertEquals(['x', 'y', null], $out, 'tail flushed at EOF');
 	}
 }

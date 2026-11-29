@@ -12,11 +12,11 @@
  *
  * Usable two ways:
  *  - directly, via parseLine()/parseAll() (pure, good for unit tests); or
- *  - as a streaming sink: constructed with a `$rowSink` callable, then fed
- *    whole lines via accept() (null to signal end-of-input), pushing each row
+ *  - as a streaming stage: constructed with a downstream row sink, then fed
+ *    whole lines by invoking it (null to signal end-of-input), pushing each row
  *    straight through so no full row set is ever held in memory.
  *
- * @see S46_C15004_LineSplitter for the chunk->line stage that feeds accept().
+ * @see S46_C15004_LineSplitter for the chunk->line stage that feeds this one.
  * @see S46_C15004_TOGETLTSVImporter for the SQLite side.
  */
 class S46_C15004_TOGETLTSVParser
@@ -43,16 +43,20 @@ class S46_C15004_TOGETLTSVParser
 	public function getAliases() { return $this->aliases; }
 
 	/**
-	 * Streaming sink entry point: consume one line, or null to signal
-	 * end-of-input (flush + propagate). In streaming mode the parsed row (if
-	 * any) is pushed to the row sink. The parser holds no buffered state, so a
-	 * null carries no data to flush; it exists only so the same callable can
-	 * sit behind S46_C15004_LineSplitter.
+	 * Streaming entry point: consume one line, or null to signal end-of-input.
+	 * Being invokable, a parser can be passed to S46_C15004_LineSplitter's
+	 * constructor as its downstream. In streaming mode the parsed row (if any)
+	 * is pushed to the row sink. On the EOF marker (null) the parser has no
+	 * buffered state to flush, but propagates null downstream so the whole chain
+	 * sees end-of-input uniformly (mirroring the Java pipeline stages).
 	 * @param string|null $line
 	 * @return array|null the parsed row (or null for blank/directive/EOF).
 	 */
-	public function accept( $line ) {
-		if( $line === null ) return null;
+	public function __invoke( $line ) {
+		if( $line === null ) {
+			if( $this->rowSink !== null ) call_user_func($this->rowSink, null);
+			return null;
+		}
 		$this->lineno++;
 		$row = $this->parseLine($line, $this->lineno);
 		if( $row !== null && $this->rowSink !== null ) {
@@ -109,10 +113,10 @@ class S46_C15004_TOGETLTSVParser
 		$this->lineno = 0;
 		$rows = [];
 		foreach( $lines as $line ) {
-			$row = $this->accept($line);
+			$row = $this->__invoke($line);
 			if( $row !== null ) $rows[] = $row;
 		}
-		$this->accept(null);
+		$this->__invoke(null);
 		return $rows;
 	}
 

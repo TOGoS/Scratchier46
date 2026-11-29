@@ -5,8 +5,8 @@
  *
  * Modeled on the Java OrgLineSplitter's `Consumer<Optional<String>>` contract,
  * expressed with PHP's `?string`: feed it chunks, then null to signal
- * end-of-input. It is the sole public entry point (accept); callers signal EOF
- * with accept(null), which also flushes any partial final line.
+ * end-of-input. It is invokable (so usable directly as a writeTo callback), and
+ * calling it with null flushes any partial final line before signaling EOF.
  *
  * It forwards each complete line to a downstream line sink (a callable taking
  * ?string), buffering any partial tail until the next chunk, so chunk
@@ -30,9 +30,10 @@ class S46_C15004_LineSplitter
 
 	/**
 	 * Consume one chunk, or null to flush the tail and signal end-of-input.
-	 * Suitable as a Nife_Blob::writeTo callback; signal EOF with accept(null).
+	 * Being invokable, an instance is directly usable as a Nife_Blob::writeTo
+	 * callback; signal EOF by calling it with null.
 	 */
-	public function accept( $chunk ) {
+	public function __invoke( $chunk ) {
 		if( $chunk === null ) {
 			if( $this->pending !== '' ) $this->emit(false);
 			call_user_func($this->downstream, null);

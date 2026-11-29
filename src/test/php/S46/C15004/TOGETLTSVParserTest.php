@@ -60,6 +60,17 @@ class S46_C15004_TOGETLTSVParserTest extends TOGoS_SimplerTest_TestCase
 		$p->parseLine('#alias lonely-name', 1);
 	}
 
+	public function testInvokingWithNullPropagatesEofToRowSink() {
+		$seen = [];
+		$p = new S46_C15004_TOGETLTSVParser(function( $row ) use (&$seen) { $seen[] = $row; });
+		$p("#format ".S46_C15004_TOGETLTSVParser::FORMAT_IRI."\n"); // directive: no row
+		$p("s - gen:a gen:b data:,v\n");                             // one row
+		$p(null);                                                    // EOF -> null to sink
+		$this->assertEquals(
+			[['s', '-', 'gen:a', 'gen:b', 'data:,v'], null],
+			$seen, 'row pushed, then the EOF null propagated');
+	}
+
 	public function testParseAll_returnsOnlyDataRows() {
 		$p = new S46_C15004_TOGETLTSVParser();
 		$rows = $p->parseAll([

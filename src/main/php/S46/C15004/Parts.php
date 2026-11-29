@@ -24,6 +24,27 @@ class S46_C15004_Parts
 	// populated implicitly by their parts' `general:isMemberOf` back-refs.
 	public const MEMBER = self::GENERAL . 'member';
 	public const IS_MEMBER_OF = self::GENERAL . 'isMemberOf';
+	public const SEE_ALSO = self::GENERAL . 'seeAlso';
+
+	// Short display labels for rdf:type objects, for the "Part Set · <iri>" line.
+	// Unknown types fall back to their last URI segment.
+	public const TYPE_LABELS = [
+		self::PARTS.'Part' => 'Part',
+		self::PARTS.'PartSet' => 'Part Set',
+		self::PARTS.'PartCategory' => 'Part Category',
+		self::GENERAL.'Category' => 'Category',
+		self::TOGETL.'File' => 'File',
+		self::TOGETL.'Document' => 'Document',
+		self::TOGETL.'DocumentImport' => 'Import',
+		self::TOGETL.'Namespace' => 'Namespace',
+		self::TOGETL.'Narration' => 'Narration',
+		self::GENERAL.'ProjectBase' => 'Project',
+		self::GENERAL.'Format' => 'Format',
+		self::GENERAL.'Standard' => 'Standard',
+		'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property' => 'Property',
+		'http://www.w3.org/2000/01/rdf-schema#Class' => 'Class',
+		'http://www.w3.org/2000/01/rdf-schema#Datatype' => 'Datatype',
+	];
 
 	// Predicate groups used to build the "nice" part view.
 	public const NAMES = [ self::GENERAL.'name', self::GENERAL.'title' ];
@@ -55,6 +76,64 @@ class S46_C15004_Parts
 	public static function isCollection( array $byPred ) {
 		if( empty($byPred[self::RDF_TYPE]) ) return false;
 		return array_intersect($byPred[self::RDF_TYPE], [self::TYPE_PART_SET, self::TYPE_PART_CATEGORY]) !== [];
+	}
+
+	/**
+	 * Short human label(s) for the subject's rdf:type(s): mapped ones use
+	 * TYPE_LABELS, others their trailing URI segment. Null when untyped.
+	 */
+	public static function typeLabel( array $byPred ) {
+		$labels = [];
+		foreach( $byPred[self::RDF_TYPE] ?? [] as $typeUri ) {
+			$label = self::TYPE_LABELS[$typeUri] ?? null;
+			if( $label === null ) {
+				$cut = max(strrpos($typeUri, ':'), strrpos($typeUri, '#'));
+				$label = $cut === false ? $typeUri : substr($typeUri, $cut + 1);
+			}
+			$labels[$label] = true;
+		}
+		return $labels ? implode(' / ', array_keys($labels)) : null;
+	}
+
+	/**
+	 * ['label','url'] pairs pointing at the nicest page for each referenced
+	 * subject: /part for Parts, /group for sets/categories, /subject otherwise.
+	 * (One small typed-query per ref; these lists are page-sized, not table-sized.)
+	 */
+	public static function refLinks( S46_C15004_PageUtil $pu, S46_C15004_Database $db, array $iris ) {
+		$out = [];
+		foreach( array_values(array_unique($iris)) as $iri ) {
+			$types = array_column(
+				$db->fetchAll('SELECT object FROM statement WHERE predicate = ? AND subject = ?',
+					[self::RDF_TYPE, $iri]), 'object');
+			if( in_array(self::TYPE_PART, $types, true) ) $url = $pu->url('/part', ['iri' => $iri]);
+			elseif( array_intersect($types, [self::TYPE_PART_SET, self::TYPE_PART_CATEGORY]) !== [] ) $url = $pu->url('/group', ['iri' => $iri]);
+			else $url = $pu->subjectUrl($iri);
+			$out[] = ['label' => $pu->shortUri($iri), 'url' => $url];
+		}
+		return $out;
+	}
+
+	/** seeAlso objects as links: http URLs direct, subject refs to their nice page. */
+	public static function seeAlsoLinks( S46_C15004_PageUtil $pu, S46_C15004_Database $db, array $byPred ) {
+		$out = [];
+		$refs = [];
+		foreach( $byPred[self::SEE_ALSO] ?? [] as $object ) {
+			if( self::isHttp($object) ) $out[] = ['label' => self::filename($object), 'url' => $object];
+			elseif( $pu->isLiteral($object) || $pu->isBlank($object) ) $out[] = ['label' => self::literalText($object), 'url' => null];
+			else $refs[] = $object;
+		}
+		return array_merge($out, self::refLinks($pu, $db, self::sortIris($refs)));
+	}
+
+	/** Groups a subject belongs to (either membership direction), as refLinks. */
+	public static function memberOfLinks( S46_C15004_PageUtil $pu, S46_C15004_Database $db, $iri ) {
+		$rows = $db->fetchAll(
+			'SELECT DISTINCT object AS iri FROM statement WHERE predicate = ? AND subject = ?'
+			.' UNION SELECT DISTINCT subject AS iri FROM statement WHERE predicate = ? AND object = ?',
+			[self::IS_MEMBER_OF, $iri, self::MEMBER, $iri]
+		);
+		return self::refLinks($pu, $db, self::sortIris(array_column($rows, 'iri')));
 	}
 
 	/** First non-empty decoded literal among the given predicates, or null. */

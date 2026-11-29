@@ -1,12 +1,15 @@
 <?php /*
-	"Nice view" header block for a subject: muted IRI line (plus a link to the
-	full statement list, given $count), summary, formatted description texts,
-	inline renderings, file downloads, and reference links.
-	Vars: $iri, $count, $summary, $texts, $images, $downloads, $links,
-	$declaredType, $PU. Self-contained styles; removable as one unit.
+	"Nice view" header block for a subject: type badge + muted IRI line (plus a
+	link to the full statement list, given $count), summary, formatted
+	description texts, membership/see-also links, inline renderings, file
+	downloads, and reference links.
+	Vars: $iri, $count, $typeLabel, $summary, $texts, $memberOf, $seeAlso,
+	$images, $downloads, $links, $declaredType, $PU. ($memberOf/$seeAlso are
+	['label','url'|null] pairs.) Self-contained styles; removable as one unit.
 */ ?>
 <style>
 .nice-head .subtitle { color: #555; margin: .1rem 0 .6rem; }
+.nice-head .stype { font-weight: 600; color: #37474f; }
 .nice-head .thumbs { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0; }
 .nice-head .thumbs a { line-height: 0; }
 .nice-head .thumbs img { max-height: 160px; max-width: 160px; object-fit: contain; border: 1px solid #ddd; background: #fff; }
@@ -14,12 +17,24 @@
 .nice-head .filelist li { padding: .1rem 0; }
 </style>
 <div class="nice-head">
-	<p class="muted"><code><?= $PU->e($iri) ?></code>
+	<p class="muted"><?php if( !empty($typeLabel) ): ?><span class="stype"><?= $PU->e($typeLabel) ?></span> · <?php endif; ?><code><?= $PU->e($iri) ?></code>
 		· <a href="<?= $PU->e($PU->subjectUrl($iri)) ?>">all statements (<?= $PU->e($count) ?>)</a></p>
 
 	<?php $DF = 'S46_C15004_DescriptionFormatter'; ?>
 	<?php if( $summary ): ?><p class="subtitle"><?= $DF::toHtml($summary, $declaredType) ?></p><?php endif; ?>
 	<?php foreach( $texts as $t ): ?><div class="desc"><?= $DF::toHtml($t, $declaredType) ?></div><?php endforeach; ?>
+
+	<?php foreach( [['Member of', $memberOf ?? []], ['See also', $seeAlso ?? []]] as $linkRow ):
+		if( empty($linkRow[1]) ) continue; ?>
+		<p><?= $linkRow[0] ?>: <?php $first = true; foreach( $linkRow[1] as $link ):
+			$sep = $first ? '' : ', '; $first = false;
+			if( $link['url'] === null ):
+				?><?= $sep ?><span class="ref-value"><?= $PU->e($link['label']) ?></span><?php
+			else:
+				?><?= $sep ?><a href="<?= $PU->e($link['url']) ?>"><?= $PU->e($link['label']) ?></a><?php
+			endif;
+		endforeach; ?>.</p>
+	<?php endforeach; ?>
 
 	<?php if( $images ): ?>
 		<h2 class="section-h">Renderings</h2>

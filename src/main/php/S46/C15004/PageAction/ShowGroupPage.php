@@ -37,6 +37,7 @@ class S46_C15004_PageAction_ShowGroupPage extends S46_C15004_PageAction
 
 		return [
 			'iri' => $iri,
+			'typeLabel' => S46_C15004_Parts::typeLabel($byPred),
 			'heading' => $heading,
 			'summary' => ($summary !== $heading) ? $summary : null,
 			'declaredType' => S46_C15004_Parts::firstText($byPred, [S46_C15004_Parts::CONTENT_TYPE]),
@@ -44,6 +45,8 @@ class S46_C15004_PageAction_ShowGroupPage extends S46_C15004_PageAction
 			'images' => S46_C15004_Parts::files($byPred, S46_C15004_Parts::IMAGES),
 			'downloads' => S46_C15004_Parts::files($byPred, S46_C15004_Parts::DOWNLOADS),
 			'links' => S46_C15004_Parts::files($byPred, S46_C15004_Parts::LINKS),
+			'seeAlso' => S46_C15004_Parts::seeAlsoLinks($this->pageUtil, $this->database, $byPred),
+			'memberOf' => S46_C15004_Parts::memberOfLinks($this->pageUtil, $this->database, $iri),
 			'members' => $members,
 			'rows' => $rows,
 			'count' => count($rows),

@@ -34,6 +34,19 @@ class S46_C15004_PartsTest extends TOGoS_SimplerTest_TestCase
 		$this->assertFalse(S46_C15004_Parts::isCollection([]), 'no types is not');
 	}
 
+	public function testTypeLabel() {
+		$this->assertEquals('Part Set', S46_C15004_Parts::typeLabel([
+			S46_C15004_Parts::RDF_TYPE => [S46_C15004_Parts::TYPE_PART_SET]]), 'friendly set label');
+		$this->assertEquals('Part Category', S46_C15004_Parts::typeLabel([
+			S46_C15004_Parts::RDF_TYPE => [S46_C15004_Parts::TYPE_PART_CATEGORY]]), 'friendly category label');
+		$this->assertEquals('Widget', S46_C15004_Parts::typeLabel([
+			S46_C15004_Parts::RDF_TYPE => [S46_C15004_Parts::PARTS.'Widget']]), 'unmapped falls back to last segment');
+		$this->assertEquals('Part / File', S46_C15004_Parts::typeLabel([
+			S46_C15004_Parts::RDF_TYPE => [S46_C15004_Parts::TYPE_PART, S46_C15004_Parts::TOGETL.'File']]),
+			'multiple types joined');
+		$this->assertNull(S46_C15004_Parts::typeLabel([]), 'untyped has no label');
+	}
+
 	public function testFirstTextDecodesLiteral() {
 		$this->assertEquals('2x2 cap',
 			S46_C15004_Parts::firstText($this->byPred(), S46_C15004_Parts::SUMMARY),

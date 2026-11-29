@@ -213,3 +213,19 @@ step. But `make`'s `out/thedb.sqlite3` target switches from `togetl load` to the
 PHP `util/load-togetltsv`, so the browsed DB is now the lean 5-column schema.
 The Java `togetl load` command remains available for its own tests.
 
+
+### Streaming view rendering (2026-11-29T01 - Master Qwen)
+
+Initial page actions rendered whole views to strings (`renderView()` with
+`ob_start`) and wrapped them in the response. That fought the framework:
+PHPTemplateProject hands `httpResponse` a template *blob* and includes
+sub-views inline, and Nife's `Nife_OutputBlob` exists precisely so that
+"outputtable" callbacks (echo-heavy template includes) stream to
+`php://output` untouched by `ob_*`, stringifying lazily only if something
+(the embedding host's body-as-string case) asks.
+
+Final shape: `PageUtil::emitView()` (include + echo) and
+`PageUtil::viewBlob()` (wraps it in `Nife_OutputBlob`); `renderInto()` is
+`emitView` for fragment templates. Trade-off accepted: a crash mid-view now
+happens after headers are sent, so all input validation must finish in
+`getTemplateParameters()` before the blob is returned.

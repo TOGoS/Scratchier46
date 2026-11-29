@@ -1,10 +1,9 @@
 <?php
 
 /**
- * Inserts parsed TOGETLTSV rows directly into the statement table. Used as the
- * downstream callable of S46_C15004_TOGETLTSVParser, so rows stream through
- * instead of accumulating in memory. Idempotent via INSERT OR IGNORE on the
- * 5-tuple primary key.
+ * Inserts parsed TOGETLTSV rows into the statement table. The terminal stage of
+ * the import pipeline (see S46_C15004_TOGETLTSVImporter); rows stream through
+ * rather than accumulating. Idempotent via INSERT OR IGNORE on the 5-tuple PK.
  *
  * Owns the per-stream counters; the Importer drives the transaction.
  */
@@ -22,12 +21,7 @@ class S46_C15004_DBStatementInserter
 		);
 	}
 
-	/**
-	 * Insert one row; null (end-of-input) is a no-op since the Importer owns the
-	 * transaction. Invokable so it can be passed directly as the parser's
-	 * downstream callable.
-	 * @param array|null $row five-element row, or null at EOF.
-	 */
+	/** Insert one row; null (end-of-input) is a no-op. */
 	public function __invoke( $row ) {
 		if( $row === null ) return;
 		$this->insert->execute($row);

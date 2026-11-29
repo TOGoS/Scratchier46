@@ -8,7 +8,7 @@ class S46_C15004_TOGETLTSVParserTest extends TOGoS_SimplerTest_TestCase
 {
 	public function testParseLine_expandsFiveColumns() {
 		$p = new S46_C15004_TOGETLTSVParser();
-		$p->parseLine('#alias gen: tag:nuke24.net,2026-11:general:');
+		$p->parseLine('#alias gen: tag:nuke24.net,2026-11:general:', 1);
 		$row = $p->parseLine(
 			'import1 L1C1 gen:Foo gen:bar data:,hi', 1);
 		$this->assertEquals(
@@ -28,7 +28,7 @@ class S46_C15004_TOGETLTSVParserTest extends TOGoS_SimplerTest_TestCase
 		$this->assertNull($p->parseLine('   ', 2), 'whitespace line');
 		$this->assertNull($p->parseLine('# not a directive', 3), 'free comment');
 		$this->assertNull($p->parseLine(
-			'#format '.S46_C15004_TOGETLTSVParser::FORMAT_IRI, 4), 'valid format line');
+			'#format '.S46_C15004_TOGETLTSVParser::FORMAT_URI, 4), 'valid format line');
 	}
 
 	public function testParseLine_passesThroughUnknownDirectives() {
@@ -63,7 +63,7 @@ class S46_C15004_TOGETLTSVParserTest extends TOGoS_SimplerTest_TestCase
 	public function testInvokingWithNullPropagatesEofToRowSink() {
 		$seen = [];
 		$p = new S46_C15004_TOGETLTSVParser(function( $row ) use (&$seen) { $seen[] = $row; });
-		$p("#format ".S46_C15004_TOGETLTSVParser::FORMAT_IRI."\n"); // directive: no row
+		$p("#format ".S46_C15004_TOGETLTSVParser::FORMAT_URI."\n"); // directive: no row
 		$p("s - gen:a gen:b data:,v\n");                             // one row
 		$p(null);                                                    // EOF -> null to sink
 		$this->assertEquals(
@@ -71,10 +71,16 @@ class S46_C15004_TOGETLTSVParserTest extends TOGoS_SimplerTest_TestCase
 			$seen, 'row pushed, then the EOF null propagated');
 	}
 
+	public function testFormatWithTrailingJunkThrows() {
+		$p = new S46_C15004_TOGETLTSVParser();
+		$this->expectException('RuntimeException');
+		$p->parseLine('#format '.S46_C15004_TOGETLTSVParser::FORMAT_URI.' extra', 1);
+	}
+
 	public function testParseAll_returnsOnlyDataRows() {
 		$p = new S46_C15004_TOGETLTSVParser();
 		$rows = $p->parseAll([
-			'#format '.S46_C15004_TOGETLTSVParser::FORMAT_IRI,
+			'#format '.S46_C15004_TOGETLTSVParser::FORMAT_URI,
 			'#alias a: http://e/a/',
 			'',
 			'x - a:subj a:pred a:obj',

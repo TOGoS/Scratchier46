@@ -41,17 +41,4 @@ class S46_C15004_Database extends S46_C15004_Component
 		$st->execute($params);
 		return $st->fetchAll();
 	}
-
-	public function fetchOne( $sql, array $params = [] ) {
-		$st = $this->pdo()->prepare($sql);
-		$st->execute($params);
-		$row = $st->fetch();
-		return $row === false ? null : $row;
-	}
-
-	public function scalar( $sql, array $params = [] ) {
-		$st = $this->pdo()->prepare($sql);
-		$st->execute($params);
-		return $st->fetchColumn();
-	}
 }

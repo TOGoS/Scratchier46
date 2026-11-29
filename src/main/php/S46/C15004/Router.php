@@ -42,17 +42,19 @@ class S46_C15004_Router extends S46_C15004_Component
 		}
 	}
 
-	/** Path info from the request. */
+	/** Path from the request (never ambient superglobals, so a foreign
+	 *  Nife_HTTP_Request routes on its own URI). */
 	protected function pathInfo( Nife_HTTP_Request $request ) {
 		if( $request instanceof S46_C15004_Request ) return $request->getPathInfo();
-		return isset($_SERVER['REQUEST_URI'])
-			? (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/') : '/';
+		$path = parse_url($request->getUri(), PHP_URL_PATH);
+		return ($path === null || $path === false) ? '/' : $path;
 	}
 
 	protected function queryParams( Nife_HTTP_Request $request ) {
 		if( $request instanceof S46_C15004_Request ) return $request->getParams();
 		$query = [];
-		if( isset($_SERVER['QUERY_STRING']) ) parse_str($_SERVER['QUERY_STRING'], $query);
+		$qs = parse_url($request->getUri(), PHP_URL_QUERY);
+		if( $qs ) parse_str($qs, $query);
 		return $query;
 	}
 
@@ -63,8 +65,7 @@ class S46_C15004_Router extends S46_C15004_Component
 	}
 
 	protected function isStaticAsset( $path ) {
-		if( $path === '' || $path === '/' ) return false;
-		$file = S46_C15004_ROOT_DIR.'/www'.$path;
-		return $path !== '/' && is_file($file);
+		if( $path === '' || $path === '/' || strpos($path, '..') !== false ) return false;
+		return is_file($this->registry->rootPath('www'.$path));
 	}
 }

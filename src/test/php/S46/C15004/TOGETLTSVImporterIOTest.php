@@ -19,7 +19,7 @@ class S46_C15004_TOGETLTSVImporterIOTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	private function sampleStream() {
-		$fmt = S46_C15004_TOGETLTSVParser::FORMAT_IRI;
+		$fmt = S46_C15004_TOGETLTSVParser::FORMAT_URI;
 		return implode("\n", [
 			"#format {$fmt}",
 			'#alias togetl: tag:nuke24.net,2026-11:togetl:',
@@ -59,7 +59,7 @@ class S46_C15004_TOGETLTSVImporterIOTest extends TOGoS_SimplerTest_TestCase
 	public function testImportBlob_streamsAcrossChunkBoundaries() {
 		// Same stream, but delivered in awkward chunks that split lines mid-token
 		// and even mid-newline, to prove the LineSplitter reassembles correctly.
-		$fmt = S46_C15004_TOGETLTSVParser::FORMAT_IRI;
+		$fmt = S46_C15004_TOGETLTSVParser::FORMAT_URI;
 		$full = "#format {$fmt}\n"
 			."#alias togetl: tag:nuke24.net,2026-11:togetl:\n"
 			."#alias gen: tag:nuke24.net,2026-11:general:\n"
@@ -76,7 +76,7 @@ class S46_C15004_TOGETLTSVImporterIOTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testImportBlob_noTrailingNewline() {
-		$fmt = S46_C15004_TOGETLTSVParser::FORMAT_IRI;
+		$fmt = S46_C15004_TOGETLTSVParser::FORMAT_URI;
 		// deliberately no trailing \n on the last data line
 		$stream = "#format {$fmt}\n"
 			."#alias gen: tag:nuke24.net,2026-11:general:\n"
@@ -88,7 +88,7 @@ class S46_C15004_TOGETLTSVImporterIOTest extends TOGoS_SimplerTest_TestCase
 
 	public function testImportBlob_rollsBackOnBadLine() {
 		$pdo = $this->memoryDb();
-		$bad = "#format ".S46_C15004_TOGETLTSVParser::FORMAT_IRI."\n"
+		$bad = "#format ".S46_C15004_TOGETLTSVParser::FORMAT_URI."\n"
 			."good line\n"            // 3 columns -> invalid
 			."imp L1 sub pred obj\n"; // valid
 		$threw = false;
@@ -96,8 +96,8 @@ class S46_C15004_TOGETLTSVImporterIOTest extends TOGoS_SimplerTest_TestCase
 			$this->importer()->importBlob($pdo, new Nife_StringBlob($bad), 'mem');
 		} catch( RuntimeException $e ) {
 			$threw = true;
-			$this->assertTrue(strpos($e->getMessage(), 'mem:') !== false || strpos($e->getMessage(), 'mem') !== false,
-				'error message names the stream');
+			$this->assertTrue(strpos($e->getMessage(), 'mem:') === 0,
+				'error message is prefixed with the stream label');
 		}
 		$this->assertTrue($threw, 'bad column count throws');
 		$total = $pdo->query('SELECT COUNT(*) FROM statement')->fetchColumn();
@@ -125,5 +125,15 @@ class S46_C15004_TOGETLTSVImporterIOTest extends TOGoS_SimplerTest_TestCase
 	public function testImportFile_missingFileThrows() {
 		$this->expectException('RuntimeException');
 		$this->importer()->importFile($this->memoryDb(), '/definitely/not/a/real/file.togetltsv');
+	}
+
+	public function testRouter_missingParamReturnsBadRequest() {
+		// The registry points at a nonexistent root: a 400 must short-circuit
+		// before any database is opened (requireParam throws pre-query).
+		$registry = new S46_C15004_Registry('/nonexistent-root');
+		$router = new S46_C15004_Router($registry);
+		$request = new S46_C15004_Request('GET', '/subject', '', []);
+		$response = $router->handleRequest($request);
+		$this->assertEquals(400, $response->getStatusCode(), 'missing uri -> 400');
 	}
 }

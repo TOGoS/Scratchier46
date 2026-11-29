@@ -24,11 +24,25 @@ abstract class S46_C15004_PageAction extends S46_C15004_Component implements TOG
 
 	/** @return Nife_HTTP_Response */
 	public function __invoke() {
-		$html = $this->pageUtil->renderView(
-			$this->getTemplateName(),
-			$this->getTemplateParameters()
-		);
+		try {
+			$params = $this->getTemplateParameters();
+		} catch( S46_C15004_BadRequestException $e ) {
+			return $this->errorResponse(400, $e->getMessage());
+		}
+		$html = $this->pageUtil->renderView($this->getTemplateName(), $params);
 		return Nife_Util::httpResponse(200, $html, 'text/html; charset=utf-8');
+	}
+
+	/**
+	 * Required query parameter, trimmed.
+	 * @throws S46_C15004_BadRequestException if absent or empty.
+	 */
+	protected function requireParam( $name ) {
+		$value = isset($this->params[$name]) ? trim((string)$this->params[$name]) : '';
+		if( $value === '' ) {
+			throw new S46_C15004_BadRequestException("Missing required query parameter: {$name}");
+		}
+		return $value;
 	}
 
 	/** @return Nife_HTTP_Response a plain-text error page. */

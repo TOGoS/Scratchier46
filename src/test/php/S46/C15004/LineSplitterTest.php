@@ -1,13 +1,8 @@
 <?php
 
 /**
- * Pure tests for S46_C15004_LineSplitter: chunk -> line buffering, with no
- * database or filesystem. Feeding arbitrary chunk boundaries must reproduce the
- * same line stream as feeding the whole text at once.
- *
- * The splitter is invokable: call it with a chunk string, or with null to flush
- * the tail and signal end-of-input. A trailing LF terminates the current line;
- * it does NOT add a phantom empty line (only "\n\n" yields "").
+ * Pure tests for S46_C15004_LineSplitter: chunk -> line buffering, no database
+ * or filesystem. Chunk boundaries must not change the emitted line stream.
  */
 class S46_C15004_LineSplitterTest extends TOGoS_SimplerTest_TestCase
 {

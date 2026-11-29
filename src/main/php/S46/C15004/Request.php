@@ -1,12 +1,9 @@
 <?php
 
 /**
- * A Nife request backed by PHP superglobals. The template projects use their
- * own Request too (this one implements Nife_HTTP_Request), and it avoids the
- * Nife_FancyRequest::fromSuperGlobals path, which is broken in nife 0.2.12
- * (it references Nife_Futures_Lazy/Constant, which don't exist as shipped).
- *
- * Beyond the interface it exposes path info and query params for routing.
+ * A Nife request built from PHP superglobals (Nife_FancyRequest::fromSuperGlobals
+ * is broken in nife 0.2.12). Beyond Nife_HTTP_Request it exposes path info and
+ * query params for routing.
  */
 class S46_C15004_Request implements Nife_HTTP_Request
 {
@@ -65,6 +62,7 @@ class S46_C15004_Request implements Nife_HTTP_Request
 
 	// --- Nife_HTTP_Request ---
 	public function getMethod() { return $this->method; }
+	/** Path+query, not a fully-qualified URI (scheme/host unknown from superglobals). */
 	public function getUri() {
 		return $this->pathInfo . ($this->queryString !== '' ? '?'.$this->queryString : '');
 	}

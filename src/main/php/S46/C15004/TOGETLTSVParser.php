@@ -1,69 +1,63 @@
 <?php
 
 /**
- * TOGETLTSV 202601 parser. Turns text lines into five-column rows; no I/O.
+ * TOGETLTSV 202601 parser: turns text lines into five-column rows. No I/O.
  *
  * Each data line is five whitespace-separated columns:
  *   source location subject predicate object
- * Every term's leading token has its `#alias` prefixes expanded to full URIs;
- * a `|`-separated suffix (only valid on `data:` literals, where `|` cannot
- * appear in a URI) is left verbatim. Blank lines, comments, and non-#alias/
- * #format directives yield null.
+ * Every term's leading token has its `#alias` prefixes expanded to full URIs; a
+ * `|`-separated suffix (only valid on `data:` literals, where `|` cannot appear
+ * in a URI) is left verbatim. Blank lines, comments, and non-#alias/#format
+ * directives yield null.
  *
- * Usable two ways:
- *  - directly, via parseLine()/parseAll() (pure, good for unit tests); or
- *  - as a streaming stage: constructed with a downstream row sink, then fed
- *    whole lines by invoking it (null to signal end-of-input), pushing each row
- *    straight through so no full row set is ever held in memory.
+ * Two uses: collect rows via parseLine()/parseAll(), or stream them by
+ * constructing with a downstream row sink and invoking the parser per line.
+ *
+ * @see S46_C15004_LineSplitter for the chunk->line stage that feeds this one.
  */
 class S46_C15004_TOGETLTSVParser
 {
-	public const FORMAT_IRI = 'urn:uuid:b783bac7-58e9-4340-93ef-7973914732d5';
+	public const FORMAT_URI = 'urn:uuid:b783bac7-58e9-4340-93ef-7973914732d5';
 
-	/** @var array alias-name => expanded target */
+	/** @var array<string,string> alias-name => expanded target */
 	private $aliases = [];
 
-	/** @var callable|null(array $row):void downstream row sink (streaming mode) */
-	private $rowSink;
+	/** @var callable(array|null $row):void downstream row sink */
+	private $downstream;
 
-	/** @var int lines accepted so far (1-based); used for error messages */
+	/** @var int lines fed so far (1-based); used in error messages */
 	private $lineno = 0;
 
 	/**
-	 * @param callable|null $rowSink receives each parsed row (array of 5 strings).
+	 * @param callable|null $downstream receives each parsed row (5 strings), and
+	 *        null at end-of-input; defaults to a no-op so the parser can be used
+	 *        purely for its return value.
 	 */
-	public function __construct( ?callable $rowSink = null ) {
-		$this->rowSink = $rowSink;
+	public function __construct( ?callable $downstream = null ) {
+		$this->downstream = $downstream ?: function( $row ) {};
 	}
 
 	/**
-	 * Streaming entry point: consume one line, or null to signal end-of-input
-	 * (propagated to the row sink so the whole chain sees EOF uniformly).
-	 * @param string|null $line
-	 * @return array|null the parsed row, or null for blank/directive/EOF.
+	 * Streaming entry point: consume one line, or null for end-of-input (also
+	 * forwarded to the sink). @return array|null the parsed row, or null.
 	 */
 	public function __invoke( $line ) {
 		if( $line === null ) {
-			if( $this->rowSink !== null ) call_user_func($this->rowSink, null);
+			($this->downstream)(null);
 			return null;
 		}
 		$this->lineno++;
 		$row = $this->parseLine($line, $this->lineno);
-		if( $row !== null && $this->rowSink !== null ) {
-			call_user_func($this->rowSink, $row);
-		}
+		if( $row !== null ) ($this->downstream)($row);
 		return $row;
 	}
 
 	/**
-	 * Parse a single line.
-	 * @param string $line  raw line (trailing newline ok).
-	 * @param int $lineno   1-based, used only in error messages.
-	 * @return array{0:string,1:string,2:string,3:string,4:string}|null
-	 *         the five-column row, or null for a blank/comment/directive line.
-	 * @throws RuntimeException on malformed format, alias, or column count.
+	 * Parse one line into a row, or null for blank/comment/directive. Accumulates
+	 * `#alias` state. @param int $lineno 1-based, for error messages.
+	 * @throws RuntimeException on malformed #format/#alias or wrong column count.
 	 */
-	public function parseLine( $line, $lineno = 0 ) {
+	public function parseLine( $line, $lineno ) {
 		$trimmed = trim($line);
 		if( $trimmed === '' ) return null;
 
@@ -94,37 +88,34 @@ class S46_C15004_TOGETLTSVParser
 	}
 
 	/**
-	 * Convenience: parse many lines into a flat list of rows, resetting state.
-	 * @param string[] $lines
-	 * @return array[] five-element rows
+	 * Reset state and collect rows from the given lines, without a downstream sink.
+	 * @param string[] $lines @return array[] five-element rows
 	 */
 	public function parseAll( array $lines ) {
 		$this->aliases = [];
 		$this->lineno = 0;
 		$rows = [];
-		foreach( $lines as $line ) {
-			$row = $this->__invoke($line);
+		foreach( $lines as $index => $line ) {
+			$row = $this->parseLine($line, $index + 1);
 			if( $row !== null ) $rows[] = $row;
 		}
-		$this->__invoke(null);
 		return $rows;
 	}
 
 	private function checkFormat( array $parts, $lineno ) {
-		if( count($parts) < 2 ) {
-			throw new RuntimeException("line {$lineno}: #format needs a format IRI");
+		if( count($parts) !== 2 ) {
+			throw new RuntimeException("line {$lineno}: #format needs exactly one format URI");
 		}
-		if( $parts[1] !== self::FORMAT_IRI ) {
+		if( $parts[1] !== self::FORMAT_URI ) {
 			throw new RuntimeException(
 				"line {$lineno}: unsupported TOGETLTSV format {$parts[1]}"
-				." (expected ".self::FORMAT_IRI.")");
+				." (expected ".self::FORMAT_URI.")");
 		}
 	}
 
 	/**
-	 * Expand `#alias` prefixes on a single term. A term may be a `|` pipeline
-	 * of refs; we expand the leading ref (before the first `|`) and leave the
-	 * rest (a `data:` literal's datatype) verbatim.
+	 * Expand `#alias` prefixes on a term. A term may be a `|` pipeline of refs;
+	 * expand the leading ref (before the first `|`) and leave the rest verbatim.
 	 */
 	public static function expandHead( $token, array $aliases ) {
 		$bar = strpos($token, '|');
@@ -135,8 +126,8 @@ class S46_C15004_TOGETLTSVParser
 
 	/**
 	 * Alias expansion: an exact alias match returns its target; otherwise the
-	 * longest namespace alias (one ending in ':', '#', or '/') that prefixes
-	 * the token replaces its head. Non-matching tokens pass through unchanged.
+	 * longest namespace alias (one ending in ':', '#', or '/') that prefixes the
+	 * token replaces its head. Unmatched tokens pass through unchanged.
 	 */
 	public static function expandAlias( $token, array $aliases ) {
 		$best = null;

@@ -34,8 +34,6 @@ class S46_C15004_TOGETLTSVImporter extends S46_C15004_Component
 	 * @return array{rows:int,skipped:int} inserted vs. ignored duplicate rows.
 	 */
 	public function importBlob( PDO $pdo, Nife_Blob $blob, $label = '<stream>' ) {
-		// Stages nest, each constructed with the next: the whole chain is driven
-		// by writeTo (feeding byte chunks) plus one null to signal EOF.
 		$inserter = new S46_C15004_DBStatementInserter($pdo);
 		$parser = new S46_C15004_TOGETLTSVParser($inserter);
 		$splitter = new S46_C15004_LineSplitter($parser);
@@ -43,9 +41,9 @@ class S46_C15004_TOGETLTSVImporter extends S46_C15004_Component
 		$pdo->beginTransaction();
 		try {
 			$blob->writeTo($splitter);
-			$splitter(null);
+			$splitter(null); // single EOF, injected by the driver, not the blob
 			$pdo->commit();
-		} catch( Exception $e ) {
+		} catch( Throwable $e ) {
 			if( $pdo->inTransaction() ) $pdo->rollBack();
 			throw new RuntimeException("{$label}: {$e->getMessage()}", 0, $e);
 		}

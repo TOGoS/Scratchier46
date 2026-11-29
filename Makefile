@@ -22,7 +22,7 @@ vendor/autoload.php: composer.json
 
 .PHONY: test
 test: vendor/autoload.php
-	php vendor/bin/phpsimplertest --bootstrap vendor/autoload.php src/test/php
+	php vendor/bin/phpsimplertest --bootstrap init-test-environment.php src/test/php
 
 
 # The browsed database uses the lean 5-column schema and is produced by the

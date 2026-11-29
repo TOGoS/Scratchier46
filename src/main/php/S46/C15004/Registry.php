@@ -19,8 +19,6 @@ class S46_C15004_Registry
 		$this->projectRootDir = rtrim($projectRootDir, '/');
 	}
 
-	public function getProjectRootDir() { return $this->projectRootDir; }
-
 	/** Resolve a possibly-relative path against the project root. */
 	public function rootPath( $path ) {
 		if( $path === null || $path === '' ) return null;

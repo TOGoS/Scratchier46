@@ -3,8 +3,8 @@
 /**
  * View rendering and presentation helpers shared by page actions.
  *
- * Views are plain PHP files under src/views/php; emitView extracts the
- * params (plus $PU and $params) and includes the template. IRIs are stored
+ * Views are plain PHP files under src/views/php; renderView extracts the
+ * params (plus $PU and $params) and includes the template. URIs are stored
  * fully expanded in the DB, so display-only prefix compression happens here,
  * never in the data.
  */
@@ -63,7 +63,7 @@ class S46_C15004_PageUtil extends S46_C15004_Component
 		echo $this->renderView($viewName, $params);
 	}
 
-	/** Escape a scalar for HTML text; aliases eht() used directly in views. */
+	/** Escape a scalar for HTML text. */
 	public function e( $value ) {
 		return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 	}

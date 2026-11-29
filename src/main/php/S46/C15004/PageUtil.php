@@ -3,10 +3,10 @@
 /**
  * View rendering and presentation helpers shared by page actions.
  *
- * Views are plain PHP files under src/views/php; renderView extracts the
- * params (plus $PU and $params) and includes the template. URIs are stored
- * fully expanded in the DB, so display-only prefix compression happens here,
- * never in the data.
+ * Views are plain PHP files under src/views/php; emitView extracts the params
+ * (plus $PU and $params) and includes the template, streaming to output.
+ * URIs are stored fully expanded in the DB, so display-only prefix
+ * compression happens here, never in the data.
  */
 class S46_C15004_PageUtil extends S46_C15004_Component
 {
@@ -41,14 +41,35 @@ class S46_C15004_PageUtil extends S46_C15004_Component
 		return $file;
 	}
 
-	/** Render a view to a string (used to build a Nife response body). */
-	public function renderView( $viewName, array $params = [] ) {
+	/** Merge explicit params with page params + $PU, and the self-reference. */
+	protected function fortifyViewParams( array $params ) {
 		$params = $params + $this->params + ['PU' => $this];
 		$params['params'] = $params;
-		ob_start();
+		return $params;
+	}
+
+	/**
+	 * Include a view, streaming straight to php://output (no buffering).
+	 * The primitive; viewBlob() wraps this for Nife responses.
+	 */
+	public function emitView( $viewName, array $params = [] ) {
+		$params = $this->fortifyViewParams($params);
 		extract($params, EXTR_SKIP);
 		include $this->templateFile($viewName);
-		return ob_get_clean();
+	}
+
+	/**
+	 * A view as a Nife_Blob. Nife_OutputBlob is echo-aware: when the response is
+	 * sent via Nife_Util::outputResponse this streams with no buffering at all;
+	 * only if something stringifies it (an embedding host wanting a body
+	 * string) do ob_* functions capture it then.
+	 */
+	public function viewBlob( $viewName, array $params = [] ) {
+		$params = $this->fortifyViewParams($params);
+		return new Nife_OutputBlob(function() use ( $viewName, $params ) {
+			extract($params, EXTR_SKIP);
+			include $this->templateFile($viewName);
+		});
 	}
 
 	public function emitHtmlBoilerplate( $title, array $params = [] ) {
@@ -58,13 +79,9 @@ class S46_C15004_PageUtil extends S46_C15004_Component
 		$this->renderInto('html-footer', $params);
 	}
 
-	/**
-	 * Include a sub-view inline. Only valid while a renderView() is buffering;
-	 * returns empty string otherwise so views never fatal outside a render.
-	 */
+	/** Include a sub-view inline (echoes; call from within a view render). */
 	public function renderInto( $viewName, array $params = [] ) {
-		if( ob_get_level() === 0 ) return '';
-		echo $this->renderView($viewName, $params);
+		$this->emitView($viewName, $params);
 	}
 
 	/** Escape a scalar for HTML text. */

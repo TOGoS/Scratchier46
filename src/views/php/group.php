@@ -15,3 +15,4 @@ if( !empty($members) ) {
 	echo '<p class="muted">No members recorded.</p>';
 }
 $PU->renderInto('statements-table', $vars);
+$PU->emitHtmlFooter();

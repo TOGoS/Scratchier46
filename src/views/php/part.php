@@ -1,6 +1,6 @@
 <?php
 // "Nice" part page: title, then composed of shared fragments (params flow
-// through from the PageAction; see renderView).
+// through from the PageAction; see emitView/viewBlob).
 // @see S46_C15004_PageAction_ShowPartPage
 ?>
 <?php
@@ -16,3 +16,4 @@ if( !empty($memberOf) ): ?>
 		endforeach; ?>.</p>
 <?php endif;
 $PU->renderInto('statements-table', $vars);
+$PU->emitHtmlFooter();

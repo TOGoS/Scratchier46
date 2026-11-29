@@ -35,7 +35,7 @@ class S46_C15005_Common_LineSplitter
 	private $lineIndex = 0;
 
 	public function __construct( $sourceRef, callable $downstream ) {
-		$this->source = $sourceRef;
+		$this->sourceRef = $sourceRef;
 		$this->downstream = $downstream;
 	}
 
@@ -63,7 +63,7 @@ class S46_C15005_Common_LineSplitter
 		$len = strlen($text);
 		($this->downstream)([
 			'sourceLocation' => S46_C15005_Common_SourceLocation::create(
-				$this->source, $this->lineStartByte, $this->lineIndex, 0,
+				$this->sourceRef, $this->lineStartByte, $this->lineIndex, 0,
 				$this->lineStartByte + $len, $this->lineIndex, $len),
 			'text' => $text,
 		]);

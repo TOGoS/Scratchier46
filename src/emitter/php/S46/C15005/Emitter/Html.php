@@ -19,12 +19,12 @@ class S46_C15005_Emitter_Html
 	/** @return string HTML for the given root node array. */
 	public static function emit( array $root ) {
 		$classRef = $root['classRef'] ?? '';
-		if( $classRef === S46_C15005_Doc_Nodetypes::DOCUMENT ) {
+		if( $classRef === S46_C15005_Common_Nodetypes::DOCUMENT ) {
 			$inner = self::children( $root['children'] ?? [] );
 			return "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n</head>\n<body>\n"
 				.$inner."\n</body>\n</html>";
 		}
-		if( $classRef === S46_C15005_Doc_Nodetypes::FRAGMENT ) {
+		if( $classRef === S46_C15005_Common_Nodetypes::FRAGMENT ) {
 			return self::children( $root['children'] ?? [] );
 		}
 		// Any other root is just a node: same degradation rules as blocks.
@@ -36,7 +36,7 @@ class S46_C15005_Emitter_Html
 		$out = [];
 		$pendingItems = [];
 		foreach( $nodes as $node ) {
-			if( ( $node['classRef'] ?? '' ) === S46_C15005_Doc_Nodetypes::ITEM ) {
+			if( ( $node['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::ITEM ) {
 				$pendingItems[] = self::item( $node );
 				continue;
 			}
@@ -64,12 +64,14 @@ class S46_C15005_Emitter_Html
 	private static function block( array $node ) {
 		$classRef = $node['classRef'] ?? '';
 		switch( $classRef ) {
-			case S46_C15005_Doc_Nodetypes::SECTION:
+			case S46_C15005_Common_Nodetypes::TEXT:
+				return self::escape( $node['text'] ?? '' ); // stray block-level Text
+			case S46_C15005_Common_Nodetypes::SECTION:
 				return "<section>\n".self::children( $node['children'] ?? [] )."\n</section>";
-			case S46_C15005_Doc_Nodetypes::HEADLINE:
+			case S46_C15005_Common_Nodetypes::HEADLINE:
 				$level = max( 1, min( 6, (int)( $node['level'] ?? 1 ) ) );
 				return "<h$level>".self::inline( $node )."</h$level>";
-			case S46_C15005_Doc_Nodetypes::PARAGRAPH:
+			case S46_C15005_Common_Nodetypes::PARAGRAPH:
 				return '<p>'.self::inline( $node ).'</p>';
 			default:
 				$inner = self::inline( $node );
@@ -84,7 +86,7 @@ class S46_C15005_Emitter_Html
 		$out = '';
 		foreach( $node['children'] ?? [] as $child ) {
 			$classRef = $child['classRef'] ?? '';
-			if( $classRef === S46_C15005_Doc_Nodetypes::ITEM ) continue;
+			if( $classRef === S46_C15005_Common_Nodetypes::ITEM ) continue;
 			$out .= self::inlineChild( $child );
 		}
 		return $out;
@@ -92,19 +94,19 @@ class S46_C15005_Emitter_Html
 
 	private static function inlineChild( array $child ) {
 		$classRef = $child['classRef'] ?? '';
-		if( $classRef === S46_C15005_Doc_Nodetypes::TEXT ) {
+		if( $classRef === S46_C15005_Common_Nodetypes::TEXT ) {
 			return self::escape( $child['text'] ?? '' );
 		}
 		$body = self::inline( $child );
 		switch( $classRef ) {
-			case S46_C15005_Doc_Nodetypes::STRONG: return '<strong>' . $body . '</strong>';
-			case S46_C15005_Doc_Nodetypes::EMPHASIS: return '<em>' . $body . '</em>';
-			case S46_C15005_Doc_Nodetypes::UNDERLINE: return '<u>' . $body . '</u>';
-			case S46_C15005_Doc_Nodetypes::STRIKE_THROUGH: return '<del>' . $body . '</del>';
-			case S46_C15005_Doc_Nodetypes::CODE_SPAN: return '<code>' . $body . '</code>';
-			case S46_C15005_Doc_Nodetypes::LINK:
+			case S46_C15005_Common_Nodetypes::STRONG: return '<strong>' . $body . '</strong>';
+			case S46_C15005_Common_Nodetypes::EMPHASIS: return '<em>' . $body . '</em>';
+			case S46_C15005_Common_Nodetypes::UNDERLINE: return '<u>' . $body . '</u>';
+			case S46_C15005_Common_Nodetypes::STRIKE_THROUGH: return '<del>' . $body . '</del>';
+			case S46_C15005_Common_Nodetypes::CODE_SPAN: return '<code>' . $body . '</code>';
+			case S46_C15005_Common_Nodetypes::LINK:
 				return '<a href="' . self::escape( $child['url'] ?? '' ) . '">' . $body . '</a>';
-			case S46_C15005_Doc_Nodetypes::IMAGE:
+			case S46_C15005_Common_Nodetypes::IMAGE:
 				return '<img src="' . self::escape( $child['url'] ?? '' ) . '" alt="' . $body . '">';
 			default: return $body; // unknown inline unwraps rather than vanishing
 		}
@@ -116,7 +118,7 @@ class S46_C15005_Emitter_Html
 
 	private static function nonTextChildren( array $node ) {
 		return array_values( array_filter( $node['children'] ?? [], function ( $child ) {
-			return ( $child['classRef'] ?? '' ) !== S46_C15005_Doc_Nodetypes::TEXT;
+			return ( $child['classRef'] ?? '' ) !== S46_C15005_Common_Nodetypes::TEXT;
 		} ) );
 	}
 

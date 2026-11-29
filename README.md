@@ -15,7 +15,6 @@ extracted into its own project later with minimal surgery:
 | Module    | Source              | Tests               | Prefix                 |
 |-----------|---------------------|---------------------|------------------------|
 | common    | `src/common/php`    | `src/common-test`   | `S46_C15005_Common_`   |
-| doc       | `src/doc/php`       | `src/doc-test`      | `S46_C15005_Doc_`      |
 | parser    | `src/parser/php`    | `src/parser-test`   | `S46_C15005_Parser_`   |
 | emitter   | `src/emitter/php`   | `src/emitter-test`  | `S46_C15005_Emitter_`  |
 
@@ -56,13 +55,11 @@ extracted into its own project later with minimal surgery:
 
 ## Status
 
-MVP conversions complete: **org→JSON** (`Parser_Org` + `Doc_Json`),
-**org→org** (round-trip fixpoint tests), and **org→HTML** (`Emitter_Html`).
-Supported org features: headlines (nested Sections), paragraphs (soft
-newlines folded to spaces), plain lists (markers preserved, indentation
-nesting, continuation lines). Not yet: inline emphasis/links (next), org
-tables + src blocks, `#+TODO:` classification, drawers/metadata roots, and
-the md/html parsers. `vocab/c15005.tef` defines the node types.
+The org MVP works: org input parses (headlines, sections, paragraphs, lists,
+inline markup, with source locations) to the common array-node model, and
+emits back as round-trip-stable org, JSON, or HTML. Markdown and HTML input,
+and org tables/src-blocks/drawers, come next. `vocab/c15005.tef` defines the
+node vocabulary; `AGENT-DEVLOG.md` carries the running agent notes.
 
 ## Development
 

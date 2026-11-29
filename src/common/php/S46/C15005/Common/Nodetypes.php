@@ -5,7 +5,7 @@
  * their meanings; type strings are the "class" in this classless data
  * model — arrays for data, per project convention).
  */
-class S46_C15005_Doc_Nodetypes
+class S46_C15005_Common_Nodetypes
 {
 	public const SPACE = 'tag:nuke24.net,2026-11:s46c15005:';
 

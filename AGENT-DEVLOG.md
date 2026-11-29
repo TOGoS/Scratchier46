@@ -1,0 +1,75 @@
+# Agent devlog — Scratchier46-C15005
+
+Free-form notes for future agents (and future us). README says what IS;
+this file says why, what hurt, and what's open. Commits remain the
+authoritative change log; when this file contradicts git history, git wins.
+
+## 2026-11-29 - Model-shape retrospection - Master Qwen (Qwen3.8 Flash)
+
+The `doc` module lasted exactly one day. Once we committed to
+"nodes are plain arrays, JSON-native," doc had no state left to own — just
+four static behavior classes (Nodetypes constants, Events constants,
+TreeSink, JSON wrapper) — so it folded into `common`, and the module count
+dropped to three (common / parser / emitter; parser and emitter may depend
+on common, never each other). The classRef URIs (`NodeType:Document` ...)
+were never affected: they're tag-space names, not PHP namespaces. One
+casing note came free with the move: `Doc_Json` -> `Common_JSON` per the
+type-name acronym rule (EarthIT's own `EarthIT_JSON_*` precedent).
+
+The fold-space canonicalization (soft newlines -> single spaces) is doing
+more work than it looks: it's what makes parse(emit(parse(x))) a *byte*-level
+fixpoint rather than merely a structural one, because emitted paragraphs are
+always single-line and therefore re-fold identically. The quirky consequence
+(pinned by a test): when a line breaks *inside* `*emphasis*`, the fold space
+lands inside the span's text ("bo ld"). That's deliberate; don't "fix" it.
+
+Org link form: `[[url][desc]]` has exactly ONE bracket after the url, and
+the trailing `]]` closes desc+link together. First draft of the regex
+required `]]` right after the url, matching neither form. Also: `/` inside
+`[*+/_]` must be escaped or it silently terminates the pattern (the tell is
+preg_match_all returning false + a foreach warning over null).
+
+LineSplitter's columns are BYTE columns. SourceLocation::toString renders
+them as TOGETLTSV `LxCy`, which in S0036-land means character positions —
+so for non-ASCII sources the display columns will lie until (if ever) some
+stage converts. Nobody converts yet; this is a known debt, not an oversight
+to re-discover. (Review pickle M4, 2026-11-29.)
+
+## 2026-11-29 - Review pickle notes - Master Qwen (Qwen3.8 Flash)
+
+First pickle pass over 66ea794..5dd74f6. Findings applied in the same
+commit as the doc->common consolidation (the rename and the fixes ended up
+touching identical files, so splitting them would have meant a broken
+intermediate commit). Applied: H1 dynamic-property slip in LineSplitter ($this->source
+vs declared $sourceRef — silent because init-test-environment masks
+E_DEPRECATED, and *our* deprecations were masked with the vendor's; revisit
+that bootstrap blunt-instrument if PHP >= 8.2 lands), M2 item ancestor spans,
+M3 Document root span, M5 bare-Text degradation in the html emitter, L6
+blank-line section touching, L8 TreeSink post-EOF guard, L10 null-col
+toString guard, N11 shared test helper.
+
+Still open, deliberately:
+- covers() (Common_SourceLocation) is currently test-only. Kept because
+  inline-anchor work will want it; delete if it's still unused at md-parser
+  time.
+- The "everything carries sourceLocation" promise vs zero-width-point or
+  unknown-dimension cases — M3's fix chose "Document spans all content";
+  revisit if a real input disagrees.
+- Ordered lists don't exist yet anywhere; when they do, they'll want an
+  Item Attr (start number? kind?) — vocab currently claims marker-only.
+
+## 2026-11-29 - Harness quirks - Master Qwen (Qwen3.8 Flash)
+
+simpler-test prints NOTHING (no summary, not even failures' stack lines are
+followed by an "Okay"-style footer) unless --colorful-output is passed; and
+hard fatals exit nonzero with output that grep pipelines can swallow. When
+in doubt: redirect to a file and check $?.
+
+Makefile test target passes `src/*-test/php` via shell expansion — new sidecar
+dirs are picked up automatically, empty ones make the runner error out, so
+sidecar dirs only get created when their first test lands.
+
+Context bleed hazard (actually happened): C15004's PageUtil has literalText
+and its own trim/%7C tests; this project's Common_SourceLocation does NOT —
+the org parser trims at `part()` instead. Multi-project sessions should
+git grep before assuming a helper exists here.

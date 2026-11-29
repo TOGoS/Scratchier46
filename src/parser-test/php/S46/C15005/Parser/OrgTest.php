@@ -17,23 +17,13 @@ class S46_C15005_Parser_OrgTest extends TOGoS_SimplerTest_TestCase
 		return S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $orgText ), 'test.org' );
 	}
 
-	/** Deep-copy with all sourceLocation keys removed, for structural asserts. */
-	private function stripLocations( $node ) {
-		if( !is_array( $node ) ) return $node;
-		$out = [];
-		foreach( $node as $k => $v ) {
-			if( $k === 'sourceLocation' ) continue;
-			$out[$k] = is_array( $v ) ? $this->stripLocations( $v ) : $v;
-		}
-		return $out;
-	}
 
 	private function text( $s ) {
 		return [ 'classRef' => 'tag:nuke24.net,2026-11:s46c15005:NodeType:Text', 'text' => $s ];
 	}
 
 	public function testHeadlineNestsContentIntoSection() {
-		$doc = $this->stripLocations( $this->parse( "* Top\nIntro text.\n" ) );
+		$doc = S46_C15005_Common_TestSupport::stripLocations( $this->parse( "* Top\nIntro text.\n" ) );
 		$type = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
 		$this->assertEquals( [
 			'classRef' => $type.'Document',
@@ -73,7 +63,7 @@ class S46_C15005_Parser_OrgTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testListMarkersAndNesting() {
-		$doc = $this->stripLocations( $this->parse( "- a\n  + b\n  + c\n- d\n" ) );
+		$doc = S46_C15005_Common_TestSupport::stripLocations( $this->parse( "- a\n  + b\n  + c\n- d\n" ) );
 		$type = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
 		$this->assertEquals( [
 			'classRef' => $type.'Document',
@@ -93,6 +83,20 @@ class S46_C15005_Parser_OrgTest extends TOGoS_SimplerTest_TestCase
 		$this->assertEquals( 'a still a', $doc['children'][0]['children'][0]['text'],
 			'indented non-marker lines continue the innermost item' );
 		$this->assertEquals( 'b', $doc['children'][1]['children'][0]['text'] );
+	}
+
+	public function testAncestorAndDocumentSpans() {
+		// Review M2/M3: a parent Item's span must cover nested children, and
+		// the Document root must carry a span over first..last content
+		// (the blank line closes the list, so "x" is a sibling Paragraph).
+		$doc = $this->parse( "- a\n  - b\n\nx\n" );
+		$parentItem = $doc['children'][0];
+		$this->assertEquals( [ 0, 9 ], [ $parentItem['sourceLocation']['startByte'],
+			$parentItem['sourceLocation']['endByte'] ], 'parent spans through nested item' );
+		$this->assertEquals( 'Paragraph',
+			str_replace( 'tag:nuke24.net,2026-11:s46c15005:NodeType:', '', $doc['children'][1]['classRef'] ) );
+		$this->assertEquals( [ 0, 12 ], [ $doc['sourceLocation']['startByte'],
+			$doc['sourceLocation']['endByte'] ], 'document covers all content lines' );
 	}
 
 	public function testStarSpaceAtColumnZeroIsHeadlineNotList() {

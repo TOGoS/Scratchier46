@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Simplified org emitter: Document tree -> canonical org text.
+ * Simplified org emitter: root node tree -> canonical org text.
  *
  * Canonical layout (chosen so that parse(emit(parse(x))) is a fixpoint):
  *  - top-level blocks (Sections, Paragraphs, Items) separated by one blank
@@ -9,15 +9,12 @@
  *  - inside a Section: headline line, blank, then member blocks;
  *  - Items: marker preserved, two-space indent per nesting level, nested
  *    items on the next line without a blank separator;
- *  - inline: Text children concatenated verbatim (v1 has no other inline
- *    types; when emphasis arrives it maps here too).
- *
- * Emits to a string via a line-sink internally; if unbounded streaming ever
- * matters, expose the callback form.
+ *  - inline spans re-emit their markup (code canonicalizes to ~t~;
+ *    self-label links to [[url]]).
  */
 class S46_C15005_Emitter_Org
 {
-	/** @return string org text for the given Document node array. */
+	/** @return string org text for the given root node array. */
 	public static function emit( array $document ) {
 		$blocks = [];
 		foreach( $document['children'] as $child ) {
@@ -30,10 +27,10 @@ class S46_C15005_Emitter_Org
 	/** Render one block-level node, or null if it renders to nothing. */
 	private static function block( array $node, $depth ) {
 		switch( $node['classRef'] ) {
-			case S46_C15005_Doc_Nodetypes::SECTION:
+			case S46_C15005_Common_Nodetypes::SECTION:
 				$parts = [];
 				foreach( $node['children'] as $child ) {
-					if( $child['classRef'] === S46_C15005_Doc_Nodetypes::HEADLINE ) {
+					if( $child['classRef'] === S46_C15005_Common_Nodetypes::HEADLINE ) {
 						$parts[] = str_repeat( '*', (int)($child['level'] ?? 1) )
 							.' '.self::inline( $child );
 					} else {
@@ -42,19 +39,21 @@ class S46_C15005_Emitter_Org
 					}
 				}
 				return $parts === [] ? null : implode( "\n\n", $parts );
-			case S46_C15005_Doc_Nodetypes::PARAGRAPH:
+			case S46_C15005_Common_Nodetypes::PARAGRAPH:
 				$text = self::inline( $node );
 				return $text === '' ? null : $text;
-			case S46_C15005_Doc_Nodetypes::ITEM:
+			case S46_C15005_Common_Nodetypes::ITEM:
 				$indent = str_repeat( '  ', $depth );
 				$lines = [ $indent.( $node['marker'] ?? '-' ).' '.self::inline( $node ) ];
 				foreach( $node['children'] as $child ) {
-					if( $child['classRef'] === S46_C15005_Doc_Nodetypes::ITEM ) {
+					if( $child['classRef'] === S46_C15005_Common_Nodetypes::ITEM ) {
 						$lines[] = self::block( $child, $depth + 1 );
 					}
 				}
 				return implode( "\n", $lines );
-			default: // Generic/unknown: fall back to whatever inline it has.
+			default: // Generic/unknown: inline only; v1 org has no generic
+				// block syntax, so block children of unknown nodes are dropped
+				// (the html emitter keeps them; revisit with NodeType:Generic).
 				$text = self::inline( $node );
 				return $text === '' ? null : $text;
 		}
@@ -65,7 +64,7 @@ class S46_C15005_Emitter_Org
 	private static function inline( array $node ) {
 		$out = '';
 		foreach( $node['children'] ?? [] as $child ) {
-			if( ( $child['classRef'] ?? '' ) === S46_C15005_Doc_Nodetypes::ITEM ) continue;
+			if( ( $child['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::ITEM ) continue;
 			$out .= self::inlineChild( $child );
 		}
 		return $out;
@@ -78,19 +77,19 @@ class S46_C15005_Emitter_Org
 	 */
 	private static function inlineChild( array $child ) {
 		$classRef = $child['classRef'] ?? '';
-		if( $classRef === S46_C15005_Doc_Nodetypes::TEXT ) return $child['text'] ?? '';
+		if( $classRef === S46_C15005_Common_Nodetypes::TEXT ) return $child['text'] ?? '';
 		$body = self::inline( $child );
 		if( $body === '' ) return '';
 		switch( $classRef ) {
-			case S46_C15005_Doc_Nodetypes::STRONG: return '*' . $body . '*';
-			case S46_C15005_Doc_Nodetypes::EMPHASIS: return '/' . $body . '/';
-			case S46_C15005_Doc_Nodetypes::UNDERLINE: return '_' . $body . '_';
-			case S46_C15005_Doc_Nodetypes::STRIKE_THROUGH: return '+' . $body . '+';
-			case S46_C15005_Doc_Nodetypes::CODE_SPAN: return '~' . $body . '~';
-			case S46_C15005_Doc_Nodetypes::LINK:
+			case S46_C15005_Common_Nodetypes::STRONG: return '*' . $body . '*';
+			case S46_C15005_Common_Nodetypes::EMPHASIS: return '/' . $body . '/';
+			case S46_C15005_Common_Nodetypes::UNDERLINE: return '_' . $body . '_';
+			case S46_C15005_Common_Nodetypes::STRIKE_THROUGH: return '+' . $body . '+';
+			case S46_C15005_Common_Nodetypes::CODE_SPAN: return '~' . $body . '~';
+			case S46_C15005_Common_Nodetypes::LINK:
 				$url = $child['url'] ?? '';
 				return $body === $url ? '[[' . $url . ']]' : '[[' . $url . '][' . $body . ']]';
-			case S46_C15005_Doc_Nodetypes::IMAGE:
+			case S46_C15005_Common_Nodetypes::IMAGE:
 				$url = $child['url'] ?? '';
 				return $body === $url ? '![[' . $url . ']]' : '![[' . $url . '][' . $body . ']]';
 			default: return $body;

@@ -49,7 +49,7 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 			$doc1 = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $sourceText ), "in$i.org" );
 			$text = S46_C15005_Emitter_Org::emit( $doc1 );
 			$doc2 = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $text ), "in$i.org" );
-			$this->assertEquals( $this->stripLocations( $doc1 ), $this->stripLocations( $doc2 ),
+			$this->assertEquals( S46_C15005_Common_TestSupport::stripLocations( $doc1 ), S46_C15005_Common_TestSupport::stripLocations( $doc2 ),
 				"trees stable across reparse for input #{$i}: ".str_replace("\n", '\\n', $sourceText) );
 			$text2 = S46_C15005_Emitter_Org::emit( $doc2 );
 			$this->assertSame( $text, $text2, "canonical text is a fixpoint for input #{$i}" );
@@ -81,13 +81,4 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 			'markup spellings round-trip byte-identically (= code spelling canonicalizes to ~)' );
 	}
 
-	private function stripLocations( $node ) {
-		if( !is_array( $node ) ) return $node;
-		$out = [];
-		foreach( $node as $k => $v ) {
-			if( $k === 'sourceLocation' ) continue;
-			$out[$k] = is_array( $v ) ? $this->stripLocations( $v ) : $v;
-		}
-		return $out;
-	}
 }

@@ -48,18 +48,18 @@ class S46_C15005_Parser_OrgInline
 	}
 
 	private static function markNode( array $m, array $regions, $sourceRef ) {
-		if( self::hit( $m, 'IMAGE' ) ) return self::linkish( S46_C15005_Doc_Nodetypes::IMAGE, $m, 'IURL', 'IDESC', $regions, $sourceRef );
-		if( self::hit( $m, 'LINK' ) ) return self::linkish( S46_C15005_Doc_Nodetypes::LINK, $m, 'LURL', 'LDESC', $regions, $sourceRef );
-		if( self::hit( $m, 'CODE' ) ) return self::spanNode( S46_C15005_Doc_Nodetypes::CODE_SPAN, $m, 'CBODY', $regions, $sourceRef );
+		if( self::hit( $m, 'IMAGE' ) ) return self::linkish( S46_C15005_Common_Nodetypes::IMAGE, $m, 'IURL', 'IDESC', $regions, $sourceRef );
+		if( self::hit( $m, 'LINK' ) ) return self::linkish( S46_C15005_Common_Nodetypes::LINK, $m, 'LURL', 'LDESC', $regions, $sourceRef );
+		if( self::hit( $m, 'CODE' ) ) return self::spanNode( S46_C15005_Common_Nodetypes::CODE_SPAN, $m, 'CBODY', $regions, $sourceRef );
 		return self::spanNode( self::emType( $m['ED'][0] ), $m, 'EBODY', $regions, $sourceRef );
 	}
 
 	private static function emType( $delim ) {
 		return [
-			'*' => S46_C15005_Doc_Nodetypes::STRONG,
-			'/' => S46_C15005_Doc_Nodetypes::EMPHASIS,
-			'_' => S46_C15005_Doc_Nodetypes::UNDERLINE,
-			'+' => S46_C15005_Doc_Nodetypes::STRIKE_THROUGH,
+			'*' => S46_C15005_Common_Nodetypes::STRONG,
+			'/' => S46_C15005_Common_Nodetypes::EMPHASIS,
+			'_' => S46_C15005_Common_Nodetypes::UNDERLINE,
+			'+' => S46_C15005_Common_Nodetypes::STRIKE_THROUGH,
 		][$delim];
 	}
 
@@ -96,7 +96,7 @@ class S46_C15005_Parser_OrgInline
 	private static function textNode( $folded, $from, $to, array $regions, $sourceRef, $literal = null ) {
 		$text = $literal !== null ? $literal : substr( $folded, $from, $to - $from );
 		return [
-			'classRef' => S46_C15005_Doc_Nodetypes::TEXT,
+			'classRef' => S46_C15005_Common_Nodetypes::TEXT,
 			'text' => $text,
 			'sourceLocation' => self::span( $regions, $sourceRef, $from, $to ),
 		];

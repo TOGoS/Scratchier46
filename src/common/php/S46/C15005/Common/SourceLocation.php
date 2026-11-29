@@ -36,11 +36,17 @@ class S46_C15005_Common_SourceLocation
 
 	/**
 	 * TOGETLTSV-style rendering (1-based L/C preferred when known, else the
-	 * byte form; "-" when nothing is known). Not lossless for arrays carrying
-	 * both representations — the array remains the source of truth.
+	 * byte form, "-" when nothing is known). Line/column known only
+	 * partially (no column) has no grammar spelling, so it degrades to the
+	 * byte form or "-" rather than fabricating C1. Not lossless for arrays
+	 * carrying both representations — the array remains the source of truth.
+	 * N.B. this project's *Col values are byte offsets from line start
+	 * (LineSplitter convention); rendering true character columns would
+	 * require the source text, and no stage does that yet.
 	 */
 	public static function toString( array $loc ) {
-		if( $loc['startLine'] !== null ) {
+		if( $loc['startLine'] !== null && $loc['startCol'] !== null
+			&& ( $loc['endLine'] === null || $loc['endCol'] !== null ) ) {
 			$start = 'L'.($loc['startLine'] + 1).'C'.($loc['startCol'] + 1);
 			return $loc['endLine'] === null ? $start
 				: $start.'...L'.($loc['endLine'] + 1).'C'.($loc['endCol'] + 1);

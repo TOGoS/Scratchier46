@@ -3,11 +3,11 @@
 /**
  * Simplified org-mode parser stage: consumes {sourceLocation, text} line
  * tokens (as produced by S46_C15005_Common_LineSplitter) and emits
- * S46_C15005_Doc_Events building a Document tree.
+ * S46_C15005_Common_Events building a Document tree.
  *
  * Instance usage (push-sink): nest it between splitter and sink —
  *
- *   $sink = new S46_C15005_Doc_TreeSink();
+ *   $sink = new S46_C15005_Common_TreeSink();
  *   $org = new S46_C15005_Parser_Org($sink);
  *   $splitter = new S46_C15005_Common_LineSplitter($sourceRef, $org);
  *   $source->writeTo($splitter); $splitter(null);
@@ -48,6 +48,10 @@ class S46_C15005_Parser_Org
 	/** @var array stack of open items: {indent, marker, parts, startLoc, endLoc} */
 	private $items = [];
 
+	/** @var array|null first and last non-blank line locations, for the Document span */
+	private $firstContentLoc = null;
+	private $lastContentLoc = null;
+
 	public function __construct( callable $sink ) {
 		$this->sink = $sink;
 	}
@@ -58,7 +62,7 @@ class S46_C15005_Parser_Org
 	 * merely its name/URI, stamped into every produced sourceLocation.
 	 */
 	public static function parseBlob( Nife_Blob $source, $sourceRef ) {
-		$sink = new S46_C15005_Doc_TreeSink();
+		$sink = new S46_C15005_Common_TreeSink();
 		$parser = new self( $sink );
 		$splitter = new S46_C15005_Common_LineSplitter( $sourceRef, $parser );
 		$source->writeTo( $splitter );
@@ -78,12 +82,17 @@ class S46_C15005_Parser_Org
 		$this->startDocumentIfNeeded();
 		$text = $lineToken['text'];
 		$loc = $lineToken['sourceLocation'];
+		$blank = (bool) preg_match( self::BLANK_RE, $text );
+		if( !$blank ) {
+			if( $this->firstContentLoc === null ) $this->firstContentLoc = $loc;
+			$this->lastContentLoc = $loc;
+		}
 		if( preg_match( self::HEADLINE_RE, $text, $m, PREG_OFFSET_CAPTURE ) ) {
 			$this->finishLineContent();
 			$this->closeItems();
 			$this->openSection( strlen( $m[1][0] ),
 				$this->part( $m[2][0], $loc, $m[2][1] ), $loc );
-		} else if( preg_match( self::BLANK_RE, $text ) ) {
+		} else if( $blank ) {
 			$this->finishLineContent();
 			$this->closeItems();
 		} else if( preg_match( self::ITEM_RE, $text, $m, PREG_OFFSET_CAPTURE ) ) {
@@ -93,7 +102,7 @@ class S46_C15005_Parser_Org
 		} else {
 			$this->contentLine( $text, $loc );
 		}
-		$this->touchSections( $loc );
+		if( !$blank ) $this->touchOpenStructures( $loc );
 	}
 
 	// --- structure ---
@@ -101,12 +110,13 @@ class S46_C15005_Parser_Org
 	private function startDocumentIfNeeded() {
 		if( $this->docStarted ) return;
 		$this->docStarted = true;
-		$this->emitNode( S46_C15005_Doc_Events::OPEN, [ 'classRef' => S46_C15005_Doc_Nodetypes::DOCUMENT ] );
+		$this->emitNode( S46_C15005_Common_Events::OPEN, [ 'classRef' => S46_C15005_Common_Nodetypes::DOCUMENT ] );
 	}
 
 	private function endDocument() {
 		if( !$this->docStarted ) $this->startDocumentIfNeeded(); // empty input still yields a Document
-		$this->emitClose( null );
+		$this->emitClose( $this->firstContentLoc === null ? null
+			: $this->mergeLoc( $this->firstContentLoc, $this->lastContentLoc ) );
 	}
 
 	private function openSection( $level, array $titlePart, array $loc ) {
@@ -114,9 +124,9 @@ class S46_C15005_Parser_Org
 			$this->closeSection();
 		}
 		$this->sections[] = [ 'level' => $level, 'startLoc' => $loc, 'endLoc' => $loc ];
-		$this->emitNode( S46_C15005_Doc_Events::OPEN, [ 'classRef' => S46_C15005_Doc_Nodetypes::SECTION ] );
-		$this->emitNode( S46_C15005_Doc_Events::OPEN_CLOSE, [
-			'classRef' => S46_C15005_Doc_Nodetypes::HEADLINE,
+		$this->emitNode( S46_C15005_Common_Events::OPEN, [ 'classRef' => S46_C15005_Common_Nodetypes::SECTION ] );
+		$this->emitNode( S46_C15005_Common_Events::OPEN_CLOSE, [
+			'classRef' => S46_C15005_Common_Nodetypes::HEADLINE,
 			'level' => $level,
 			'children' => $titlePart['text'] === '' ? [] : $this->inlineNodes( [ $titlePart ] ),
 			'sourceLocation' => $loc,
@@ -138,8 +148,8 @@ class S46_C15005_Parser_Org
 			'parts' => $contentPart['text'] === '' ? [] : [ $contentPart ],
 			'startLoc' => $loc, 'endLoc' => $loc,
 		];
-		$this->emitNode( S46_C15005_Doc_Events::OPEN, [
-			'classRef' => S46_C15005_Doc_Nodetypes::ITEM,
+		$this->emitNode( S46_C15005_Common_Events::OPEN, [
+			'classRef' => S46_C15005_Common_Nodetypes::ITEM,
 			'marker' => $marker,
 			'sourceLocation' => $loc,
 		] );
@@ -161,7 +171,6 @@ class S46_C15005_Parser_Org
 		if( $this->items !== [] ) {
 			$top = count( $this->items ) - 1;
 			$this->items[$top]['parts'][] = $part;
-			$this->items[$top]['endLoc'] = $loc;
 		} else {
 			$this->paraParts[] = $part;
 		}
@@ -183,7 +192,7 @@ class S46_C15005_Parser_Org
 	private function emitPendingText( array $frame ) {
 		if( $frame['parts'] === [] ) return;
 		foreach( $this->inlineNodes( $frame['parts'] ) as $node ) {
-			$this->emitNode( S46_C15005_Doc_Events::OPEN_CLOSE, $node );
+			$this->emitNode( S46_C15005_Common_Events::OPEN_CLOSE, $node );
 		}
 	}
 
@@ -191,8 +200,8 @@ class S46_C15005_Parser_Org
 		if( $this->paraParts === [] ) return;
 		$first = $this->paraParts[0];
 		$last = $this->paraParts[count( $this->paraParts ) - 1];
-		$this->emitNode( S46_C15005_Doc_Events::OPEN_CLOSE, [
-			'classRef' => S46_C15005_Doc_Nodetypes::PARAGRAPH,
+		$this->emitNode( S46_C15005_Common_Events::OPEN_CLOSE, [
+			'classRef' => S46_C15005_Common_Nodetypes::PARAGRAPH,
 			'children' => $this->inlineNodes( $this->paraParts ),
 			'sourceLocation' => $this->mergeLoc( $this->partLoc( $first ), $this->partLoc( $last ) ),
 		] );
@@ -205,9 +214,14 @@ class S46_C15005_Parser_Org
 		while( $this->sections !== [] ) $this->closeSection();
 	}
 
-	private function touchSections( array $loc ) {
+	/** Extend every open section AND item frame to this line (ancestor spans
+	 *  cover their descendants' content; blank lines are never stamped). */
+	private function touchOpenStructures( array $loc ) {
 		foreach( $this->sections as $i => $frame ) {
 			$this->sections[$i]['endLoc'] = $loc;
+		}
+		foreach( $this->items as $i => $frame ) {
+			$this->items[$i]['endLoc'] = $loc;
 		}
 	}
 
@@ -266,6 +280,6 @@ class S46_C15005_Parser_Org
 	}
 
 	private function emitClose( $sourceLocation ) {
-		($this->sink)( [ 'event' => S46_C15005_Doc_Events::CLOSE, 'sourceLocation' => $sourceLocation ] );
+		($this->sink)( [ 'event' => S46_C15005_Common_Events::CLOSE, 'sourceLocation' => $sourceLocation ] );
 	}
 }

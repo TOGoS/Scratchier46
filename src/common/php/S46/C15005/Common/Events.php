@@ -3,7 +3,7 @@
 /**
  * Event kinds for the "almost-nested" stream: the isomorphic encoding of a
  * node tree as Open(nodeStub) / Open+Close(completeLeafOrInline) /
- * Close([finalSourceLocation]) sequences. Sinks (e.g. Doc_TreeSink)
+ * Close([finalSourceLocation]) sequences. Sinks (e.g. Common_TreeSink)
  * reconstruct the tree; emitters for formats that tolerate it can consume
  * the stream directly.
  *
@@ -12,9 +12,9 @@
  *  - ['event' => OPEN_CLOSE, 'node' => complete-node]
  *  - ['event' => CLOSE,      'sourceLocation' => final|null]
  *
- * @see S46_C15005_Doc_TreeSink
+ * @see S46_C15005_Common_TreeSink
  */
-class S46_C15005_Doc_Events
+class S46_C15005_Common_Events
 {
 	public const OPEN = 'open';
 	public const OPEN_CLOSE = 'openClose';

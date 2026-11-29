@@ -101,4 +101,13 @@ class S46_C15005_Common_SourceLocationTest extends TOGoS_SimplerTest_TestCase
 		$this->assertFalse(S46_C15005_Common_SourceLocation::covers($positionOnly, 5),
 			'a bare position (endByte null) covers nothing');
 	}
+
+	public function testToStringDegradationForPartialData() {
+		$lcNoCols = S46_C15005_Common_SourceLocation::create( 'x', 5, 3, null, 9, null, null );
+		$this->assertSame( 'b5...b9', S46_C15005_Common_SourceLocation::toString( $lcNoCols ),
+			'lines without columns have no grammar spelling; bytes take over' );
+		$lineOnly = S46_C15005_Common_SourceLocation::create( 'x', null, 3, null, null, null, null );
+		$this->assertSame( '-', S46_C15005_Common_SourceLocation::toString( $lineOnly ),
+			'unrepresentable rather than fabricated' );
+	}
 }

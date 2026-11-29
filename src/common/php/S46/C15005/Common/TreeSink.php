@@ -9,7 +9,7 @@
  * Consume via __invoke($event), terminated by null exactly once; getRoot()
  * then returns the single root node array.
  */
-class S46_C15005_Doc_TreeSink
+class S46_C15005_Common_TreeSink
 {
 	/** @var array stack of nodes currently open (innermost last) */
 	private $stack = [];
@@ -21,6 +21,7 @@ class S46_C15005_Doc_TreeSink
 	private $done = false;
 
 	public function __invoke( $event ) {
+		if( $this->done ) throw new RuntimeException( 'TreeSink: event after end of input' );
 		if( $event === null ) {
 			if( $this->stack !== [] ) {
 				throw new RuntimeException( 'TreeSink: end of input with '.count( $this->stack ).' node(s) still open' );
@@ -29,15 +30,15 @@ class S46_C15005_Doc_TreeSink
 			return;
 		}
 		switch( $event['event'] ) {
-			case S46_C15005_Doc_Events::OPEN:
+			case S46_C15005_Common_Events::OPEN:
 				$node = $event['node'];
 				$node['children'] = [];
 				$this->stack[] = $node;
 				break;
-			case S46_C15005_Doc_Events::OPEN_CLOSE:
+			case S46_C15005_Common_Events::OPEN_CLOSE:
 				$this->append( $event['node'] );
 				break;
-			case S46_C15005_Doc_Events::CLOSE:
+			case S46_C15005_Common_Events::CLOSE:
 				if( $this->stack === [] ) throw new RuntimeException( 'TreeSink: close with nothing open' );
 				$node = array_pop( $this->stack );
 				if( isset( $event['sourceLocation'] ) ) $node['sourceLocation'] = $event['sourceLocation'];

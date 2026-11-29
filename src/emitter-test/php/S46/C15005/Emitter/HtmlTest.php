@@ -94,4 +94,14 @@ class S46_C15005_Emitter_HtmlTest extends TOGoS_SimplerTest_TestCase
 			'<p>x <a href="http://u1">one</a> &amp; &lt;i&gt;y&lt;/i&gt;</p>' ) !== false,
 			'link plus escaping of surrounding text' );
 	}
+
+	public function testStrayBlockLevelTextNotSwallowedByDiv() {
+		// Review M5: a bare Text child of the root must render its own text,
+		// not an empty data-classref shell.
+		$html = S46_C15005_Emitter_Html::emit( [
+			'classRef' => self::T.'Fragment',
+			'children' => [ [ 'classRef' => self::T.'Text', 'text' => 'loose <&>' ] ],
+		] );
+		$this->assertSame( 'loose &lt;&amp;&gt;', $html );
+	}
 }

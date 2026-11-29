@@ -4,23 +4,23 @@
  * Tests for the generic event->tree assembler: the "mountain top" consumer
  * of the Open / Open+Close / Close stream, format-agnostic by design.
  *
- * @see S46_C15005_Doc_TreeSink
+ * @see S46_C15005_Common_TreeSink
  */
-class S46_C15005_Doc_TreeSinkTest extends TOGoS_SimplerTest_TestCase
+class S46_C15005_Common_TreeSinkTest extends TOGoS_SimplerTest_TestCase
 {
 	private function open( $classRef, $props = [] ) {
-		return [ 'event' => S46_C15005_Doc_Events::OPEN,
+		return [ 'event' => S46_C15005_Common_Events::OPEN,
 			'node' => array_merge( ['classRef' => $classRef], $props ) ];
 	}
 	private function openClose( $node ) {
-		return [ 'event' => S46_C15005_Doc_Events::OPEN_CLOSE, 'node' => $node ];
+		return [ 'event' => S46_C15005_Common_Events::OPEN_CLOSE, 'node' => $node ];
 	}
 	private function close( $loc = null ) {
-		return [ 'event' => S46_C15005_Doc_Events::CLOSE, 'sourceLocation' => $loc ];
+		return [ 'event' => S46_C15005_Common_Events::CLOSE, 'sourceLocation' => $loc ];
 	}
 
 	public function testSimpleTree() {
-		$sink = new S46_C15005_Doc_TreeSink();
+		$sink = new S46_C15005_Common_TreeSink();
 		$doc = 'tag:nuke24.net,2026-11:s46c15005:NodeType:Document';
 		$sink( $this->open( $doc ) );
 		$sink( $this->openClose( [ 'classRef' => $doc, 'text' => 'hi' ] ) );
@@ -33,7 +33,7 @@ class S46_C15005_Doc_TreeSinkTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testNesting() {
-		$sink = new S46_C15005_Doc_TreeSink();
+		$sink = new S46_C15005_Common_TreeSink();
 		$sink( $this->open( 'root' ) );
 		$sink( $this->open( 'outer', ['level' => 1] ) );
 		$sink( $this->openClose( ['classRef' => 'leafA'] ) );
@@ -54,7 +54,7 @@ class S46_C15005_Doc_TreeSinkTest extends TOGoS_SimplerTest_TestCase
 	public function testClosePatchesSourceLocation() {
 		$openLoc = S46_C15005_Common_SourceLocation::create( 'f', 0, 0, 0, null, null, null );
 		$finalLoc = S46_C15005_Common_SourceLocation::create( 'f', 0, 0, 0, 42, 5, 3 );
-		$sink = new S46_C15005_Doc_TreeSink();
+		$sink = new S46_C15005_Common_TreeSink();
 		$sink( $this->open( 'root' ) );
 		$sink( $this->open( 'sect', ['sourceLocation' => $openLoc] ) );
 		$sink( $this->close( $finalLoc ) );
@@ -65,7 +65,7 @@ class S46_C15005_Doc_TreeSinkTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testEmptyOpenedNodeHasChildrenList() {
-		$sink = new S46_C15005_Doc_TreeSink();
+		$sink = new S46_C15005_Common_TreeSink();
 		$sink( $this->open( 'root' ) );
 		$sink( $this->open( 'empty' ) );
 		$sink( $this->close() );
@@ -76,7 +76,7 @@ class S46_C15005_Doc_TreeSinkTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testUnbalancedCloseThrows() {
-		$sink = new S46_C15005_Doc_TreeSink();
+		$sink = new S46_C15005_Common_TreeSink();
 		$sink( $this->open( 'root' ) );
 		$sink( $this->close() );
 		$threw = false;
@@ -86,5 +86,19 @@ class S46_C15005_Doc_TreeSinkTest extends TOGoS_SimplerTest_TestCase
 			$threw = true;
 		}
 		$this->assertTrue( $threw, 'unbalanced close is a pipeline bug, not silent acceptance' );
+	}
+
+	public function testEventAfterEofThrows() {
+		$sink = new S46_C15005_Common_TreeSink();
+		$sink( $this->open( 'root' ) );
+		$sink( $this->close() );
+		$sink( null );
+		$threw = false;
+		try {
+			$sink( $this->openClose( [ 'classRef' => 'late' ] ) );
+		} catch( RuntimeException $e ) {
+			$threw = true;
+		}
+		$this->assertTrue( $threw, 'streams are over: late events indicate a broken stage' );
 	}
 }

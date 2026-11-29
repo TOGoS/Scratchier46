@@ -13,13 +13,20 @@ the architect, so treat deviations as questions, not refactors.
 Project-specific rules:
 
 - **TDD.** Write the failing unit test first, then the implementation.
-- **Pause for architect review** after each meaningful increment (a
-  precursor class + its tests is a fine increment); don't barrel ahead to a
-  full round-trip.
+- **Keep going; no per-increment review pause needed** (architect's call).
+  Every two or three commits, spawn a read-only "Reviewer Pickle" sub-agent
+  over the accumulated commits (pinned to SHAs, not the working tree) to hunt
+  over-verbosity, over-complexity, convention violations, and bugs; fix its
+  findings in a dedicated commit.
 - Node data is plain PHP arrays; do not introduce per-node-type classes.
-  Behavior lives in static helper classes (`Common_*`, `Doc_*`, ...).
-- Keep the four source modules independent enough to extract later: `doc`
-  knows nothing about `parser`/`emitter`; `common` knows nothing about docs.
+  Behavior lives in static helper classes (all in `Common_*` now — the former
+  `doc` module was folded into `common` once the data model went array-first).
+- Three source modules: `common`, `parser`, `emitter`. `parser` and `emitter`
+  may reference `common`; `common` must stay self-contained (dependencies on
+  boring libraries like Nife aside) and knows nothing about specific formats.
+- Long-term notes and thoughts for future agents go in `AGENT-DEVLOG.md`
+  (free-form, survives history squashing); README's status stays a short
+  paragraph — change-by-change detail belongs in commit messages.
 - Streaming discipline: invokable stages, downstream stored at construction,
   `null` end-of-input forwarded exactly once after flushing buffers (see
   push-sinks.md).

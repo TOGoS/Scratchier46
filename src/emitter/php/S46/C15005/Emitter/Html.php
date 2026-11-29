@@ -75,12 +75,8 @@ class S46_C15005_Emitter_Html
 	 * would double-render Strong/Link/etc. as div shells.
 	 */
 	private static function blockChildren( array $node ) {
-		$inline = [ S46_C15005_Common_Nodetypes::TEXT, S46_C15005_Common_Nodetypes::STRONG,
-			S46_C15005_Common_Nodetypes::EMPHASIS, S46_C15005_Common_Nodetypes::UNDERLINE,
-			S46_C15005_Common_Nodetypes::STRIKE_THROUGH, S46_C15005_Common_Nodetypes::CODE_SPAN,
-			S46_C15005_Common_Nodetypes::LINK, S46_C15005_Common_Nodetypes::IMAGE ];
-		return array_values( array_filter( $node['children'] ?? [], function ( $child ) use ( $inline ) {
-			return !in_array( $child['classRef'] ?? '', $inline, true );
+		return array_values( array_filter( $node['children'] ?? [], function ( $child ) {
+			return !S46_C15005_Common_Nodetypes::isInline( $child['classRef'] ?? '' );
 		} ) );
 	}
 
@@ -108,13 +104,13 @@ class S46_C15005_Emitter_Html
 		}
 	}
 
-	/** Escaped inline rendering of a node's non-block children. */
+	/** Escaped inline rendering of the node's known-inline children. */
 	private static function inline( array $node ) {
 		$out = '';
 		foreach( $node['children'] ?? [] as $child ) {
-			$classRef = $child['classRef'] ?? '';
-			if( $classRef === S46_C15005_Common_Nodetypes::ITEM ) continue;
-			$out .= self::inlineChild( $child );
+			if( S46_C15005_Common_Nodetypes::isInline( $child['classRef'] ?? '' ) ) {
+				$out .= self::inlineChild( $child );
+			}
 		}
 		return $out;
 	}

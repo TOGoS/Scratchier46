@@ -71,12 +71,12 @@ class S46_C15005_Emitter_Org
 		}
 	}
 
-	/** Concatenated inline rendering of a node's children (block children like
-	 *  Items are the caller's structural concern, not inline's). */
+	/** Inline rendering of the node's known-inline children; block children
+	 *  (Item, CodeBlock, ...) are the caller's structural concern. */
 	private static function inline( array $node ) {
 		$out = '';
 		foreach( $node['children'] ?? [] as $child ) {
-			if( ( $child['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::ITEM ) continue;
+			if( !S46_C15005_Common_Nodetypes::isInline( $child['classRef'] ?? '' ) ) continue;
 			$out .= self::inlineChild( $child );
 		}
 		return $out;

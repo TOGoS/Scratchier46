@@ -100,7 +100,25 @@ class S46_C15005_Parser_MdTest extends TOGoS_SimplerTest_TestCase
 		$this->assertSame( 'bold_word', $doc['children'][0]['children'][1]['children'][0]['text'] );
 	}
 
-	public function testFenceTerminatesParagraphAndItems() {
+	public function testEmptyHeadingIsClean() {
+		// Pickle 3 M1: bare "###" must parse without warnings (trailing
+		// non-participating groups are truncated under PREG_OFFSET_CAPTURE).
+		$warnings = [];
+		set_error_handler( function ( $no, $msg ) use ( &$warnings ) {
+			$warnings[] = $msg; return true;
+		}, E_ALL );
+		try {
+			$doc = $this->parse( "###\n" );
+		} finally {
+			restore_error_handler();
+		}
+		$this->assertSame( [], $warnings, 'no undefined-key noise' );
+		$headline = $doc['children'][0]['children'][0];
+		$this->assertSame( 3, $headline['level'] );
+		$this->assertSame( [], $headline['children'], 'empty title means no Text child' );
+	}
+
+	public function testFenceNestsInsideItem() {
 		$doc = $this->parse( "- item\n  ```\n  code\n  ```\n" );
 		$item = $doc['children'][0];
 		$this->assertSame( [ 'Text', 'CodeBlock' ], $this->refs( $item['children'] ),

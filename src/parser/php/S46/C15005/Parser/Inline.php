@@ -15,6 +15,7 @@
  */
 abstract class S46_C15005_Parser_Inline
 {
+	private function __construct() {} // static-only base
 	/**
 	 * @param string $folded joined text to tokenize
 	 * @param array $regions one per source line: {foldStart, foldLen, absStart, line, lineStartByte}

@@ -3,11 +3,14 @@
 /**
  * Node tree -> canonical markdown (see MdTest for the emitted forms).
  *
- * Same canonicalization philosophy as the org emitter: one blank line
- * between blocks, list markers preserved, two-space nesting indent,
- * always-labeled links ([u](u) when the label is the url -- stable across
- * reparse), CodeBlock fences keep the recorded language and interior lines
- * verbatim.
+ * Canonicalization notes: one blank line between blocks; list markers
+ * preserved with two-space nesting indent; block children of Items are
+ * indented continuation lines (a CodeBlock in an Item must STAY a fence —
+ * Nodetypes::isInline is the filter, never an "except Item" blacklist);
+ * fence character/length are chosen so interior fence-looking lines can't
+ * terminate early (~~~ when content holds ```) and interior text is emitted
+ * verbatim (no trimming — "```\nx\n\n```" must reparse identically); links
+ * keep empty labels ([](u)) since the parser accepts them.
  */
 class S46_C15005_Emitter_Md
 {
@@ -15,7 +18,7 @@ class S46_C15005_Emitter_Md
 		$blocks = [];
 		foreach( $root['children'] ?? [] as $child ) {
 			$block = self::block( $child, 0 );
-			if( $block !== null && $block !== '' ) $blocks[] = $block;
+			if( $block !== null ) $blocks[] = $block;
 		}
 		return $blocks === [] ? '' : implode( "\n\n", $blocks )."\n";
 	}
@@ -26,11 +29,10 @@ class S46_C15005_Emitter_Md
 				$parts = [];
 				foreach( $node['children'] ?? [] as $child ) {
 					if( ( $child['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::HEADLINE ) {
-						$parts[] = str_repeat( '#', max( 1, min( 6, (int)( $child['level'] ?? 1 ) ) ) )
-							.' '.self::inline( $child );
+						$parts[] = self::headingLine( $child );
 					} else {
 						$block = self::block( $child, 0 );
-						if( $block !== null && $block !== '' ) $parts[] = $block;
+						if( $block !== null ) $parts[] = $block;
 					}
 				}
 				return $parts === [] ? null : implode( "\n\n", $parts );
@@ -38,22 +40,40 @@ class S46_C15005_Emitter_Md
 				$text = self::inline( $node );
 				return $text === '' ? null : $text;
 			case S46_C15005_Common_Nodetypes::ITEM:
-				$indent = str_repeat( '  ', $depth );
-				$lines = [ $indent.( $node['marker'] ?? '-' ).' '.self::inline( $node ) ];
+				$lines = [ str_repeat( '  ', $depth ).( $node['marker'] ?? '-' ).' '.self::inline( $node ) ];
 				foreach( $node['children'] ?? [] as $child ) {
-					if( ( $child['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::ITEM ) {
-						$lines[] = self::block( $child, $depth + 1 );
-					}
+					if( S46_C15005_Common_Nodetypes::isInline( $child['classRef'] ?? '' ) ) continue;
+					$block = ( $child['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::ITEM
+						? self::block( $child, $depth + 1 )
+						: self::block( $child, 0 );
+					if( $block === null ) continue;
+					$pad = str_repeat( '  ', $depth + 1 );
+					foreach( explode( "\n", $block ) as $l ) $lines[] = $pad.$l;
 				}
 				return implode( "\n", $lines );
 			case S46_C15005_Common_Nodetypes::CODE_BLOCK:
-				$fence = '```'.( $node['language'] ?? '' )."\n"
-					.trim( self::codeText( $node ), "\n" )."\n```";
-				return $fence;
+				return self::fence( $node );
 			default:
 				$text = self::inline( $node );
 				return $text === '' ? null : $text;
 		}
+	}
+
+	private static function headingLine( array $headline ) {
+		$hashes = str_repeat( '#', max( 1, min( 6, (int)( $headline['level'] ?? 1 ) ) ) );
+		$title = self::inline( $headline );
+		return $title === '' ? $hashes : $hashes.' '.$title; // no trailing space on empty headings
+	}
+
+	private static function fence( array $node ) {
+		$text = self::codeText( $node );
+		$char = preg_match( '/^ {0,3}`{3,}/m', $text ) ? '~' : '`';
+		$len = 3;
+		if( preg_match_all( '/^ {0,3}('.preg_quote( $char, '/' ).'{3,})/m', $text, $mm ) ) {
+			$len = max( array_map( 'strlen', $mm[1] ) ) + 1;
+		}
+		$open = str_repeat( $char, $len ).( isset( $node['language'] ) ? ' '.$node['language'] : '' );
+		return $open."\n".$text."\n".str_repeat( $char, $len );
 	}
 
 	private static function codeText( array $node ) {
@@ -64,11 +84,13 @@ class S46_C15005_Emitter_Md
 		return $out;
 	}
 
+	/** Render only known-inline children; block children are the caller's job. */
 	private static function inline( array $node ) {
 		$out = '';
 		foreach( $node['children'] ?? [] as $child ) {
-			if( ( $child['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::ITEM ) continue;
-			$out .= self::inlineChild( $child );
+			if( S46_C15005_Common_Nodetypes::isInline( $child['classRef'] ?? '' ) ) {
+				$out .= self::inlineChild( $child );
+			}
 		}
 		return $out;
 	}
@@ -78,8 +100,8 @@ class S46_C15005_Emitter_Md
 		if( $classRef === S46_C15005_Common_Nodetypes::TEXT ) return $child['text'] ?? '';
 		$body = self::inline( $child );
 		$url = $child['url'] ?? '';
-		if( $classRef === S46_C15005_Common_Nodetypes::LINK ) return '['.self::labelOrUrl( $body, $url ).']('.$url.')';
-		if( $classRef === S46_C15005_Common_Nodetypes::IMAGE ) return '!['.self::labelOrUrl( $body, $url ).']('.$url.')';
+		if( $classRef === S46_C15005_Common_Nodetypes::LINK ) return '['.$body.']('.$url.')';
+		if( $classRef === S46_C15005_Common_Nodetypes::IMAGE ) return '!['.$body.']('.$url.')';
 		if( $body === '' ) return '';
 		switch( $classRef ) {
 			case S46_C15005_Common_Nodetypes::STRONG: return '**'.$body.'**';
@@ -89,10 +111,6 @@ class S46_C15005_Emitter_Md
 			case S46_C15005_Common_Nodetypes::CODE_SPAN: return '`'.$body.'`';
 			default: return $body;
 		}
-	}
-
-	private static function labelOrUrl( $body, $url ) {
-		return $body === '' ? $url : $body;
 	}
 
 	private function __construct() {} // static-only

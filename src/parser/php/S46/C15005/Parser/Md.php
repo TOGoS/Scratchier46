@@ -39,7 +39,9 @@ class S46_C15005_Parser_Md extends S46_C15005_Parser_BlockBuilder
 		if( preg_match( self::HEADING_RE, $text, $m, PREG_OFFSET_CAPTURE ) ) {
 			$this->finishLineContent();
 			$this->closeItems();
-			$title = $m[2][1] !== -1
+			// PREG_OFFSET_CAPTURE truncates never-participated trailing
+			// groups, so a bare "###" has no $m[2] at all (pickle M1).
+			$title = isset( $m[2] ) && $m[2][1] !== -1
 				? $this->part( $m[2][0], $loc, $m[2][1] )
 				: $this->part( '', $loc, strlen( $m[1][0] ) );
 			$title['text'] = $this->stripTrailingHashes( $title['text'] );

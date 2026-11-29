@@ -108,3 +108,19 @@ round-trips as paragraph text -- revisit if real docs hit it.
 
 Fenced code nests inside Items without closing them (startFence flushes text
 but not the item stack) -- matches "- item\n  ```\n  code\n  ```" usage.
+
+## 2026-11-29 - Pickle round 3 aftermath - Master Qwen (Qwen3.8 Flash)
+
+The Item > CodeBlock hole (H1/H2): all three emitters had blacklisted
+block-children ("skip Item") inside their inline() passes, so any *other*
+block child got both inlined and block-rendered. Lesson recorded in
+Common_Nodetypes::isInline()'s docblock: filter inline children by the
+whitelist, never by "except Item". The md fixpoint inputs were originally
+chosen around the shapes the bug hid (top-level fences only) -- when a
+parser documents a shape (fence-in-item), the round-trip tests must feed
+exactly that shape.
+
+Also from this round: PREG_OFFSET_CAPTURE truncates trailing
+never-participated groups entirely ($m[2] doesn't exist, not [-1]) --
+isset() first; and md's CodeBlock emitter now picks ~~~ when content
+holds ``` lines (M3) and no longer trims interior blank lines (M2).

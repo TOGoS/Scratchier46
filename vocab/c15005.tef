@@ -27,23 +27,25 @@ decision, not an emitter option.
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Section
 short-description: content belonging to one headline position
 Children: one Headline (first), then block nodes (Section, Paragraph,
-Item, ...). Emitted by the org parser.
+Item, ...). Emitted by the org and markdown parsers.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Headline
 short-description: a section's title line
 Children: inline nodes. Carries Attr:level (1-based star count). Emitted
-by the org parser.
+by the org and markdown parsers.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Paragraph
 short-description: flowing text
-Children: inline nodes; the org parser folds soft line breaks to single
-spaces. Emitted by the org parser.
+Children: inline nodes; parsers fold soft line breaks to single
+spaces. Emitted by the org and markdown parsers.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Item
 short-description: a list entry
 Children: inline nodes, then nested Items. Carries Attr:marker (the source
-marker character "-", "*", or "+", preserved for re-emission; emitted Items
-indent nested Items by two spaces). Emitted by the org parser.
+marker character "-", "*", or "+", preserved for re-emission; emitted
+Items indent nested Items by two spaces. Emitted by the org and markdown
+parsers; markdown additionally allows block children (e.g. CodeBlock)
+as indented continuation lines.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Text
 short-description: literal inline text

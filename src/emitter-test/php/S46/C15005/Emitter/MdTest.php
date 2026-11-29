@@ -21,6 +21,10 @@ class S46_C15005_Emitter_MdTest extends TOGoS_SimplerTest_TestCase
 			"```php\n<?php\necho 1;\n```\n",
 			"",
 			"# H\n\n```js\nconst a = 1\n\nconst b = 2\n```\n\n- item\n  - nested\n",
+			"- item\n  ```\ncode\n  ```\n",
+			"[](u) and ![](p.png) and [x](y)\n",
+			"~~~\na\n```\nb\n~~~\n",
+			"```\nx\n\n```\n",
 		];
 		foreach( $inputs as $i => $sourceText ) {
 			$doc1 = S46_C15005_Parser_Md::parseBlob( new Nife_StringBlob( $sourceText ), "in$i.md" );
@@ -38,6 +42,32 @@ class S46_C15005_Emitter_MdTest extends TOGoS_SimplerTest_TestCase
 		$canonical = "# A *b* c\n\ntext\n";
 		$doc = S46_C15005_Parser_Md::parseBlob( new Nife_StringBlob( $canonical ), 'c.md' );
 		$this->assertSame( $canonical, S46_C15005_Emitter_Md::emit( $doc ) );
+	}
+
+	public function testCodeBlockInItemKeepsStructure() {
+		// Pickle 3 H1: the md parser documents Item > CodeBlock; the emitter
+		// must keep it a fenced block (indented), never glue "itemcode".
+		$doc = S46_C15005_Parser_Md::parseBlob( new Nife_StringBlob(
+			"- item\n  ```\ncode\n  ```\n" ), 'f.md' );
+		$md = S46_C15005_Emitter_Md::emit( $doc );
+		$this->assertFalse( strpos( $md, 'itemcode' ) !== false, 'no glued text' );
+		$this->assertSame( "- item\n  ```\n  code\n  ```\n", $md );
+		$again = S46_C15005_Parser_Md::parseBlob( new Nife_StringBlob( $md ), 'f.md' );
+		$this->assertEquals(
+			S46_C15005_Common_TestSupport::stripLocations( $doc ),
+			S46_C15005_Common_TestSupport::stripLocations( $again ), 'reparse stable' );
+	}
+
+	public function testFenceCharChosenForBacktickContent() {
+		// Pickle 3 M3: interior ``` lines must not terminate the fence.
+		$doc = S46_C15005_Parser_Md::parseBlob( new Nife_StringBlob(
+			"~~~\na\n```\nb\n~~~\n" ), 't.md' );
+		$md = S46_C15005_Emitter_Md::emit( $doc );
+		$this->assertTrue( strpos( $md, '~~~' ) === 0, 'tilde fence selected' );
+		$again = S46_C15005_Parser_Md::parseBlob( new Nife_StringBlob( $md ), 't.md' );
+		$this->assertSame( [ 'CodeBlock' ], array_map( function ( $n ) {
+			return str_replace( 'tag:nuke24.net,2026-11:s46c15005:NodeType:', '', $n['classRef'] );
+		}, $again['children'] ), 'reparses as exactly one CodeBlock' );
 	}
 
 	public function testUnderlineDegradesToEmphasisMarker() {

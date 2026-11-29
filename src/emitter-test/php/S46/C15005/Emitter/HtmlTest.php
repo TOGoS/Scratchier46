@@ -115,6 +115,18 @@ class S46_C15005_Emitter_HtmlTest extends TOGoS_SimplerTest_TestCase
 		$this->assertSame( '<pre><code class="language-php">echo &#039;&lt;x&gt;&#039;;</code></pre>', $html );
 	}
 
+	public function testItemCodeBlockRendersOnceAsPre() {
+		// Pickle 3 H2: Item > CodeBlock must not appear both glued into the
+		// marker line AND as <pre> (third sighting of the blacklist bug).
+		$doc = S46_C15005_Parser_Md::parseBlob( new Nife_StringBlob(
+			"- item\n  ```\ncode\n  ```\n" ), 'g.md' );
+		$html = S46_C15005_Emitter_Html::emit( $doc );
+		$this->assertFalse( strpos( $html, 'itemcode' ) !== false, 'no glued code text' );
+		$this->assertSame( 1, substr_count( $html, '<pre>' ), 'exactly one pre block' );
+		$this->assertTrue( strpos( $html, "<li>item\n<pre><code>code</code></pre>\n</li>" ) !== false,
+			'structure: text then pre inside li' );
+	}
+
 	public function testItemInlineRendersOnce() {
 		// Pickle 2 H1: inline children of Items used to render twice (once
 		// via inline(), once as div shells) because the block filter only

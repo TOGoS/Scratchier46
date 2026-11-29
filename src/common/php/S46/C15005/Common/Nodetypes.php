@@ -25,5 +25,18 @@ class S46_C15005_Common_Nodetypes
 	public const LINK = self::SPACE.'NodeType:Link';
 	public const IMAGE = self::SPACE.'NodeType:Image';
 
+	/**
+	 * Whether a classRef denotes an INLINE node type. Emitters must filter
+	 * children by this whitelist, not by "except Item" style blacklists:
+	 * blacklists silently double-render every new block type (CodeBlock
+	 * did exactly that; review pickle round 3).
+	 */
+	public static function isInline( $classRef ) {
+		return in_array( $classRef, [
+			self::TEXT, self::STRONG, self::EMPHASIS, self::UNDERLINE,
+			self::STRIKE_THROUGH, self::CODE_SPAN, self::LINK, self::IMAGE,
+		], true );
+	}
+
 	private function __construct() {} // constants container
 }

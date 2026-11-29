@@ -1,10 +1,10 @@
 #format http://ns.nuke24.net/TEF/Formats/SyntaxV0.3
 title: Scratchier46 Subproject List
 
-=project CRAT-15002
+=project C15002
 title: Demonstration Allocation
 
-=project CRAT-15003
+=project C15003
 title: Another Demonstration Allocation
 
 This was created as a side-effect of testing that
@@ -12,7 +12,7 @@ This was created as a side-effect of testing that
 
 We use it as an example in the README.
 
-=project CRAT-15004
+=project C15004
 title: TOGETLTSV SQLite Loader and Web Browser
 
 Loads TOGETLTSV statement streams and importer reports into SQLite

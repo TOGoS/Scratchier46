@@ -28,12 +28,12 @@ This is where we'll record sub-projects.
 Sub-projects get their own *completely separate* branches with no shared history.
 
 Sub-project branches should be named `subtrees/crat` + number + `/` + normal subproject-relative branch name,
-e.g. `subtrees/crat15003/master`.
+e.g. `subtrees/c15003/master`.
 Note that while the branch name prefix includes `subtrees`, most sub-projects
 will *not* actually become git subtrees of the main project.
 If a sub-project is ever added as a git subtree on the main branch,
 its directory name should be the upper-case form of the second path component of the branch name.
-e.g. `./CRAT15003` corresponds to `subtrees/crat15003`.
+e.g. `./C15003` corresponds to `subtrees/c15003`.
 
 Think of them as essentially separate repos, just sharing one object store
 and branch/tag namespace (hence the prefixes).
@@ -41,13 +41,13 @@ and branch/tag namespace (hence the prefixes).
 Worktrees for sub-projects can go in `.worktrees/`.
 Worktree directory names are not that important, since they are more temporary
 than the branch names, but should generally reflect the part of the branch name after `subtrees/`,
-replacing slashes with dashes.  e.g. `.worktrees/crat150003-master`.
+replacing slashes with dashes.  e.g. `.worktrees/c150003-master`.
 
 To create a new worktree and branch:
 
 ```sh
-git worktree add --orphan -b subtrees/crat15003/master .worktrees/crat15003-master
-cd .worktrees/crat15003-master
+git worktree add --orphan -b subtrees/c15003/master .worktrees/c15003-master
+cd .worktrees/c15003-master
 ```
 
 ## Sub-Project Template
@@ -57,7 +57,7 @@ Empty until files are needed.  Keep it minimal.  Keep it clean.
 If/when an `AGENTS.md` file is needed, a good preamble (change the title as appropriate) is:
 
 ```
-# Agent instructions for Scratchier46-15003
+# Agent instructions for Scratchier46-C15003
 
 For general instructions
 [/home/tog/docs/TSoft40/AGENT-STARTER.md](https://github.com/TOGoS/TSoft40/blob/master/AGENT-STARTER.md)

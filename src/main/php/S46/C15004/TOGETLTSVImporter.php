@@ -5,7 +5,7 @@
  *
  * Pipeline (all streaming; nothing is held in memory in full):
  *   Nife_Blob --writeTo--> S46_C15004_LineSplitter --lines-->
- *   S46_C15004_TOGETLTSVParser --rows--> S46_C15004_StatementSink --> PDO
+ *   S46_C15004_TOGETLTSVParser --rows--> S46_C15004_DBStatementInserter --> PDO
  *
  * importBlob() does no filesystem I/O (it reads from any Nife_Blob); the only
  * remaining side effect is the SQLite write, so the whole path is testable
@@ -20,9 +20,9 @@
  * This is the only place TOGETLTSV is loaded, backing both the CLI
  * (util/load-togetltsv) and any future web-triggered reload.
  *
- * @see S46_C15004_TOGETLTSVParser   pure line grammar
- * @see S46_C15004_LineSplitter      chunk -> line streaming stage
- * @see S46_C15004_StatementSink     row -> SQLite streaming sink
+ * @see S46_C15004_TOGETLTSVParser     pure line grammar
+ * @see S46_C15004_LineSplitter        chunk -> line streaming stage
+ * @see S46_C15004_DBStatementInserter row -> SQLite insert terminal
  */
 class S46_C15004_TOGETLTSVImporter extends S46_C15004_Component
 {
@@ -50,7 +50,7 @@ class S46_C15004_TOGETLTSVImporter extends S46_C15004_Component
 	public function importBlob( PDO $pdo, Nife_Blob $blob, $label = '<stream>' ) {
 		// Each stage is invokable and constructed with the next, so the chain
 		// reads like the pipeline it runs: blob -> lines -> rows -> DB.
-		$sink = new S46_C15004_StatementSink($pdo);
+		$sink = new S46_C15004_DBStatementInserter($pdo);
 		$parser = new S46_C15004_TOGETLTSVParser($sink);
 		$splitter = new S46_C15004_LineSplitter($parser);
 

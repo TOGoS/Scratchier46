@@ -17,8 +17,8 @@ This follows the Phrebar / PHPTemplateProject conventions:
 - `www/` - web document root (`bootstrap.php`, static assets).
 - `util/` - thin command-line entry points (executables, no `.php` extension).
 - `src/main/php/S46/C15004/` - application components (Registry, Router,
-  Database, TOGETLTSVImporter, TOGETLTSVParser, LineSplitter, StatementSink,
-  PageUtil, PageAction/*).
+  Database, TOGETLTSVImporter, TOGETLTSVParser, LineSplitter,
+  DBStatementInserter, PageUtil, PageAction/*).
 - `src/views/php/` - view templates.
 - `out/` - generated: the loaded `out/thedb.sqlite3`.
 

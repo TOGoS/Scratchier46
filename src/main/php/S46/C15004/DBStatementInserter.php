@@ -1,13 +1,14 @@
 <?php
 
 /**
- * Streaming sink that writes parsed TOGETLTSV rows directly into the statement
- * table. Used as the row sink for S46_C15004_TOGETLTSVParser, so rows never
- * accumulate in memory. Idempotent via INSERT OR IGNORE on the 5-tuple PK.
+ * Inserts parsed TOGETLTSV rows directly into the statement table. Used as the
+ * downstream callable of S46_C15004_TOGETLTSVParser, so rows stream through
+ * instead of accumulating in memory. Idempotent via INSERT OR IGNORE on the
+ * 5-tuple primary key.
  *
  * Owns the per-stream counters; the Importer drives the transaction.
  */
-class S46_C15004_StatementSink
+class S46_C15004_DBStatementInserter
 {
 	private $insert;
 	private $rows = 0;
@@ -22,9 +23,9 @@ class S46_C15004_StatementSink
 	}
 
 	/**
-	 * Consume one row, or null for end-of-input (a no-op here; the Importer owns
-	 * the transaction). Invokable so it can be handed straight to a downstream
-	 * stage's constructor.
+	 * Insert one row; null (end-of-input) is a no-op since the Importer owns the
+	 * transaction. Invokable so it can be passed directly as the parser's
+	 * downstream callable.
 	 * @param array|null $row five-element row, or null at EOF.
 	 */
 	public function __invoke( $row ) {

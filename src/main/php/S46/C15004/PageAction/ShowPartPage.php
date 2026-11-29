@@ -32,6 +32,7 @@ class S46_C15004_PageAction_ShowPartPage extends S46_C15004_PageAction
 			'iri' => $iri,
 			'heading' => $heading,
 			'summary' => ($summary !== $heading) ? $summary : null,
+			'declaredType' => S46_C15004_Parts::firstText($byPred, [S46_C15004_Parts::CONTENT_TYPE]),
 			'texts' => S46_C15004_Parts::texts($byPred, S46_C15004_Parts::TEXT),
 			'images' => S46_C15004_Parts::files($byPred, S46_C15004_Parts::IMAGES),
 			'downloads' => S46_C15004_Parts::files($byPred, S46_C15004_Parts::DOWNLOADS),

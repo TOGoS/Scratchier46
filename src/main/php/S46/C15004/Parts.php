@@ -11,10 +11,12 @@ class S46_C15004_Parts
 {
 	public const GENERAL = 'tag:nuke24.net,2026-11:general:';
 	public const PARTS = 'tag:nuke24.net,2026-11:3dparts:';
+	public const TOGETL = 'tag:nuke24.net,2026-11:togetl:';
 	public const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 	public const RDFS_COMMENT = 'http://www.w3.org/2000/01/rdf-schema#comment';
 
 	public const TYPE_PART = self::PARTS . 'Part';
+	public const CONTENT_TYPE = self::TOGETL . 'contentType';
 
 	// Predicate groups used to build the "nice" part view.
 	public const NAMES = [ self::GENERAL.'name', self::GENERAL.'title' ];
@@ -116,10 +118,5 @@ class S46_C15004_Parts
 	public static function sortKey( $uri ) {
 		if( preg_match('/(\d+)$/', $uri, $m) ) return [(int)$m[1], $uri];
 		return [PHP_INT_MAX, $uri];
-	}
-
-	/** Short human label for a subject IRI: trailing number if any, else shortened IRI. */
-	public static function shortLabel( S46_C15004_PageUtil $pu, $uri ) {
-		return preg_match('/(\d+)$/', $uri, $m) ? '#'.$m[1] : $pu->shortUri($uri);
 	}
 }

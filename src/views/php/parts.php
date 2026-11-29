@@ -9,7 +9,8 @@
 .card .noimg { display: flex; align-items: center; justify-content: center; height: 130px; color: #bbb; background: #f5f5f5; }
 .card .name { font-size: .8rem; line-height: 1.2; margin-top: .3rem;
 	display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.card .id { font-family: ui-monospace, monospace; font-size: .75rem; color: #607d8b; }
+.card .id { font-family: ui-monospace, monospace; font-size: .95rem; font-weight: 600; color: #37474f; }
+.card .id a { color: inherit; text-decoration: none; }
 </style>
 
 <?php $PU->emitHtmlBoilerplate("3D Parts", $params); ?>
@@ -22,7 +23,8 @@
 		<?php foreach( $parts as $part ):
 			$label = $part['name'] ?: $PU->shortUri($part['iri']); ?>
 			<div class="card">
-				<div class="id"><?= $PU->e(S46_C15004_Parts::shortLabel($PU, $part['iri'])) ?></div>
+				<div class="id"><a href="<?= $PU->e($PU->url('/part', ['iri' => $part['iri']])) ?>">
+					<?= $PU->e($PU->shortUri($part['iri'])) ?></a></div>
 				<a class="thumb" href="<?= $PU->e($PU->url('/part', ['iri' => $part['iri']])) ?>">
 					<?php if( $part['thumb'] ): ?>
 						<img src="<?= $PU->e($part['thumb']) ?>" alt="" loading="lazy">

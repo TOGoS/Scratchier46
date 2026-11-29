@@ -16,7 +16,11 @@ class S46_C15004_PageUtil extends S46_C15004_Component
 		'tag:nuke24.net,2026-11:togetl:' => 'togetl:',
 		'tag:nuke24.net,2026-11:3dparts:' => '3dparts:',
 		'tag:nuke24.net,2026-11:general:' => 'general:',
-		'urn:oid:1.3.6.1.4.1.44848.260.' => 'wsitem:',
+		// Canonical short names (how these subjects are written in source TEF),
+		// for display. The file aliases (e.g. `wsitem:` in #alias tables) are a
+		// separate concern; see the document view for file fidelity.
+		'urn:oid:1.3.6.1.4.1.44848.265.' => 'p',
+		'urn:oid:1.3.6.1.4.1.44848.260.' => 'WSITEM-',
 		'http://www.w3.org/1999/02/22-rdf-syntax-ns#' => 'rdf:',
 		'http://www.w3.org/2000/01/rdf-schema#' => 'rdfs:',
 		'http://www.w3.org/2001/XMLSchema#' => 'xsd:',

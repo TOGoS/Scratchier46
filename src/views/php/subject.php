@@ -4,9 +4,9 @@
 	· <span class="muted"><?= $PU->e($count) ?> statement(s) across all imports</span></p>
 
 <?php if( !empty($isPart) ): ?>
-	<p><a href="<?= $PU->e($PU->url('/part', ['iri' => $uri])) ?>">&#8594; Nice part view</a></p>
+	<p><a href="<?= $PU->e($PU->url('/part', ['uri' => $uri])) ?>">&#8594; Nice part view</a></p>
 <?php elseif( !empty($isCollection) ): ?>
-	<p><a href="<?= $PU->e($PU->url('/group', ['iri' => $uri])) ?>">&#8594; Nice set/category view</a></p>
+	<p><a href="<?= $PU->e($PU->url('/group', ['uri' => $uri])) ?>">&#8594; Nice set/category view</a></p>
 <?php endif; ?>
 
 <?php if( empty($byPredicate) ): ?>

@@ -1,5 +1,5 @@
 <?php /*
-	Reusable part-card grid fragment. Vars: $parts (['iri','name','thumb']...), $PU.
+	Reusable part-card grid fragment. Vars: $parts (['uri','name','thumb']...), $PU.
 	Render with $PU->emitView('parts-grid', ['parts' => ...]) from any page
 	(gallery, set/category views). Owns its styles so it is self-contained.
 */ ?>
@@ -17,18 +17,18 @@
 </style>
 <div class="gallery">
 	<?php foreach( $parts as $part ):
-		$label = $part['name'] ?: $PU->shortUri($part['iri']); ?>
+		$label = $part['name'] ?: $PU->shortUri($part['uri']); ?>
 		<div class="card">
-			<div class="id"><a href="<?= $PU->e($PU->url('/part', ['iri' => $part['iri']])) ?>">
-				<?= $PU->e($PU->shortUri($part['iri'])) ?></a></div>
-			<a class="thumb" href="<?= $PU->e($PU->url('/part', ['iri' => $part['iri']])) ?>">
+			<div class="id"><a href="<?= $PU->e($PU->url('/part', ['uri' => $part['uri']])) ?>">
+				<?= $PU->e($PU->shortUri($part['uri'])) ?></a></div>
+			<a class="thumb" href="<?= $PU->e($PU->url('/part', ['uri' => $part['uri']])) ?>">
 				<?php if( $part['thumb'] ): ?>
 					<img src="<?= $PU->e($part['thumb']) ?>" alt="" loading="lazy">
 				<?php else: ?>
 					<div class="noimg">no image</div>
 				<?php endif; ?>
 			</a>
-			<div class="name"><a href="<?= $PU->e($PU->url('/part', ['iri' => $part['iri']])) ?>">
+			<div class="name"><a href="<?= $PU->e($PU->url('/part', ['uri' => $part['uri']])) ?>">
 				<?= $PU->e($label) ?></a></div>
 		</div>
 	<?php endforeach; ?>

@@ -1,9 +1,9 @@
 <?php /*
-	"Nice view" header block for a subject: type badge + muted IRI line (plus a
+	"Nice view" header block for a subject: type badge + muted URI line (plus a
 	link to the full statement list, given $count), summary, formatted
 	description texts, membership/see-also links, inline renderings, file
 	downloads, and reference links.
-	Vars: $iri, $count, $typeLabel, $summary, $texts, $memberOf, $seeAlso,
+	Vars: $uri, $count, $typeLabel, $summary, $texts, $memberOf, $seeAlso,
 	$images, $downloads, $links, $declaredType, $PU. ($memberOf/$seeAlso are
 	['label','url'|null] pairs.) Self-contained styles; removable as one unit.
 */ ?>
@@ -17,8 +17,8 @@
 .nice-head .filelist li { padding: .1rem 0; }
 </style>
 <div class="nice-head">
-	<p class="muted"><?php if( !empty($typeLabel) ): ?><span class="stype"><?= $PU->e($typeLabel) ?></span> · <?php endif; ?><code><?= $PU->e($iri) ?></code>
-		· <a href="<?= $PU->e($PU->subjectUrl($iri)) ?>">all statements (<?= $PU->e($count) ?>)</a></p>
+	<p class="muted"><?php if( !empty($typeLabel) ): ?><span class="stype"><?= $PU->e($typeLabel) ?></span> · <?php endif; ?><code><?= $PU->e($uri) ?></code>
+		· <a href="<?= $PU->e($PU->subjectUrl($uri)) ?>">all statements (<?= $PU->e($count) ?>)</a></p>
 
 	<?php $DF = 'S46_C15004_DescriptionFormatter'; ?>
 	<?php if( $summary ): ?><p class="subtitle"><?= $DF::toHtml($summary, $declaredType) ?></p><?php endif; ?>
@@ -29,7 +29,7 @@
 		<p><?= $linkRow[0] ?>: <?php $first = true; foreach( $linkRow[1] as $link ):
 			$sep = $first ? '' : ', '; $first = false;
 			if( $link['url'] === null ):
-				?><?= $sep ?><span class="ref-value"><?= $PU->e($link['label']) ?></span><?php
+				?><?= $sep ?><span class="literal"><?= $PU->e($link['label']) ?></span><?php
 			else:
 				?><?= $sep ?><a href="<?= $PU->e($link['url']) ?>"><?= $PU->e($link['label']) ?></a><?php
 			endif;

@@ -103,13 +103,31 @@ class S46_C15004_PageUtil extends S46_C15004_Component
 		return $this->url('/import', ['source'=>$source]);
 	}
 
-	/** Link an IDB ref; literals/blanks are shown as text, refs as links. */
+	/**
+	 * Link an IDB ref; refs become links, literals render as decoded quoted
+	 * text (raw value in title for fidelity), blank nodes as plain text.
+	 */
 	public function refLink( $idbRef ) {
-		if( $this->isLiteral($idbRef) || $this->isBlank($idbRef) ) {
+		if( $this->isLiteral($idbRef) ) {
+			return '<span class="literal" title="'.$this->e($idbRef).'">'.
+				$this->e(self::literalText($idbRef)).'</span>';
+		}
+		if( $this->isBlank($idbRef) ) {
 			return '<span class="ref-value">'.$this->e($idbRef).'</span>';
 		}
 		return '<a class="uri" href="'.$this->e($this->subjectUrl($idbRef)).'">'
 			.$this->e($this->shortUri($idbRef)).'</a>';
+	}
+
+	/** Decode a data: literal (percent-encoded, optional |datatype suffix) to text. */
+	public static function literalText( $object ) {
+		if( strpos($object, 'data:') !== 0 ) return $object;
+		$rest = substr($object, strlen('data:'));
+		$comma = strpos($rest, ',');
+		if( $comma !== false ) $rest = substr($rest, $comma + 1);
+		$bar = strpos($rest, '|');
+		if( $bar !== false ) $rest = substr($rest, 0, $bar);
+		return rawurldecode($rest);
 	}
 
 	public function shortUri( $uri ) {

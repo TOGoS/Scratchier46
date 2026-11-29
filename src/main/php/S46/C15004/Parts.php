@@ -26,7 +26,7 @@ class S46_C15004_Parts
 	public const IS_MEMBER_OF = self::GENERAL . 'isMemberOf';
 	public const SEE_ALSO = self::GENERAL . 'seeAlso';
 
-	// Short display labels for rdf:type objects, for the "Part Set · <iri>" line.
+	// Short display labels for rdf:type objects, for the "Part Set · <uri>" line.
 	// Unknown types fall back to their last URI segment.
 	public const TYPE_LABELS = [
 		self::PARTS.'Part' => 'Part',
@@ -102,14 +102,14 @@ class S46_C15004_Parts
 	 */
 	public static function refLinks( S46_C15004_PageUtil $pu, S46_C15004_Database $db, array $iris ) {
 		$out = [];
-		foreach( array_values(array_unique($iris)) as $iri ) {
+		foreach( array_values(array_unique($iris)) as $uri ) {
 			$types = array_column(
 				$db->fetchAll('SELECT object FROM statement WHERE predicate = ? AND subject = ?',
-					[self::RDF_TYPE, $iri]), 'object');
-			if( in_array(self::TYPE_PART, $types, true) ) $url = $pu->url('/part', ['iri' => $iri]);
-			elseif( array_intersect($types, [self::TYPE_PART_SET, self::TYPE_PART_CATEGORY]) !== [] ) $url = $pu->url('/group', ['iri' => $iri]);
-			else $url = $pu->subjectUrl($iri);
-			$out[] = ['label' => $pu->shortUri($iri), 'url' => $url];
+					[self::RDF_TYPE, $uri]), 'object');
+			if( in_array(self::TYPE_PART, $types, true) ) $url = $pu->url('/part', ['uri' => $uri]);
+			elseif( array_intersect($types, [self::TYPE_PART_SET, self::TYPE_PART_CATEGORY]) !== [] ) $url = $pu->url('/group', ['uri' => $uri]);
+			else $url = $pu->subjectUrl($uri);
+			$out[] = ['label' => $pu->shortUri($uri), 'url' => $url];
 		}
 		return $out;
 	}
@@ -127,13 +127,13 @@ class S46_C15004_Parts
 	}
 
 	/** Groups a subject belongs to (either membership direction), as refLinks. */
-	public static function memberOfLinks( S46_C15004_PageUtil $pu, S46_C15004_Database $db, $iri ) {
+	public static function memberOfLinks( S46_C15004_PageUtil $pu, S46_C15004_Database $db, $uri ) {
 		$rows = $db->fetchAll(
-			'SELECT DISTINCT object AS iri FROM statement WHERE predicate = ? AND subject = ?'
-			.' UNION SELECT DISTINCT subject AS iri FROM statement WHERE predicate = ? AND object = ?',
-			[self::IS_MEMBER_OF, $iri, self::MEMBER, $iri]
+			'SELECT DISTINCT object AS uri FROM statement WHERE predicate = ? AND subject = ?'
+			.' UNION SELECT DISTINCT subject AS uri FROM statement WHERE predicate = ? AND object = ?',
+			[self::IS_MEMBER_OF, $uri, self::MEMBER, $uri]
 		);
-		return self::refLinks($pu, $db, self::sortIris(array_column($rows, 'iri')));
+		return self::refLinks($pu, $db, self::sortIris(array_column($rows, 'uri')));
 	}
 
 	/** First non-empty decoded literal among the given predicates, or null. */
@@ -176,7 +176,7 @@ class S46_C15004_Parts
 	}
 
 	/**
-	 * Gallery cards ['iri','name','thumb'] for the subjects produced by
+	 * Gallery cards ['uri','name','thumb'] for the subjects produced by
 	 * $subjectSql (a SELECT whose column is aliased `subject`, bound with
 	 * $subjectParams), e.g. all parts, or one set/category's members. Three
 	 * bounded queries (subjects, their short descriptions, their renderings)
@@ -193,16 +193,16 @@ class S46_C15004_Parts
 		));
 		$cards = [];
 		foreach( $db->fetchAll($subjectSql, $subjectParams) as $row ) {
-			$iri = $row['subject'];
-			$thumb = $thumbs[$iri] ?? null;
+			$uri = $row['subject'];
+			$thumb = $thumbs[$uri] ?? null;
 			$cards[] = [
-				'iri' => $iri,
-				'name' => isset($names[$iri]) ? self::literalText($names[$iri]) : null,
+				'uri' => $uri,
+				'name' => isset($names[$uri]) ? self::literalText($names[$uri]) : null,
 				'thumb' => $thumb !== null && self::isHttp($thumb) ? $thumb : null,
 			];
 		}
 		usort($cards, function( $a, $b ) {
-			return self::cmp($a['iri'], $b['iri']);
+			return self::cmp($a['uri'], $b['uri']);
 		});
 		return $cards;
 	}
@@ -211,8 +211,8 @@ class S46_C15004_Parts
 	private static function firstBySubject( array $rows ) {
 		$out = [];
 		foreach( $rows as $row ) {
-			$iri = $row['subject'];
-			if( !isset($out[$iri]) ) $out[$iri] = $row['object'];
+			$uri = $row['subject'];
+			if( !isset($out[$uri]) ) $out[$uri] = $row['object'];
 		}
 		return $out;
 	}
@@ -226,15 +226,9 @@ class S46_C15004_Parts
 		return $pu->refLink($object);
 	}
 
-	/** Decode a data: literal (percent-encoded, optional |datatype suffix) to text. */
+	/** Decode a data: literal to text; see S46_C15004_PageUtil::literalText. */
 	public static function literalText( $object ) {
-		if( strpos($object, 'data:') !== 0 ) return $object;
-		$rest = substr($object, strlen('data:'));
-		$comma = strpos($rest, ',');
-		if( $comma !== false ) $rest = substr($rest, $comma + 1);
-		$bar = strpos($rest, '|');
-		if( $bar !== false ) $rest = substr($rest, 0, $bar);
-		return rawurldecode($rest);
+		return S46_C15004_PageUtil::literalText($object);
 	}
 
 	public static function isHttp( $url ) {
@@ -248,7 +242,7 @@ class S46_C15004_Parts
 		return $name !== '' ? $name : $url;
 	}
 
-	/** Sort key for part subjects like urn:oid:...265.<n>: numeric, else the raw IRI. */
+	/** Sort key for part subjects like urn:oid:...265.<n>: numeric, else the raw URI. */
 	public static function sortKey( $uri ) {
 		if( preg_match('/(\d+)$/', $uri, $m) ) return [(int)$m[1], $uri];
 		return [PHP_INT_MAX, $uri];

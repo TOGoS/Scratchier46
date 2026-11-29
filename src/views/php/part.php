@@ -5,7 +5,7 @@
 // @see S46_C15004_PageAction_ShowPartPage
 ?>
 <?php
-$pid = $PU->shortUri($iri);
+$pid = $PU->shortUri($uri);
 $PU->emitHtmlBoilerplate(trim($pid.(($heading && $heading !== $pid) ? ' · '.$heading : '')), $params);
 $vars = get_defined_vars(); // page params for the fragments (they do not inherit scope)
 $PU->emitView('nice-head', $vars);

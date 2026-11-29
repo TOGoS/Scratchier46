@@ -18,8 +18,8 @@
 		<h2 class="section-h">Sets &amp; categories</h2>
 		<div class="chips">
 			<?php foreach( $groups as $group ): ?>
-				<a href="<?= $PU->e($PU->url('/group', ['iri' => $group['iri']])) ?>">
-					<span class="cid"><?= $PU->e($PU->shortUri($group['iri'])) ?></span>
+				<a href="<?= $PU->e($PU->url('/group', ['uri' => $group['uri']])) ?>">
+					<span class="cid"><?= $PU->e($PU->shortUri($group['uri'])) ?></span>
 					<?= $PU->e($group['name'] ?: '') ?></a>
 			<?php endforeach; ?>
 		</div>

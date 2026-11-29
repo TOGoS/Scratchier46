@@ -7,7 +7,7 @@
  *  - forward: set `general:member` objects;
  *  - reverse: parts whose `general:isMemberOf` points here (categories).
  *
- * Expects an `iri` query parameter. Isolated (own action + template) as a
+ * Expects a `uri` query parameter. Isolated (own action + template) as a
  * candidate for rework/deletion.
  *
  * @see S46_C15004_Parts for the predicate vocabulary and card building.
@@ -17,11 +17,11 @@ class S46_C15004_PageAction_ShowGroupPage extends S46_C15004_PageAction
 	protected function getTemplateName() { return 'group'; }
 
 	protected function getTemplateParameters() {
-		$iri = $this->requireParam('iri');
+		$uri = $this->requireParam('uri');
 		$rows = $this->database->fetchAll(
 			'SELECT source, location, predicate, object FROM statement'
 			.' WHERE subject = ? ORDER BY predicate, source, location',
-			[$iri]
+			[$uri]
 		);
 		$byPred = S46_C15004_Parts::groupByPredicate($rows);
 
@@ -32,11 +32,11 @@ class S46_C15004_PageAction_ShowGroupPage extends S46_C15004_PageAction
 		$membersSql = 'SELECT object AS subject FROM statement WHERE predicate = ? AND subject = ?'
 			.' UNION SELECT subject FROM statement WHERE predicate = ? AND object = ?';
 		$members = S46_C15004_Parts::partCards($this->database, $membersSql, [
-			S46_C15004_Parts::MEMBER, $iri, S46_C15004_Parts::IS_MEMBER_OF, $iri,
+			S46_C15004_Parts::MEMBER, $uri, S46_C15004_Parts::IS_MEMBER_OF, $uri,
 		]);
 
 		return [
-			'iri' => $iri,
+			'uri' => $uri,
 			'typeLabel' => S46_C15004_Parts::typeLabel($byPred),
 			'heading' => $heading,
 			'summary' => ($summary !== $heading) ? $summary : null,
@@ -46,7 +46,7 @@ class S46_C15004_PageAction_ShowGroupPage extends S46_C15004_PageAction
 			'downloads' => S46_C15004_Parts::files($byPred, S46_C15004_Parts::DOWNLOADS),
 			'links' => S46_C15004_Parts::files($byPred, S46_C15004_Parts::LINKS),
 			'seeAlso' => S46_C15004_Parts::seeAlsoLinks($this->pageUtil, $this->database, $byPred),
-			'memberOf' => S46_C15004_Parts::memberOfLinks($this->pageUtil, $this->database, $iri),
+			'memberOf' => S46_C15004_Parts::memberOfLinks($this->pageUtil, $this->database, $uri),
 			'members' => $members,
 			'rows' => $rows,
 			'count' => count($rows),

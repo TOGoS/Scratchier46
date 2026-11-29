@@ -6,7 +6,7 @@
  * STL/model files as direct links, then a compact all-predicates table.
  *
  * Works for any subject; non-parts just get little of the curated treatment.
- * Expects an `iri` query parameter. Kept deliberately isolated (its own action
+ * Expects a `uri` query parameter. Kept deliberately isolated (its own action
  * + template) as a candidate for rework/deletion.
  *
  * @see S46_C15004_Parts for the predicate vocabulary and helpers.
@@ -16,11 +16,11 @@ class S46_C15004_PageAction_ShowPartPage extends S46_C15004_PageAction
 	protected function getTemplateName() { return 'part'; }
 
 	protected function getTemplateParameters() {
-		$iri = $this->requireParam('iri');
+		$uri = $this->requireParam('uri');
 		$rows = $this->database->fetchAll(
 			'SELECT source, location, predicate, object FROM statement'
 			.' WHERE subject = ? ORDER BY predicate, source, location',
-			[$iri]
+			[$uri]
 		);
 		$byPred = S46_C15004_Parts::groupByPredicate($rows);
 
@@ -29,7 +29,7 @@ class S46_C15004_PageAction_ShowPartPage extends S46_C15004_PageAction
 		$summary = S46_C15004_Parts::firstText($byPred, S46_C15004_Parts::SUMMARY);
 
 		return [
-			'iri' => $iri,
+			'uri' => $uri,
 			'typeLabel' => S46_C15004_Parts::typeLabel($byPred),
 			'heading' => $heading,
 			'summary' => ($summary !== $heading) ? $summary : null,
@@ -39,7 +39,7 @@ class S46_C15004_PageAction_ShowPartPage extends S46_C15004_PageAction
 			'downloads' => S46_C15004_Parts::files($byPred, S46_C15004_Parts::DOWNLOADS),
 			'links' => S46_C15004_Parts::files($byPred, S46_C15004_Parts::LINKS),
 			'seeAlso' => S46_C15004_Parts::seeAlsoLinks($this->pageUtil, $this->database, $byPred),
-			'memberOf' => S46_C15004_Parts::memberOfLinks($this->pageUtil, $this->database, $iri),
+			'memberOf' => S46_C15004_Parts::memberOfLinks($this->pageUtil, $this->database, $uri),
 			'rows' => $rows,
 			'count' => count($rows),
 		];

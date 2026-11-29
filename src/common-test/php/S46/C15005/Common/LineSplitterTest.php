@@ -18,9 +18,9 @@ class S46_C15005_Common_LineSplitterTest extends TOGoS_SimplerTest_TestCase
 	private function run( $sourceRef, array $chunks ) {
 		$got = []; $eofCount = 0;
 		$splitter = new S46_C15005_Common_LineSplitter($sourceRef,
-			function( $item ) use ( &$got, &$eofCount ) {
-				if( $item === null ) { $eofCount++; return; }
-				$got[] = $item;
+			function( $token ) use ( &$got, &$eofCount ) {
+				if( $token === null ) { $eofCount++; return; }
+				$got[] = $token;
 			});
 		foreach( $chunks as $c ) $splitter($c);
 		$splitter(null);

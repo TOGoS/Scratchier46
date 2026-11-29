@@ -10,7 +10,7 @@
  *   $sink = new S46_C15005_Doc_TreeSink();
  *   $org = new S46_C15005_Parser_Org($sink);
  *   $splitter = new S46_C15005_Common_LineSplitter($sourceRef, $org);
- *   $blob->writeTo($splitter); $splitter(null);
+ *   $source->writeTo($splitter); $splitter(null);
  *
  * or use the static parseBlob() convenience.
  *
@@ -53,21 +53,22 @@ class S46_C15005_Parser_Org
 	}
 
 	/**
-	 * Parse a whole blob; returns the root Document node array.
-	 * @param Nife_Blob $blob
+	 * Parse a whole source document; returns the root Document node array.
+	 * $source plays the role of the source itself (bytes); $sourceRef is
+	 * merely its name/URI, stamped into every produced sourceLocation.
 	 */
-	public static function parseBlob( $blob, $sourceRef ) {
+	public static function parseBlob( Nife_Blob $source, $sourceRef ) {
 		$sink = new S46_C15005_Doc_TreeSink();
 		$parser = new self( $sink );
 		$splitter = new S46_C15005_Common_LineSplitter( $sourceRef, $parser );
-		$blob->writeTo( $splitter );
+		$source->writeTo( $splitter );
 		$splitter( null );
 		return $sink->getRoot();
 	}
 
 	/** Feed one line token, or null for end-of-input. */
-	public function __invoke( $token ) {
-		if( $token === null ) {
+	public function __invoke( $lineToken ) {
+		if( $lineToken === null ) {
 			$this->finishLineContent();
 			$this->closeAll();
 			$this->endDocument();
@@ -75,8 +76,8 @@ class S46_C15005_Parser_Org
 			return;
 		}
 		$this->startDocumentIfNeeded();
-		$text = $token['text'];
-		$loc = $token['sourceLocation'];
+		$text = $lineToken['text'];
+		$loc = $lineToken['sourceLocation'];
 		if( preg_match( self::HEADLINE_RE, $text, $m ) ) {
 			$this->finishLineContent();
 			$this->closeItems();

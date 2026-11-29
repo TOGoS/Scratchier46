@@ -44,12 +44,12 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 			"Leading para\n\n* H\nItem list:\n- one\n  two cont\n- three\n",
 			"",
 		];
-		foreach( $inputs as $i => $src ) {
-			$doc1 = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $src ), "in$i.org" );
+		foreach( $inputs as $i => $sourceText ) {
+			$doc1 = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $sourceText ), "in$i.org" );
 			$text = S46_C15005_Emitter_Org::emit( $doc1 );
 			$doc2 = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $text ), "in$i.org" );
 			$this->assertEquals( $this->stripLocations( $doc1 ), $this->stripLocations( $doc2 ),
-				"trees stable across reparse for input #{$i}: ".str_replace("\n", '\\n', $src) );
+				"trees stable across reparse for input #{$i}: ".str_replace("\n", '\\n', $sourceText) );
 			$text2 = S46_C15005_Emitter_Org::emit( $doc2 );
 			$this->assertSame( $text, $text2, "canonical text is a fixpoint for input #{$i}" );
 		}

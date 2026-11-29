@@ -24,6 +24,14 @@ Project-specific rules:
   `null` end-of-input forwarded exactly once after flushing buffers (see
   push-sinks.md).
 - Do not push to remotes; the architect pushes.
+- **Naming: encode the role, not the concrete type.** Names like
+  `$sourceRef` ("the *name* of the source — the source itself would be a
+  blob") and `$downstreamSink` communicate what a value is *for*, which no
+  type declaration reveals: a string in the role "SQL fragment" and a string
+  in the role "literal to be escaped" are completely different things that
+  happen to share a PHP type -- that confusion is where injection bugs come
+  from. Conversely `$itemsArray` is silly: the container type is obvious
+  from static typing or the interpreter, and says nothing about role.
 - **Naming casing:** method/property/variable names are lowerCamelCase with
   acronyms folded as words (`xmlHttpRequest`, `eofCount`, `testCrLfSplit...`);
   type names are UpperCamelCase keeping acronym uppercase

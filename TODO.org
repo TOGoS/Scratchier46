@@ -41,3 +41,22 @@ no vocab-specific loader. Needs only a committed `fixtures/demo/vocab.togetltsv`
 `CREATE INDEX statement_subject ON statement(subject)` and consider
 `WITHOUT ROWID` (the table is already effectively keyed by its 5 columns).
 Physical layout only; doesn't change the conceptual 5-column model.
+
+** COULDDO Render the `|`-pipeline tail of literals (datatypes)
+
+Display currently shows only the head segment: `PageUtil::literalText()` cuts
+at the first `|` and drops the rest (percent-decoding happens after the cut,
+so encoded `%7C` in the text itself is safe).
+
+The tail carries meaning we're discarding: datatype tokens (demo data has
+`|xsd:integer` x2 and `|xsd:boolean` x2), possibly language tags or future
+annotations someday. Note tails are stored verbatim alias-relative
+(`|xsd:integer`, not expanded; see TOGETLTSVParser::expandHead) — a display
+feature would need to resolve those aliases itself, or we'd revisit the
+store-verbatim decision at import time instead (DEVLOG already earmarks
+"`|` handling later").
+
+Display-side ideas: type-aware formatting of the value (dates, numerics), a
+subtle badge/tooltip showing the datatype, or filtering/sorting by it once
+enough rows carry types. Also unresolved: the full grammar for pipeline
+segments beyond [value, datatype] — ask the architect before standardizing.

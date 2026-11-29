@@ -119,7 +119,19 @@ class S46_C15004_PageUtil extends S46_C15004_Component
 			.$this->e($this->shortUri($idbRef)).'</a>';
 	}
 
-	/** Decode a data: literal (percent-encoded, optional |datatype suffix) to text. */
+	/**
+	 * Decode a data: literal to display text: strip the `data:` scheme, its
+	 * mediating comma, and the `|`-pipeline tail (e.g. `|xsd:integer`), then
+	 * percent-decode. Splitting on `|` happens BEFORE decoding, so a `%7C`
+	 * inside the text survives rather than reading as a delimiter.
+	 *
+	 * Formally the stored object is a pipeline of `|`-separated URI/URI-like
+	 * tokens (see DEVLOG "IDB ref"): the head is the value, trailing segments
+	 * describe its datatype (and possibly future annotations). We display the
+	 * head only and drop the tail for now; note the tail is stored verbatim
+	 * alias-relative (`|xsd:integer`, not the expanded XSD URI; see
+	 * TOGETLTSVParser::expandHead). Surfacing datatypes is tracked in TODO.org.
+	 */
 	public static function literalText( $object ) {
 		if( strpos($object, 'data:') !== 0 ) return $object;
 		$rest = substr($object, strlen('data:'));

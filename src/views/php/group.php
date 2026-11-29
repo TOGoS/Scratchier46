@@ -5,14 +5,14 @@
 $gid = $PU->shortUri($iri);
 $PU->emitHtmlBoilerplate(trim($gid.(($heading && $heading !== $gid) ? ' · '.$heading : '')), $params);
 $vars = get_defined_vars(); // page params for the fragments (they do not inherit scope)
-$PU->renderInto('nice-head', $vars);
+$PU->emitView('nice-head', $vars);
 ?>
 <h2 class="section-h">Members</h2>
 <?php
 if( !empty($members) ) {
-	$PU->renderInto('parts-grid', ['parts' => $members]);
+	$PU->emitView('parts-grid', ['parts' => $members]);
 } else {
 	echo '<p class="muted">No members recorded.</p>';
 }
-$PU->renderInto('statements-table', $vars);
+$PU->emitView('statements-table', $vars);
 $PU->emitHtmlFooter();

@@ -224,8 +224,9 @@ sub-views inline, and Nife's `Nife_OutputBlob` exists precisely so that
 `php://output` untouched by `ob_*`, stringifying lazily only if something
 (the embedding host's body-as-string case) asks.
 
-Final shape: `PageUtil::emitView()` (include + echo) and
-`PageUtil::viewBlob()` (wraps it in `Nife_OutputBlob`); `renderInto()` is
-`emitView` for fragment templates. Trade-off accepted: a crash mid-view now
+Final shape: `PageUtil::emitView()` (extract + include, echoing directly) and
+`PageUtil::viewBlob()` (wraps it in `Nife_OutputBlob`); templates call
+`emitView()` for sub-views, matching PHPTemplateProject's naming (an earlier
+`renderInto()` alias was dropped once it no longer added behavior). Trade-off accepted: a crash mid-view now
 happens after headers are sent, so all input validation must finish in
 `getTemplateParameters()` before the blob is returned.

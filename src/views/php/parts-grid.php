@@ -1,6 +1,6 @@
 <?php /*
 	Reusable part-card grid fragment. Vars: $parts (['iri','name','thumb']...), $PU.
-	Render with $PU->renderInto('parts-grid', ['parts' => ...]) from any page
+	Render with $PU->emitView('parts-grid', ['parts' => ...]) from any page
 	(gallery, set/category views). Owns its styles so it is self-contained.
 */ ?>
 <style>

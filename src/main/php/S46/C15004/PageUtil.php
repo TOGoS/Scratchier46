@@ -73,15 +73,10 @@ class S46_C15004_PageUtil extends S46_C15004_Component
 	}
 
 	public function emitHtmlBoilerplate( $title, array $params = [] ) {
-		$this->renderInto('html-boilerplate', ['title'=>$title] + $params);
+		$this->emitView('html-boilerplate', ['title'=>$title] + $params);
 	}
 	public function emitHtmlFooter( array $params = [] ) {
-		$this->renderInto('html-footer', $params);
-	}
-
-	/** Include a sub-view inline (echoes; call from within a view render). */
-	public function renderInto( $viewName, array $params = [] ) {
-		$this->emitView($viewName, $params);
+		$this->emitView('html-footer', $params);
 	}
 
 	/** Escape a scalar for HTML text. */

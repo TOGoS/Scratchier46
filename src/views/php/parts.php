@@ -25,7 +25,7 @@
 		</div>
 	<?php endif; ?>
 
-	<?php $PU->renderInto('parts-grid', ['parts' => $parts]); ?>
+	<?php $PU->emitView('parts-grid', ['parts' => $parts]); ?>
 <?php endif; ?>
 
 <?php $PU->emitHtmlFooter(); ?>

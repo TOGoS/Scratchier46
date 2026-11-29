@@ -1,5 +1,27 @@
-** TODO S36CR-013 - Review database schema
+#+TITLE: Scratchier46-C15004 Changes Planned Or Considering
+#+TODO: COULDDO(c) TODO(t) INPROGRESS(p) DAILY(i) | TABLED(b) MOVED(m) DONE(d)
 
-By reviewing and fixing the database schema created by SQLiteDatabase
-I might be able to give the agents a better idea of the shape
-I expect the domain data to be.
+** COULDDO Compress common URIs (and/or prefixes) via hardcoded prefix aliases
+
+Since loader and browser are in the same codebase,
+they can easily share a lookup table in PHP,
+avoiding having to put it in the database.
+
+** COULDDO Load extraction reports into the database
+
+i.e. the report files that Scratch38-S0036 TOGETL generates,
+with warnings about possible typos in TEF files.
+
+Separate table or jut more statements?
+
+If just statements, I'm thinking:
+
+~<loading ID> <location> <loading ID> tag:...:noticed-a-problem data:,Xyz%20appears%20to%20be%20misspelled.~
+
+** COULDDO Store 'loading' metadata in the database
+
+Time load started and ended, which imports were affected, possibly other information.
+
+Same 'new table or just extra statements' question as for reports.
+
+Slightly more meta, since it's about the tool that actually talks to the database.

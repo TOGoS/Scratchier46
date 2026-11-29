@@ -54,8 +54,14 @@ extracted into its own project later with minimal surgery:
 
 ## Status
 
-Skeleton + `common` precursors. The node vocabulary is deliberately *not*
-nailed down yet; the second commit (first parser sliver) will start that.
+Org works end-to-end (simplified subset): `S46_C15005_Parser_Org::parseBlob`
+→ Document tree of arrays → `S46_C15005_Emitter_Org::emit`, with
+round-trip fixpoint tests. Supported org features: headlines (nested as
+Sections), paragraphs (soft newlines folded to spaces), plain lists
+(`-`/`*`/`+` markers, indentation nesting, continuation lines). Not yet:
+inline emphasis, links, footnotes/reference links, tables, src blocks,
+drawers, `#+TODO:` classification, md/html formats.
+`vocab/c15005.tef` defines the current node types.
 
 ## Development
 

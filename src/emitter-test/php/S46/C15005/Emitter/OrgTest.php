@@ -1,0 +1,85 @@
+<?php
+
+/**
+ * Tests for the org emitter (Document tree -> canonical org text) and the
+ * round-trip fixpoint contracts:
+ *
+ *   parse(emit(parse(x))) === parse(x)      -- trees stable
+ *   emit(parse(emit(x)))  === emit(x)       -- canonical text stable
+ *
+ * (for x already in canonical emitted form, both hold byte-identically).
+ *
+ * @see S46_C15005_Emitter_Org
+ */
+class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
+{
+	public function testEmitHandbuiltTree() {
+		$type = 'tag:nuke24.net,2026-11:s46c15005:nodetype:';
+		$tree = [
+			'classRef' => $type.'Document',
+			'children' => [
+				[ 'classRef' => $type.'Section', 'children' => [
+					[ 'classRef' => $type.'Headline', 'level' => 2, 'children' => [
+						['classRef' => $type.'Text', 'text' => 'Sub'] ] ],
+					[ 'classRef' => $type.'Paragraph', 'children' => [
+						['classRef' => $type.'Text', 'text' => 'Body.'] ] ],
+				] ],
+				[ 'classRef' => $type.'Item', 'marker' => '-', 'children' => [
+					['classRef' => $type.'Text', 'text' => 'one'],
+					[ 'classRef' => $type.'Item', 'marker' => '+', 'children' => [
+						['classRef' => $type.'Text', 'text' => 'deep'] ] ],
+				] ],
+			],
+		];
+		$this->assertEquals(
+			"** Sub\n\nBody.\n\n- one\n  + deep\n",
+			S46_C15005_Emitter_Org::emit( $tree ) );
+	}
+
+	public function testRoundTripFixpointOnTrees() {
+		$inputs = [
+			"* Top\nIntro text.\n",
+			"** A\nx\n*** B\ny\n** C\nz\n",
+			"- a\n  - b\n- c\n",
+			"Leading para\n\n* H\nItem list:\n- one\n  two cont\n- three\n",
+			"",
+		];
+		foreach( $inputs as $i => $src ) {
+			$doc1 = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $src ), "in$i.org" );
+			$text = S46_C15005_Emitter_Org::emit( $doc1 );
+			$doc2 = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $text ), "in$i.org" );
+			$this->assertEquals( $this->stripLocations( $doc1 ), $this->stripLocations( $doc2 ),
+				"trees stable across reparse for input #{$i}: ".str_replace("\n", '\\n', $src) );
+			$text2 = S46_C15005_Emitter_Org::emit( $doc2 );
+			$this->assertSame( $text, $text2, "canonical text is a fixpoint for input #{$i}" );
+		}
+	}
+
+	public function testEmitOfParseByteIdenticalWhenInputAlreadyCanonical() {
+		$canonical = "* Top\n\nBody line.\n\n- item\n  - nested\n";
+		$this->assertSame( $canonical, S46_C15005_Emitter_Org::emit(
+			S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $canonical ), 'c.org' ) ),
+			'a canonical doc survives untouched' );
+	}
+
+	public function testLocationsSurViveRoundTripByteExact() {
+		// Canonical input: emit preserves line layout, so even sourceLocations
+		// (compared without the sourceRef label) should match exactly.
+		$canonical = "* A\n\nx\n\n* B\n\ny\n";
+		$doc1 = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $canonical ), 'a.org' );
+		$text = S46_C15005_Emitter_Org::emit( $doc1 );
+		$this->assertSame( $canonical, $text, 'layout identical' );
+		$doc2 = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $text ), 'a.org' );
+		$this->assertEquals( $doc1, $doc2, 'full trees incl. sourceLocations match' );
+	}
+
+	private function stripLocations( $node ) {
+		if( !is_array( $node ) ) return $node;
+		$out = [];
+		foreach( $node as $k => $v ) {
+			if( $k === 'sourceLocation' ) continue;
+			$out[$k] = is_array( $v ) ? $this->stripLocations( $v ) : $v;
+		}
+		return $out;
+	}
+}

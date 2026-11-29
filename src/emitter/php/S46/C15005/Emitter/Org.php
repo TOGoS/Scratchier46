@@ -25,6 +25,14 @@ class S46_C15005_Emitter_Org
 	}
 
 	/** Render one block-level node, or null if it renders to nothing. */
+	private static function codeText( array $node ) {
+		$out = '';
+		foreach( $node['children'] ?? [] as $child ) {
+			if( ( $child['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::TEXT ) $out .= $child['text'];
+		}
+		return $out;
+	}
+
 	private static function block( array $node, $depth ) {
 		switch( $node['classRef'] ) {
 			case S46_C15005_Common_Nodetypes::SECTION:
@@ -51,6 +59,10 @@ class S46_C15005_Emitter_Org
 					}
 				}
 				return implode( "\n", $lines );
+			case S46_C15005_Common_Nodetypes::CODE_BLOCK:
+				$text = self::codeText( $node );
+				return '#+BEGIN_SRC'.( isset( $node['language'] ) ? ' '.$node['language'] : '' )
+					."\n".$text."\n#+END_SRC";
 			default: // Generic/unknown: inline only; v1 org has no generic
 				// block syntax, so block children of unknown nodes are dropped
 				// (the html emitter keeps them; revisit with NodeType:Generic).

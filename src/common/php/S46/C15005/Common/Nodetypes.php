@@ -16,6 +16,7 @@ class S46_C15005_Common_Nodetypes
 	public const PARAGRAPH = self::SPACE.'NodeType:Paragraph';
 	public const ITEM = self::SPACE.'NodeType:Item';
 	public const TEXT = self::SPACE.'NodeType:Text';
+	public const CODE_BLOCK = self::SPACE.'NodeType:CodeBlock';
 	public const STRONG = self::SPACE.'NodeType:Strong';
 	public const EMPHASIS = self::SPACE.'NodeType:Emphasis';
 	public const UNDERLINE = self::SPACE.'NodeType:Underline';

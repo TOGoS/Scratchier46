@@ -61,6 +61,14 @@ class S46_C15005_Emitter_Html
 		return '<li>'.$inner.'</li>';
 	}
 
+	private static function codeText( array $node ) {
+		$out = '';
+		foreach( $node['children'] ?? [] as $child ) {
+			if( ( $child['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::TEXT ) $out .= $child['text'];
+		}
+		return $out;
+	}
+
 	/**
 	 * Children that are block-level concerns: everything except the known
 	 * inline types (which inline() already rendered). Filtering only Text
@@ -88,6 +96,10 @@ class S46_C15005_Emitter_Html
 				return "<h$level>".self::inline( $node )."</h$level>";
 			case S46_C15005_Common_Nodetypes::PARAGRAPH:
 				return '<p>'.self::inline( $node ).'</p>';
+			case S46_C15005_Common_Nodetypes::CODE_BLOCK:
+				$cls = isset( $node['language'] ) && $node['language'] !== ''
+					? ' class="language-'.self::escape( $node['language'] ).'"' : '';
+				return '<pre><code'.$cls.'>'.self::escape( self::codeText( $node ) ).'</code></pre>';
 			default:
 				$inner = self::inline( $node );
 				$blocks = self::children( self::blockChildren( $node ) );

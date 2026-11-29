@@ -89,4 +89,17 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 		$this->assertSame( "[[u][]]\n", S46_C15005_Emitter_Org::emit( $doc ) );
 	}
 
+	public function testCodeBlockRendersAsSrcBlock() {
+		// CodeBlocks arrive via md/html trees (org input v1 has none); the
+		// org rendering is #+BEGIN_SRC; the org PARSER does not yet read it
+		// back -- documented asymmetry, pinned here so it stays visible.
+		$type = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
+		$org = S46_C15005_Emitter_Org::emit( [
+			'classRef' => $type.'Document', 'children' => [
+				[ 'classRef' => $type.'CodeBlock', 'language' => 'sh', 'children' => [
+					[ 'classRef' => $type.'Text', 'text' => "ls -la\ncd .." ] ] ] ],
+		] );
+		$this->assertSame( "#+BEGIN_SRC sh\nls -la\ncd ..\n#+END_SRC\n", $org );
+	}
+
 }

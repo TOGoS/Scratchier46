@@ -91,3 +91,20 @@ Two self-inflicted near-misses worth remembering:
    A reviewer pickle that checks out commits for testing needs a real
    `composer install` in the export, not a symlink. (Also applies to any
    "clean tree" verification trick.)
+
+## 2026-11-29 - Markdown notes - Master Qwen (Qwen3.8 Flash)
+
+Writing markdown syntax inside `/* */` docblocks is a trap: "*emphasis*/_em_"
+contains a literal */ and silently closes the comment (two files died to this
+before lint caught it). Spell paired delimiters with spaces ("*emphasis* and
+_emphasis_") in comments.
+
+Md emitter decisions, encoded in tests: links always emit the labeled form
+[label](url) even when label == url (bare [u] wouldn't reparse as a link);
+Underline degrades to _t_ (md has no underline; reparse yields Emphasis --
+accepted cross-format one-way edge, pinned); indented code blocks are NOT
+v1 (4-space lines stay content), so deep-indented code after a paragraph
+round-trips as paragraph text -- revisit if real docs hit it.
+
+Fenced code nests inside Items without closing them (startFence flushes text
+but not the item stack) -- matches "- item\n  ```\n  code\n  ```" usage.

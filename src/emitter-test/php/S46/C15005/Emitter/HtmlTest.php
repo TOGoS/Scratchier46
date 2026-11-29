@@ -105,6 +105,16 @@ class S46_C15005_Emitter_HtmlTest extends TOGoS_SimplerTest_TestCase
 		$this->assertSame( 'loose &lt;&amp;&gt;', $html );
 	}
 
+	public function testCodeBlockRendersAsPre() {
+		$type = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
+		$html = S46_C15005_Emitter_Html::emit( [
+			'classRef' => $type.'Fragment', 'children' => [
+				[ 'classRef' => $type.'CodeBlock', 'language' => 'php', 'children' => [
+					[ 'classRef' => $type.'Text', 'text' => "echo '<x>';" ] ] ] ],
+		] );
+		$this->assertSame( '<pre><code class="language-php">echo &#039;&lt;x&gt;&#039;;</code></pre>', $html );
+	}
+
 	public function testItemInlineRendersOnce() {
 		// Pickle 2 H1: inline children of Items used to render twice (once
 		// via inline(), once as div shells) because the block filter only

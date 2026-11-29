@@ -55,12 +55,11 @@ extracted into its own project later with minimal surgery:
 
 ## Status
 
-The org MVP works: org input parses (headlines, sections, paragraphs, lists,
-inline markup, with source locations) to the common array-node model, and
-emits as org (round-trip-stable, tested), JSON, or HTML — the latter two
-output-only for now. Markdown and HTML input,
-and org tables/src-blocks/drawers, come next. `vocab/c15005.tef` defines the
-node vocabulary; `AGENT-DEVLOG.md` carries the running agent notes.
+Org and markdown round-trip through the common array-node model (parse →
+emit → parse is tested as a fixpoint), and trees emit as JSON or HTML.
+Remaining gaps: org tables/src-block-read/drawers, markdown reference
+links and tables, and the HTML parser. `vocab/c15005.tef` defines the node
+vocabulary; `AGENT-DEVLOG.md` carries the running agent notes.
 
 ## Development
 

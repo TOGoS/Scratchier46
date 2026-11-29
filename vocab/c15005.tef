@@ -83,9 +83,17 @@ Planned; nothing emits it yet.
 short-description: planned table node type
 Org-style tables (and their appearance inside markdown).
 
-=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:SourceBlock
-short-description: planned source-code block type
-Org #+BEGIN_SRC blocks and markdown fenced code.
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:CodeBlock
+short-description: verbatim code listing
+Children: one Text node whose text may contain newlines (interior lines
+are verbatim, opening-fence indent stripped). Carries Attr:language when
+the source recorded one. Emitted by the markdown parser; org input renders
+#+BEGIN_SRC back but does not yet read it (see devlog: asymmetry pinned
+by testCodeBlockRendersAsSrcBlock).
+
+=attribute tag:nuke24.net,2026-11:s46c15005:Attr:language
+short-description: language tag of a CodeBlock, verbatim from the fence
+info string's first word
 
 =attribute tag:nuke24.net,2026-11:s46c15005:Attr:level
 short-description: 1-based headline star count, on Headline nodes

@@ -25,10 +25,10 @@ class S46_C15005_Common_SourceLocation
 	private function __construct() {} // static-only
 
 	/** @return array the canonical sourceLocation shape (nulls allowed). */
-	public static function create( $source, $startByte, $startLine, $startCol,
+	public static function create( $sourceRef, $startByte, $startLine, $startCol,
 		$endByte, $endLine, $endCol ) {
 		return [
-			'source' => $source,
+			'source' => $sourceRef,
 			'startByte' => $startByte, 'startLine' => $startLine, 'startCol' => $startCol,
 			'endByte' => $endByte, 'endLine' => $endLine, 'endCol' => $endCol,
 		];
@@ -57,7 +57,7 @@ class S46_C15005_Common_SourceLocation
 	 * Unknown dimensions come back null: LC tokens leave bytes null, b tokens
 	 * leave line/column null. Returns null for "-" and for unparseable input.
 	 */
-	public static function fromString( $display, $source = '' ) {
+	public static function fromString( $display, $sourceRef = '' ) {
 		if( $display === '-' ) return null;
 		if( preg_match('/^([Ll])(\d+)[Cc](\d+)(?:\.\.\.([Ll])(\d+)[Cc](\d+))?$/', $display, $m) ) {
 			$startLine = (int)$m[2]; $startCol = (int)$m[3];
@@ -67,18 +67,18 @@ class S46_C15005_Common_SourceLocation
 				$endLine = (int)$m[5]; $endCol = (int)$m[6];
 				if( $m[4] === 'L' ) { --$endLine; --$endCol; }
 			}
-			return self::create($source, null, $startLine, $startCol, null, $endLine, $endCol);
+			return self::create($sourceRef, null, $startLine, $startCol, null, $endLine, $endCol);
 		}
 		if( preg_match('/^b(\d+)(?:\.\.\.b(\d+))?$/', $display, $m) ) {
 			$endByte = ($m[2] ?? '') === '' ? null : (int)$m[2];
-			return self::create($source, (int)$m[1], null, null, $endByte, null, null);
+			return self::create($sourceRef, (int)$m[1], null, null, $endByte, null, null);
 		}
 		return null;
 	}
 
 	/** Whether $byte falls in [startByte, endByte); false if either is null. */
-	public static function covers( array $loc, $byte, $source = null ) {
-		if( $source !== null && $loc['source'] !== $source ) return false;
+	public static function covers( array $loc, $byte, $sourceRef = null ) {
+		if( $sourceRef !== null && $loc['source'] !== $sourceRef ) return false;
 		if( $loc['startByte'] === null || $loc['endByte'] === null ) return false;
 		return $byte >= $loc['startByte'] && $byte < $loc['endByte'];
 	}

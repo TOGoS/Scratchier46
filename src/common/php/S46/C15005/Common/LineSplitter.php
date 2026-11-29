@@ -20,7 +20,7 @@
 class S46_C15005_Common_LineSplitter
 {
 	/** @var string label for the source (URI, filename, ...), stamped into locations */
-	private $source;
+	private $sourceRef;
 
 	/** @var callable(array|null $token):void downstream line sink */
 	private $downstream;
@@ -34,8 +34,8 @@ class S46_C15005_Common_LineSplitter
 	/** @var int zero-based index of the line currently being accumulated */
 	private $lineIndex = 0;
 
-	public function __construct( $source, callable $downstream ) {
-		$this->source = $source;
+	public function __construct( $sourceRef, callable $downstream ) {
+		$this->source = $sourceRef;
 		$this->downstream = $downstream;
 	}
 

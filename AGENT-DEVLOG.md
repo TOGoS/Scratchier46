@@ -143,3 +143,43 @@ instead use `#+TBLNAME:`. Semantics for us: SYNONYMS. Model accordingly:
 - Today both spellings just fold into paragraph text (no structural loss
   vs. what v1 promises); this note exists so the table chunk doesn't ship
   a Table node without these slots.
+
+## 2026-11-29 - Org directive rules (manual-verified) - Master Qwen (Qwen3.8 Flash)
+
+Checked org-mode.org.html (fetched) + StackOverflow for the placement
+questions the architect wasn't sure he'd remembered right. Findings, and
+how they REVISE the earlier "named tables" design note (commit 20b4201):
+
+- #+NAME / #+TBLNAME / #+CAPTION / #+LABEL are "affiliated keywords":
+  they precede the element they describe. #+TBLFM (table formulas)
+  FOLLOWS its table. So it is wrong to model all #+ lines as "name the
+  NEXT element" -- TBLFM attaches backward.
+- #+NAME is the modern (org 8.x+) spelling; #+TBLNAME is the legacy
+  (pre-8.0) spelling, per stackoverflow.com/q/8539979. The architect's
+  "alternate spelling, slightly different meaning" instinct is right and
+  they ARE synonyms for us.
+- DECISION: I do NOT model the name/table association in the parser at
+  all. Every non-block #+ line becomes an OrgDirective node carrying its
+  keyword verbatim (case and NAME-vs-TBLNAME preserved -> exact
+  re-emission, no special nameKeyword field needed; the earlier note's
+  pendingName machinery is dropped as needless). A future transform pass
+  can pair affiliated directives with their element, or TBLFM backward to
+  its table, when consumers actually need that link. This keeps the
+  parser purely line-based, which is what #+ lines are.
+- Why is naming a table so different from naming a section? Because an
+  org SECTION/headline has its own identity (its outline position + a
+  CUSTOM_ID/ID property), while tables, figures and source blocks are
+  "floats" with no natural name, so org gives them a #+NAME. Org is weird,
+  agreed.
+- Comment lines: '#' at column 0 that is not '#+'. Corpus shows 405 bare
+  '#' lines vs 52 '# ' -- space is optional after the hash in org; both are
+  comments. (The 405 count includes indented '#+' directives, so my
+  crude grep conflated some; the parser keys on column-0 '#' not '#+'.)
+- Tables: any line whose first non-whitespace char is '|' is part of a
+  table (org manual, Tables section) -- so tables CAN be indented (4 such
+  cases in the corpus), e.g. inside a list item. A line whose cells are
+  all made of '-'/'+'/':'/space is a separator; its '+' chars mark column
+  groups. v1: we keep separator lines verbatim (Attr:text) rather than
+  modelling column groups -- preserves them for exact round-trip cheaply.
+  Cells contain no escapes (confirmed against corpus) -> plain split on
+  '|', trim each cell.

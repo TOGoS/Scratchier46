@@ -82,15 +82,53 @@ Same shape as understood nodes (classRef/children/xmlAttrs/sourceLocation).
 Planned; nothing emits it yet.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Table
-short-description: planned table node type
-Org-style tables (and their appearance inside markdown).
-Planned attrs, per architect: Attr:name (e.g. "filament_1") and
-Attr:nameKeyword — the source spelling of the naming line, "NAME" from
-#+NAME: or "TBLNAME" from #+TBLNAME:. The two are semantic synonyms (so
-Attr:name alone is what consumers read), but nameKeyword is retained so
-re-emission reproduces the source exactly. Same name/nameKeyword pair will
-be available on CodeBlock (org #+NAME applies to any next element, not
-just tables); a #+NAME line attaches to whatever block follows it.
+short-description: table with structured rows
+Children: TableRow and TableSeparator nodes, in source order. Any line
+whose first non-blank character is '|' is a table line (org rule,
+including inside markdown per architect habit). Cells: trimmed text, no
+inline parsing yet (v1). Emit canonicalizes cell padding but preserves
+separator lines verbatim.
+Association note (verified against the Org manual, 2026-11-29):
+#+NAME:/#+TBLNAME:/#+CAPTION:/#+LABEL: are AFFILIATED keywords preceding
+the element; #+TBLFM: FOLLOWS its table. We do not model association in
+the parser: those lines are OrgDirective nodes, and a future transform
+pass pairs them (NAME/TBLNAME = table synonyms; TBLNAME is pre-8.0
+legacy spelling, kept in the directive keyword for exact re-emission).
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TableRow
+short-description: one table row
+Children: TableCell nodes.
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TableCell
+short-description: one table cell
+Carries Attr:text (trimmed, verbatim; no escapes exist in the corpus).
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TableSeparator
+short-description: row-group separator line (|-…|)
+Carries Attr:text: the raw line, so column-group '+' placements survive
+re-emission. Group semantics: separates the row groups before/after.
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:OrgDirective
+short-description: line-based '#+KEY: value' keyword line
+Carries Attr:keyword (source case preserved, e.g. BEGIN_SRC vs begin_src
+where not consumed as a block marker) and Attr:value (raw remainder after
+the colon, '' for no-colon lines like '#+end_example'). Affiliated ones
+(NAME, TBLNAME, CAPTION, LABEL, ATTR_*) precede the associated element;
+TBLFM follows its table; uninterpreted ones are simply directives.
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:OrgLiteral
+short-description: unparsed '#+BEGIN_X … #+END_X' block, verbatim
+Fields: Attr:open (raw start line, e.g. '#+begin_example diff'),
+Attr:close (raw end line), Attr:text (interior lines joined with \n,
+byte-verbatim including blank lines and any nested-looking content).
+The interim home for quote/src/example/center blocks until each gets a
+real node type — the architect's "unparsed Org literals".
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Comment
+short-description: comment line ('#' at column 0, not '#+')
+Carries Attr:text: everything after the leading '#'. Org treats any
+line starting with '#' that is not '#+…' as a comment (space optional;
+the corpus mostly omits it).
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:CodeBlock
 short-description: verbatim code listing

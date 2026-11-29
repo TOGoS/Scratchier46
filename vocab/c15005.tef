@@ -149,8 +149,25 @@ short-description: 1-based headline star count, on Headline nodes
 short-description: source bullet marker character, on Item nodes
 
 =attribute tag:nuke24.net,2026-11:s46c15005:Attr:text
-short-description: literal string content, on Text nodes
+short-description: literal string content — on Text and Comment nodes, the
+verbatim interior of TableSeparator, and the trimmed content of TableCell
+(in CodeBlock/OrgLiteral it lives on their single Text child)
 
 =attribute tag:nuke24.net,2026-11:s46c15005:Attr:url
 short-description: link/image target, verbatim and undecoded, on Link and
 Image nodes
+
+=attribute tag:nuke24.net,2026-11:s46c15005:Attr:keyword
+short-description: the '#+' keyword as written (NAME, TBLNAME, TITLE,
+TBLFM, ...), on OrgDirective nodes
+
+=attribute tag:nuke24.net,2026-11:s46c15005:Attr:value
+short-description: text after the colon (trimmed), on OrgDirective nodes
+that used the colon form; absent otherwise
+
+=attribute tag:nuke24.net,2026-11:s46c15005:Attr:open
+short-description: raw '#+begin_X...' line, on OrgLiteral nodes
+
+=attribute tag:nuke24.net,2026-11:s46c15005:Attr:close
+short-description: raw '#+end_X' line, on OrgLiteral nodes ('' when the
+block was unclosed at EOF)

@@ -71,6 +71,26 @@ class S46_C15005_Emitter_MdTest extends TOGoS_SimplerTest_TestCase
 		}, $again['children'] ), 'reparses as exactly one CodeBlock' );
 	}
 
+	public function testFourSpaceBulletStillAnItem() {
+		// Pickle round-4 M3: the branch that used to reference parent-private
+		// state (warning + dead) is now honest — deep bullets are ALWAYS
+		// items (documented CommonMark deviation; keeps the fixpoint).
+		$doc = S46_C15005_Parser_Md::parseBlob( new Nife_StringBlob(
+			"text\n\n    - deep\n" ), 'd.md' );
+		$this->assertSame( [ 'Paragraph', 'Item' ], array_map( function ( $n ) {
+			return str_replace( 'tag:nuke24.net,2026-11:s46c15005:NodeType:', '', $n['classRef'] );
+		}, $doc['children'] ) );
+		$text = S46_C15005_Emitter_Md::emit( $doc );
+		$this->assertSame( $text, S46_C15005_Emitter_Md::emit(
+			S46_C15005_Parser_Md::parseBlob( new Nife_StringBlob( $text ), 'd.md' ) ), 'fixpoint holds' );
+	}
+
+	public function testEmptyLinkLabelStaysEmpty() {
+		$type = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
+		$doc = S46_C15005_Parser_Md::parseBlob( new Nife_StringBlob( "[](u)\n" ), 'e.md' );
+		$this->assertSame( '[](u)', trim( S46_C15005_Emitter_Md::emit( $doc ) ) );
+	}
+
 	public function testUnderlineDegradesToEmphasisMarker() {
 		// md has no underline syntax. Emitting _t_ is the closest stable
 		// spelling; reparse yields Emphasis, not Underline -- accepted

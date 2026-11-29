@@ -29,7 +29,7 @@ class S46_C15005_Parser_Md extends S46_C15005_Parser_BlockBuilder
 		if( $this->fence !== null ) return $this->fenceLine( $text, $loc );
 
 		// Org-style pipe tables appear inside the architect's markdown files.
-		if( S46_C15005_Parser_BlockBuilder::isTableLine( $text ) ) {
+		if( self::isTableLine( $text ) ) { // inherited protected static from BlockBuilder
 			$this->tableLine( $text, $loc );
 			return false;
 		}
@@ -60,13 +60,17 @@ class S46_C15005_Parser_Md extends S46_C15005_Parser_BlockBuilder
 			return true;
 		}
 		if( preg_match( self::ITEM_RE, $text, $m, PREG_OFFSET_CAPTURE ) ) {
+			// v1 deviation: 4+ leading spaces would be indented code (or a
+			// paragraph continuation) in CommonMark; a bullet is ALWAYS an
+			// Item here — keeping such lines out of paragraphs is what makes
+			// the md fixpoint hold without any code-indent model. (The old
+			// `$indent < 4 || items` guard read parent-PRIVATE state, warned
+			// on every run, and was dead: pickle round-4 M3.)
 			$indent = strlen( $m[1][0] );
-			if( $indent < 4 || $this->items !== [] ) { // else paragraph-ish; no indented code v1
-				$this->finishParagraph();
-				$this->openItem( $indent, $m[2][0],
-					$this->part( $m[3][0], $loc, $m[3][1] ), $loc );
-				return false;
-			}
+			$this->finishParagraph();
+			$this->openItem( $indent, $m[2][0],
+				$this->part( $m[3][0], $loc, $m[3][1] ), $loc );
+			return false;
 		}
 		$this->contentLine( $text, $loc );
 		return false;

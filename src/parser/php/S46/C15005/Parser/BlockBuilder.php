@@ -218,7 +218,13 @@ abstract class S46_C15005_Parser_BlockBuilder
 	//     separator cells are only -/+/ :/space, with at least one dash) ---
 
 	protected static function isTableLine( $text ) {
-		return preg_match( '/^ *\|/', $text ) === 1;
+		// org rule: first NON-BLANK character is '|' (spaces or tabs)
+		return preg_match( '/^[ \t]*\|/', $text ) === 1;
+	}
+
+	/** Whether a list item is currently open (subclass-safe accessor). */
+	protected function insideItem() {
+		return $this->items !== [];
 	}
 
 	/** Consume one table line (rows/separator), opening a Table if needed. */
@@ -227,7 +233,7 @@ abstract class S46_C15005_Parser_BlockBuilder
 		if( $this->items !== [] ) $this->closeItems(); // v1: tables live at block level, not in items
 		if( $this->table === null ) $this->table = [ 'rows' => [], 'startLoc' => $loc ];
 		$raw = trim( $text );
-		$lead = strlen( $text ) - strlen( ltrim( $text, ' ' ) );
+		$lead = strlen( $text ) - strlen( ltrim( $text, " \t" ) );
 		$body = substr( $raw, 1 ); // strip the guaranteed leading pipe
 		if( substr( $body, -1 ) === '|' ) $body = substr( $body, 0, -1 ); // closing pipe is optional
 		// Split into cells with their offsets, then decide row-vs-separator
@@ -261,9 +267,11 @@ abstract class S46_C15005_Parser_BlockBuilder
 	}
 
 	private function cell( $rawCell, array $loc, $lineOffset ) {
-		$lead = strlen( $rawCell ) - strlen( ltrim( $rawCell, ' ' ) );
+		// lead-skip and text-trim must use the SAME char class (pickle M2's
+		// tab lesson, applied inside cells too)
+		$lead = strlen( $rawCell ) - strlen( ltrim( $rawCell, " \t" ) );
 		$abs = $loc['startByte'] + $lineOffset + $lead;
-		$text = trim( $rawCell, ' ' );
+		$text = trim( $rawCell, " \t" );
 		return [
 			'classRef' => S46_C15005_Common_Nodetypes::TABLE_CELL,
 			'text' => $text,
@@ -280,7 +288,7 @@ abstract class S46_C15005_Parser_BlockBuilder
 		$this->emitNode( S46_C15005_Common_Events::OPEN_CLOSE, [
 			'classRef' => S46_C15005_Common_Nodetypes::TABLE,
 			'children' => $table['rows'],
-			'sourceLocation' => $this->mergeLoc( $table['startLoc'], $table['lastLoc'] ?? $table['startLoc'] ),
+			'sourceLocation' => $this->mergeLoc( $table['startLoc'], $table['lastLoc'] ),
 		] );
 	}
 

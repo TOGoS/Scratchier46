@@ -207,3 +207,31 @@ instance in the corpus; needs a LineBreak inline node to fix properly.
 Also found: 'x\y' inside cells survives verbatim (no escape semantics),
 consistent with the architect's "no escape sequences" reading, which held
 across the whole file.
+
+## 2026-11-29 - Pickle round 4 aftermath - Master Qwen (Qwen3.8 Flash)
+
+Applied: H1 (directive values now pass through a shared comment() helper;
+`#+NAME: a-->b` can no longer escape its HTML comment), M2 = option A
+(anchors widened to `^[ \t]*` for #+ lines, comments, and table pipes —
+matching org-element's real grammar and the corpus's indented #+ lines),
+M3 ($items private-read: branch made honest — md deep bullets are ALWAYS
+Items, since that's what keeps the fixpoint without a code-indent model;
+runner is warning-silent again), M4 (Attr:keyword/value/open/close entries,
+Attr:text scope generalized), L1 (html tbody grouping pre-collected — no
+empty tbody from leading separators; both shapes now have goldens), L2
+(FidelityTest gained the byte-exact literal-interior assert), N1 (dead `??
+startLoc` hedges removed), N2 (self:: idiom unified), N4/N5 wording/consistency.
+
+Real-corpus verification, reproducible (private file, kept out of CI; run
+from /tmp/opencode/fidelity2.php equivalent): 3DPrintingLog.org, 1227503
+bytes -> 362ms parse; node tally: Table=86, TableRow=9477, TableSeparator=
+96, TableCell=54830, OrgDirective=49, OrgLiteral=23, Comment=21; tree and
+text fixpoints true; whole-file content byte-equal to source after exactly
+two documented normalizations (whitespace collapse; [[X][X]] -> [[X]] —
+2 occurrences).
+
+Meta-lesson, badly: python `open(p,'w')` TRUNCATES immediately; when the
+later write() threw, Parser/Md.php was left EMPTY and `php -l` happily
+passed it (empty file = valid PHP). Lint green on a wiped file. Rule:
+never mass-patch sources with open-for-write scripts; use the edit tool,
+or write temp+rename, and `git status` after any scripted rewrite.

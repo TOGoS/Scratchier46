@@ -63,4 +63,21 @@ class S46_C15005_Emitter_FidelityTest extends TOGoS_SimplerTest_TestCase
 		$this->assertSame( $this->norm( $src ), $this->norm( $text ),
 			'content preserved up to documented canonicalizations' );
 	}
+
+	public function testLiteralInteriorByteExact() {
+		// Pickle round-4 L2: make FidelityTest self-standing — norm() alone
+		// could not notice dropped newlines inside a verbatim region.
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $this->fixture() ), 'ks.org' );
+		$literal = null;
+		$find = function ( $n ) use ( &$find, &$literal ) {
+			if( ( $n['classRef'] ?? '' ) === 'tag:nuke24.net,2026-11:s46c15005:NodeType:OrgLiteral' ) $literal = $n;
+			foreach( $n['children'] ?? [] as $c ) $find( $c );
+		};
+		$find( $doc );
+		$this->assertNotNull( $literal, 'fixture contains a literal block' );
+		$this->assertSame( "verbatim |not| a table\nand a blank line follows\n",
+			$literal['text'], 'interior newlines and trailing blank byte-exact' );
+		$this->assertSame( '#+begin_example', $literal['open'] );
+		$this->assertSame( '#+end_example', $literal['close'] );
+	}
 }

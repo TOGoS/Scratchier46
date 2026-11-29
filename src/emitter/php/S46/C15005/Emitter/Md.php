@@ -68,6 +68,8 @@ class S46_C15005_Emitter_Md
 			// Org-only constructs (possible via cross-format conversion):
 			// tables pass through unchanged (org syntax is the corpus habit in
 			// md files); comments become HTML comments; #+ lines stay literal.
+			// Indented padding when nested in items is fine: the org parser
+			// accepts leading whitespace on #+ lines (pickle round 4).
 			case S46_C15005_Common_Nodetypes::COMMENT:
 				return '<!--'.trim( $node['text'] ).'-->';
 			case S46_C15005_Common_Nodetypes::ORG_DIRECTIVE:

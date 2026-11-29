@@ -23,10 +23,11 @@ class S46_C15005_Parser_OrgBlocksTest extends TOGoS_SimplerTest_TestCase
 		$this->assertSame( [ 'Comment', 'Comment', 'Paragraph' ], $this->refs( $doc['children'] ) );
 		$this->assertSame( ' hello', $doc['children'][0]['text'] );
 		$this->assertSame( 'world', $doc['children'][1]['text'] );
-		// Comment at col 0 only: an indented '#' stays content
-		$doc2 = $this->parse( "para\n  # not a comment\n" );
-		$this->assertSame( [ 'Paragraph' ], $this->refs( $doc2['children'] ) );
-		$this->assertSame( 'para # not a comment', $doc2['children'][0]['children'][0]['text'] );
+		// Leading whitespace allowed (org-element grammar + real corpus,
+		// pickle round 4 M2): an indented '#' is still a comment.
+		$doc2 = $this->parse( "para\n  # a comment\n" );
+		$this->assertSame( [ 'Paragraph', 'Comment' ], $this->refs( $doc2['children'] ) );
+		$this->assertSame( ' a comment', $doc2['children'][1]['text'], 'text starts after the hash' );
 	}
 
 	public function testDirectivesAreLineBasedNodes() {
@@ -113,5 +114,20 @@ class S46_C15005_Parser_OrgBlocksTest extends TOGoS_SimplerTest_TestCase
 			$doc['children'][0]['sourceLocation']['startByte'],
 			$doc['children'][0]['sourceLocation']['endByte'],
 		] );
+	}
+
+	public function testIndentedDirectivesAndTabTables() {
+		// Pickle round-4 M2 option A: leading whitespace (spaces OR tabs) on
+		// #+ lines and table pipes is structural, not prose.
+		$doc = $this->parse( "- item\n  #+NAME: t1\n" );
+		$this->assertSame( [ 'Item', 'OrgDirective' ], $this->refs( $doc['children'] ) );
+		$this->assertSame( 'NAME', $doc['children'][1]['keyword'] );
+		$tabbed = $this->parse( "\t| a | b |\n\t| 1 | 2 |\n" );
+		$this->assertSame( [ 'Table' ], $this->refs( $tabbed['children'] ), 'tab-indented rows still one table' );
+		$cells = array_map( function ( $c ) { return $c['text']; }, $tabbed['children'][0]['children'][0]['children'] );
+		$this->assertSame( [ 'a', 'b' ], $cells );
+		$indLit = $this->parse( "  #+begin_quote\n  hello\n  #+end_quote\n" );
+		$this->assertSame( [ 'OrgLiteral' ], $this->refs( $indLit['children'] ) );
+		$this->assertSame( "  hello", $indLit['children'][0]['text'], 'interior keeps its own indent' );
 	}
 }

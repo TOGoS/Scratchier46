@@ -97,31 +97,38 @@ class S46_C15005_Emitter_Html
 					? ' class="language-'.self::escape( $node['language'] ).'"' : '';
 				return '<pre><code'.$cls.'>'.self::escape( self::codeText( $node ) ).'</code></pre>';
 			case S46_C15005_Common_Nodetypes::TABLE:
-				$out = "<table>\n<tbody>";
+				// Group rows by separators; emit one <tbody> per NON-EMPTY
+				// group (a leading/duplicate/trailing separator must not
+				// create an empty <tbody>, which HTML disallows).
+				$groups = [ [] ];
 				foreach( $node['children'] as $row ) {
 					if( ( $row['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::TABLE_SEPARATOR ) {
-						$out .= "\n</tbody>\n<tbody>"; // row groups become tbody boundaries
+						$groups[] = [];
 						continue;
 					}
 					$cells = '';
 					foreach( $row['children'] ?? [] as $cell ) {
 						$cells .= '<td>' . self::escape( $cell['text'] ?? '' ) . '</td>';
 					}
-					$out .= "\n<tr>$cells</tr>";
+					$groups[count( $groups ) - 1][] = "<tr>$cells</tr>";
 				}
-				return $out . "\n</tbody>\n</table>";
+				$tbodies = [];
+				foreach( $groups as $g ) if( $g !== [] ) $tbodies[] = "<tbody>\n" . implode( "\n", $g ) . "\n</tbody>";
+				return "<table>\n" . implode( "\n", $tbodies ) . "\n</table>";
 			case S46_C15005_Common_Nodetypes::COMMENT:
-				return '<!-- ' . str_replace( '--', '- -', trim( $node['text'] ?? '' ) ) . ' -->';
+				return self::comment( trim( $node['text'] ?? '' ) );
 			case S46_C15005_Common_Nodetypes::ORG_DIRECTIVE:
-				return '<!-- #+' . $node['keyword']
-					. ( isset( $node['value'] ) ? ': ' . $node['value'] : '' ) . ' -->';
+				// H1: the value MUST be comment-sanitized like every other
+				// interpolated string, or '#+NAME: a-->b' escapes its comment.
+				return self::comment( '#+' . $node['keyword']
+					. ( isset( $node['value'] ) ? ': ' . $node['value'] : '' ) );
 			case S46_C15005_Common_Nodetypes::ORG_LITERAL:
 				$open = $node['open'] ?? '';
 				$close = $node['close'] ?? '';
 				$out = '<div data-classref="' . self::escape( S46_C15005_Common_Nodetypes::ORG_LITERAL ) . '">';
-				if( $open !== '' ) $out .= '<!-- ' . str_replace( '--', '- -', $open ) . ' -->' . "\n";
+				if( $open !== '' ) $out .= self::comment( $open ) . "\n";
 				$out .= '<pre>' . self::escape( $node['text'] ?? '' ) . '</pre>';
-				if( $close !== '' ) $out .= '<!-- ' . str_replace( '--', '- -', $close ) . ' -->';
+				if( $close !== '' ) $out .= self::comment( $close );
 				return $out . '</div>';
 			default:
 				$inner = self::inline( $node );
@@ -164,6 +171,11 @@ class S46_C15005_Emitter_Html
 
 	private static function escape( $text ) {
 		return htmlspecialchars( (string)$text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' );
+	}
+
+	/** HTML comment whose body cannot terminate itself early (H1). */
+	private static function comment( $body ) {
+		return '<!-- ' . str_replace( '--', '- -', $body ) . ' -->';
 	}
 
 	private function __construct() {} // static-only

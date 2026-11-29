@@ -16,29 +16,34 @@
  *    Paragraph (soft line breaks become single spaces — canonical for the
  *    round-trip fixpoint).
  *  - Blank lines close paragraphs and items.
- *  - Lines whose first non-blank char is '|' are pipe Tables (rows split on
+ *  - Lines whose first non-blank char ('|', space or tab) start pipe Tables (rows split on
  *    '|'; separator rows all -/+/ :/space kept verbatim; cells trimmed plain
  *    text). Shared machinery in BlockBuilder (markdown may hold the same).
  *  - "#+begin_X..#+end_X" -> OrgLiteral (verbatim open/interior/close,
- *    case-insensitive); "#+KEY[: value]" -> OrgDirective (keyword verbatim;
+ *    case-insensitive); "#+KEY[: value]" (leading whitespace ok) -> OrgDirective
+ *    (keyword verbatim;
  *    NAME/TBLNAME/CAPTION/TBLFM association deferred to a transform pass,
- *    see AGENT-DEVLOG); "#..." (not "#+") -> Comment.
+ *    see AGENT-DEVLOG); "#..." (not "#+", any indent) -> Comment.
  */
 class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 {
 	private const HEADLINE_RE = '/^(\*{1,6})[ \t]+(.*)$/';
 	private const ITEM_RE = '/^([ \t]*)([-+*])[ \t]+(.*)$/';
-	private const BLOCK_BEGIN_RE = '/^#\+begin_([A-Za-z0-9_]+)(?:[ \t]+(.*))?$/i';
-	private const BLOCK_END_RE = '/^#\+end_([A-Za-z0-9_]+)[ \t]*$/i';
-	private const DIRECTIVE_RE = '/^#\+([A-Za-z0-9_-]+)(?:[ \t]*:[ \t]*(.*))?$/';
-	private const COMMENT_RE = '/^#(?!\+)/'; // '#' at col 0 not followed by '+'
+	// Leading whitespace allowed on all of these, matching org-element's
+	// own rules and the real corpus (indented #+ lines exist). '-' in the
+	// keyword class is a superset of real org keywords; it keeps garbage
+	// like '#+foo-bar:' round-trippable as a directive rather than prose.
+	private const BLOCK_BEGIN_RE = '/^[ \t]*#\+begin_([A-Za-z0-9_]+)(?:[ \t]+(.*))?$/i';
+	private const BLOCK_END_RE = '/^[ \t]*#\+end_([A-Za-z0-9_]+)[ \t]*$/i';
+	private const DIRECTIVE_RE = '/^[ \t]*#\+([A-Za-z0-9_-]+)(?:[ \t]*:[ \t]*(.*))?$/';
+	private const COMMENT_RE = '/^[ \t]*#(?!\+)/'; // '#' (not '#+'), any indent
 
 	/** @var array|null open #+begin_X block: {name, open, lines, startLoc, lastLoc} */
 	private $block = null;
 
 	protected function dispatchLine( $text, array $loc ) {
 		if( $this->block !== null ) return $this->blockLine( $text, $loc );
-		if( S46_C15005_Parser_BlockBuilder::isTableLine( $text ) ) {
+		if( self::isTableLine( $text ) ) {
 			$this->tableLine( $text, $loc );
 			return false;
 		}
@@ -56,11 +61,12 @@ class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 			$this->emitNode( S46_C15005_Common_Events::OPEN_CLOSE, $directive );
 			return false;
 		}
-		if( preg_match( self::COMMENT_RE, $text ) ) {
+		if( preg_match( self::COMMENT_RE, $text, $cm ) ) {
 			$this->flushLineAndItems();
 			$this->emitNode( S46_C15005_Common_Events::OPEN_CLOSE, [
 				'classRef' => S46_C15005_Common_Nodetypes::COMMENT,
-				'text' => substr( $text, 1 ), 'sourceLocation' => $loc,
+				'text' => substr( $text, strlen( $cm[0] ) ), // after the '#', indent dropped
+				'sourceLocation' => $loc,
 			] );
 			return false;
 		}
@@ -116,7 +122,7 @@ class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 
 	protected function finalizeOpenBlocks() {
 		if( $this->block !== null ) {
-			$this->emitLiteral( '', $this->block['lastLoc'] ?? $this->block['startLoc'] );
+			$this->emitLiteral( '', $this->block['lastLoc'] );
 		}
 	}
 

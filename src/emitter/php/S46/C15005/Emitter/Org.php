@@ -4,7 +4,8 @@
  * Simplified org emitter: root node tree -> canonical org text.
  *
  * Canonical layout (chosen so that parse(emit(parse(x))) is a fixpoint):
- *  - top-level blocks (Sections, Paragraphs, Items) separated by one blank
+ *  - top-level blocks (all block types: Sections, Paragraphs, Items,
+ *    Tables, literals, directives, comments) separated by one blank
  *    line, text ends with a final newline;
  *  - inside a Section: headline line, blank, then member blocks;
  *  - Items: marker preserved, two-space indent per nesting level, nested

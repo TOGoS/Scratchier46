@@ -116,6 +116,36 @@ class S46_C15005_Emitter_HtmlTest extends TOGoS_SimplerTest_TestCase
 			'literal block as annotated pre' );
 	}
 
+	public function testDirectiveValueCannotEscapeItsComment() {
+		// Pickle round-4 H1: '#+NAME: a-->b' must not close its own comment.
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( "#+NAME: a-->b\n" ), 'd.org' );
+		$html = S46_C15005_Emitter_Html::emit( $doc );
+		$this->assertTrue( strpos( $html, 'a-->b' ) === false, 'no raw escape string' );
+		$this->assertTrue( strpos( $html, '<!-- #+NAME: a- ->b -->' ) !== false, 'sanitized body' );
+		$this->assertSame( substr_count( $html, '<!--' ), substr_count( $html, '-->' ), 'balanced comments' );
+	}
+
+	public function testTableWithoutSeparatorIsSingleTbody() {
+		// Pickle round-4 L1: the no-separator shape had no golden.
+		$type = self::T;
+		$row = function ( $a, $b ) use ( $type ) {
+			return [ 'classRef' => $type.'TableRow', 'children' => [
+				[ 'classRef' => $type.'TableCell', 'text' => $a ],
+				[ 'classRef' => $type.'TableCell', 'text' => $b ] ] ];
+		};
+		$html = S46_C15005_Emitter_Html::emit( [
+			'classRef' => $type.'Fragment',
+			'children' => [ [ 'classRef' => $type.'Table', 'children' => [ $row( 'h', 'k' ), $row( '1', '2' ) ] ] ],
+		] );
+		$this->assertSame( "<table>\n<tbody>\n<tr><td>h</td><td>k</td></tr>\n<tr><td>1</td><td>2</td></tr>\n</tbody>\n</table>", $html );
+		$this->assertSame( 1, substr_count( $html, '<tbody>' ) );
+		// leading separator must not mint an empty tbody either
+		$leadSep = [ 'classRef' => $type.'Table', 'children' => [
+			[ 'classRef' => $type.'TableSeparator', 'text' => '|---|' ], $row( 'x', 'y' ) ] ];
+		$html2 = S46_C15005_Emitter_Html::emit( [ 'classRef' => $type.'Fragment', 'children' => [ $leadSep ] ] );
+		$this->assertSame( 1, substr_count( $html2, '<tbody>' ), 'no empty leading group' );
+	}
+
 	public function testStrayBlockLevelTextNotSwallowedByDiv() {
 		// Review M5: a bare Text child of the root must render its own text,
 		// not an empty data-classref shell.

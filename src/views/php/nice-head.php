@@ -5,7 +5,10 @@
 	downloads, and reference links.
 	Vars: $uri, $count, $typeLabel, $summary, $texts, $memberOf, $seeAlso,
 	$images, $downloads, $links, $declaredType, $PU. ($memberOf/$seeAlso are
-	['label','url'|null] pairs.) Self-contained styles; removable as one unit.
+	['label','url'|null,'pending'] pairs; $images/$downloads/$links are
+	['url','name','pending'] pairs. A non-null 'pending' pipeline tail is
+	surfaced with pendingNote() since the href only carries the head.)
+	Self-contained styles; removable as one unit.
 */ ?>
 <style>
 .nice-head .subtitle { color: #555; margin: .1rem 0 .6rem; }
@@ -33,6 +36,7 @@
 			else:
 				?><?= $sep ?><a href="<?= $PU->e($link['url']) ?>"><?= $PU->e($link['label']) ?></a><?php
 			endif;
+			if( !empty($link['pending']) ) echo ' '.$PU->pendingNote($link['pending']);
 		endforeach; ?>.</p>
 	<?php endforeach; ?>
 
@@ -50,7 +54,8 @@
 		<h2 class="section-h">Files</h2>
 		<ul class="filelist">
 			<?php foreach( $downloads as $f ): ?>
-				<li><a href="<?= $PU->e($f['url']) ?>"><?= $PU->e($f['name']) ?></a></li>
+				<li><a href="<?= $PU->e($f['url']) ?>"><?= $PU->e($f['name']) ?></a><?php
+					if( !empty($f['pending']) ) echo ' '.$PU->pendingNote($f['pending']); ?></li>
 			<?php endforeach; ?>
 		</ul>
 	<?php endif; ?>
@@ -59,7 +64,8 @@
 		<h2 class="section-h">References</h2>
 		<ul class="filelist">
 			<?php foreach( $links as $f ): ?>
-				<li><a href="<?= $PU->e($f['url']) ?>"><?= $PU->e($f['name']) ?></a></li>
+				<li><a href="<?= $PU->e($f['url']) ?>"><?= $PU->e($f['name']) ?></a><?php
+					if( !empty($f['pending']) ) echo ' '.$PU->pendingNote($f['pending']); ?></li>
 			<?php endforeach; ?>
 		</ul>
 	<?php endif; ?>

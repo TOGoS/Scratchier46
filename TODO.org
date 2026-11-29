@@ -46,7 +46,9 @@ Physical layout only; doesn't change the conceptual 5-column model.
 
 Display currently shows only the head segment: `PageUtil::literalText()` cuts
 at the first `|` and drops the rest (percent-decoding happens after the cut,
-so encoded `%7C` in the text itself is safe).
+so encoded `%7C` in the text itself is safe). Hrefs now carry the head only
+(valid URI), and an elided tail is surfaced as a "(to be decoded)"
+`pendingNote()` annotation; the remaining work is *interpreting* tails.
 
 The tail carries meaning we're discarding: datatype tokens (demo data has
 `|xsd:integer` x2 and `|xsd:boolean` x2), possibly language tags or future

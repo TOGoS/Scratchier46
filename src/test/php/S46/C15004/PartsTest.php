@@ -65,11 +65,19 @@ class S46_C15004_PartsTest extends TOGoS_SimplerTest_TestCase
 
 	public function testFilesHttpOnlyWithNames() {
 		$images = S46_C15004_Parts::files($this->byPred(), S46_C15004_Parts::IMAGES);
-		$this->assertEquals([['url' => 'http://pic/p1148-top.png', 'name' => 'p1148-top.png']],
+		$this->assertEquals([['url' => 'http://pic/p1148-top.png', 'name' => 'p1148-top.png', 'pending' => null]],
 			$images, 'rendering becomes a url+name pair');
 		$downloads = S46_C15004_Parts::files($this->byPred(), S46_C15004_Parts::DOWNLOADS);
 		$this->assertEquals('http://files/p1148.stl', $downloads[0]['url'], 'stl link');
 		$this->assertEquals('p1148.stl', $downloads[0]['name'], 'stl filename');
+	}
+
+	public function testFilesSplitsPipelineTails() {
+		$files = S46_C15004_Parts::files(
+			[S46_C15004_Parts::GENERAL.'file' => ['http://x/p1.stl|gzip']],
+			[S46_C15004_Parts::GENERAL.'file']);
+		$this->assertEquals('http://x/p1.stl', $files[0]['url'], 'href is head only');
+		$this->assertEquals('gzip', $files[0]['pending'], 'tail surfaced as pending');
 	}
 
 	public function testFirstImage() {

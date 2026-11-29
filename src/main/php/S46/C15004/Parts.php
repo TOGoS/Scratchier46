@@ -109,7 +109,8 @@ class S46_C15004_Parts
 			if( in_array(self::TYPE_PART, $types, true) ) $url = $pu->url('/part', ['uri' => $uri]);
 			elseif( array_intersect($types, [self::TYPE_PART_SET, self::TYPE_PART_CATEGORY]) !== [] ) $url = $pu->url('/group', ['uri' => $uri]);
 			else $url = $pu->subjectUrl($uri);
-			$out[] = ['label' => $pu->shortUri($uri), 'url' => $url];
+			// Full stored value is the link target and label source; nothing elided.
+			$out[] = ['label' => $pu->shortUri($uri), 'url' => $url, 'pending' => null];
 		}
 		return $out;
 	}
@@ -119,8 +120,9 @@ class S46_C15004_Parts
 		$out = [];
 		$refs = [];
 		foreach( $byPred[self::SEE_ALSO] ?? [] as $object ) {
-			if( self::isHttp($object) ) $out[] = ['label' => self::filename($object), 'url' => $object];
-			elseif( $pu->isLiteral($object) || $pu->isBlank($object) ) $out[] = ['label' => self::literalText($object), 'url' => null];
+			list($head, $tail) = S46_C15004_PageUtil::splitPipeline($object);
+			if( self::isHttp($head) ) $out[] = ['label' => self::filename($head), 'url' => $head, 'pending' => $tail];
+			elseif( $pu->isLiteral($object) || $pu->isBlank($object) ) $out[] = ['label' => self::literalText($object), 'url' => null, 'pending' => null];
 			else $refs[] = $object;
 		}
 		return array_merge($out, self::refLinks($pu, $db, self::sortIris($refs)));
@@ -158,12 +160,19 @@ class S46_C15004_Parts
 		return $out;
 	}
 
-	/** Absolute http(s) URLs for the given predicates, as ['url','name'] pairs. */
+	/**
+	 * Absolute http(s) URLs for the given predicates, as ['url','name','pending']
+	 * pairs; url is the pipeline head (a navigable URI), pending its unrendered
+	 * tail when one exists.
+	 */
 	public static function files( array $byPred, array $predicates ) {
 		$out = [];
 		foreach( $predicates as $p ) {
 			foreach( $byPred[$p] ?? [] as $object ) {
-				if( self::isHttp($object) ) $out[] = ['url' => $object, 'name' => self::filename($object)];
+				list($head, $tail) = S46_C15004_PageUtil::splitPipeline($object);
+				if( self::isHttp($head) ) $out[] = [
+					'url' => $head, 'name' => self::filename($head), 'pending' => $tail,
+				];
 			}
 		}
 		return $out;
@@ -195,6 +204,7 @@ class S46_C15004_Parts
 		foreach( $db->fetchAll($subjectSql, $subjectParams) as $row ) {
 			$uri = $row['subject'];
 			$thumb = $thumbs[$uri] ?? null;
+			if( $thumb !== null ) list($thumb,) = S46_C15004_PageUtil::splitPipeline($thumb);
 			$cards[] = [
 				'uri' => $uri,
 				'name' => isset($names[$uri]) ? self::literalText($names[$uri]) : null,
@@ -219,9 +229,11 @@ class S46_C15004_Parts
 
 	/** Render an object cell: http -> direct file/link, data: -> text, else subject link. */
 	public static function objectHtml( S46_C15004_PageUtil $pu, $object ) {
-		if( self::isHttp($object) ) {
-			$label = self::filename($object);
-			return '<a class="file" href="'.$pu->e($object).'" rel="noopener">'.$pu->e($label).'</a>';
+		list($head, $tail) = S46_C15004_PageUtil::splitPipeline($object);
+		if( self::isHttp($head) ) {
+			$label = self::filename($head);
+			return '<a class="file" href="'.$pu->e($head).'" rel="noopener">'.$pu->e($label).'</a>'
+				.($tail !== null ? ' '.$pu->pendingNote($tail) : '');
 		}
 		return $pu->refLink($object);
 	}

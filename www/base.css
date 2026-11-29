@@ -15,5 +15,6 @@ a.lit-ref { font-family: ui-monospace, monospace; font-size: .7rem; color: #888;
 a.lit-ref::before { content: '['; color: #bbb; }
 a.lit-ref::after { content: ']'; color: #bbb; }
 a.lit-ref:hover { color: #1b5e20; text-decoration: underline; }
+.pending { font-size: .75rem; color: #a67c00; font-style: italic; white-space: nowrap; }
 .muted { color: #777; }
 .section-h { font-size: 1rem; margin: 1rem 0 .2rem; color: #37474f; }

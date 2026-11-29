@@ -105,20 +105,43 @@ class S46_C15004_PageUtil extends S46_C15004_Component
 
 	/**
 	 * Link an IDB ref; refs become links, literals render as decoded quoted
-	 * text (raw value in title, plus a tiny link to the data: URI itself),
-	 * blank nodes as plain text.
+	 * text with a link to the raw value, blank nodes as plain text. A stored
+	 * ref may carry a `|`-pipeline tail (see splitPipeline); hrefs only ever
+	 * use the head (the only URI-shaped part), and any tail that the href or
+	 * displayed text elides is flagged with a pendingNote().
 	 */
 	public function refLink( $idbRef ) {
-		if( $this->isLiteral($idbRef) ) {
+		list($head, $tail) = self::splitPipeline($idbRef);
+		if( $this->isLiteral($head) ) {
 			return '<span class="literal" title="'.$this->e($idbRef).'">'.
-				$this->e(self::literalText($idbRef)).'</span> '.
-				'<a class="lit-ref" href="'.$this->e($idbRef).'">ref</a>';
+				$this->e(self::literalText($head)).'</span> '.
+				'<a class="lit-ref" href="'.$this->e($head).'">ref</a>'.
+				($tail !== null ? ' '.$this->pendingNote($tail) : '');
 		}
 		if( $this->isBlank($idbRef) ) {
 			return '<span class="ref-value">'.$this->e($idbRef).'</span>';
 		}
+		// Subject links address the app, not the raw ref, so the full stored
+		// value (pipeline included) is the correct query parameter.
 		return '<a class="uri" href="'.$this->e($this->subjectUrl($idbRef)).'">'
 			.$this->e($this->shortUri($idbRef)).'</a>';
+	}
+
+	/**
+	 * Split a stored IDB ref into its head (the only valid URI) and the
+	 * `|`-pipeline tail (datatype and possible future annotations). Tail is
+	 * null when there is no pipeline or nothing after the bar.
+	 */
+	public static function splitPipeline( $ref ) {
+		$bar = strpos($ref, '|');
+		if( $bar === false ) return [$ref, null];
+		$tail = substr($ref, $bar + 1);
+		return [substr($ref, 0, $bar), $tail === '' ? null : $tail];
+	}
+
+	/** Marks a display value whose pipeline tail we deliberately do not interpret yet. */
+	public function pendingNote( $tail ) {
+		return '<span class="pending" title="pipeline tail: '.$this->e($tail).'">(to be decoded)</span>';
 	}
 
 	/**
@@ -133,6 +156,11 @@ class S46_C15004_PageUtil extends S46_C15004_Component
 	 * head only and drop the tail for now; note the tail is stored verbatim
 	 * alias-relative (`|xsd:integer`, not the expanded XSD URI; see
 	 * TOGETLTSVParser::expandHead). Surfacing datatypes is tracked in TODO.org.
+	 *
+	 * Trailing whitespace is stripped (display only): many source comments end
+	 * in a newline, which would otherwise wrap the closing quote to the next
+	 * line. The raw value (encoding and whitespace intact) lives in the ref
+	 * link's href and title.
 	 */
 	public static function literalText( $object ) {
 		if( strpos($object, 'data:') !== 0 ) return $object;
@@ -141,7 +169,7 @@ class S46_C15004_PageUtil extends S46_C15004_Component
 		if( $comma !== false ) $rest = substr($rest, $comma + 1);
 		$bar = strpos($rest, '|');
 		if( $bar !== false ) $rest = substr($rest, 0, $bar);
-		return rawurldecode($rest);
+		return rtrim(rawurldecode($rest));
 	}
 
 	public function shortUri( $uri ) {

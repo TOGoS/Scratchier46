@@ -124,3 +124,22 @@ Also from this round: PREG_OFFSET_CAPTURE truncates trailing
 never-participated groups entirely ($m[2] doesn't exist, not [-1]) --
 isset() first; and md's CodeBlock emitter now picks ~~~ when content
 holds ``` lines (M3) and no longer trims interior blank lines (M2).
+
+## 2026-11-29 - Named tables design note (pre-implementation) - Master Qwen (Qwen3.8 Flash)
+
+Architect flagged, before we build tables: 3DPrintingLog.org names them via
+`#+NAME: item_0` immediately preceding the pipe table (~28 instances; the
+names look like identifiers destined for TOGETL extraction). Some org docs
+instead use `#+TBLNAME:`. Semantics for us: SYNONYMS. Model accordingly:
+
+- Table node carries Attr:name (the shared value any consumer reads) plus
+  Attr:nameKeyword ("NAME" | "TBLNAME") preserving the source spelling for
+  exact re-emission — the "synonymous in meaning, distinct for round-trip
+  sameness" rule the architect stated.
+- org's #+NAME applies to whatever element follows (tables, figures,
+  src blocks), so when implemented it's a pendingName in BlockBuilder
+  consumed by the next block node, not a table-only regex. CodeBlock should
+  accept the same pair.
+- Today both spellings just fold into paragraph text (no structural loss
+  vs. what v1 promises); this note exists so the table chunk doesn't ship
+  a Table node without these slots.

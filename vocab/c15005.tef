@@ -84,6 +84,13 @@ Planned; nothing emits it yet.
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Table
 short-description: planned table node type
 Org-style tables (and their appearance inside markdown).
+Planned attrs, per architect: Attr:name (e.g. "filament_1") and
+Attr:nameKeyword — the source spelling of the naming line, "NAME" from
+#+NAME: or "TBLNAME" from #+TBLNAME:. The two are semantic synonyms (so
+Attr:name alone is what consumers read), but nameKeyword is retained so
+re-emission reproduces the source exactly. Same name/nameKeyword pair will
+be available on CodeBlock (org #+NAME applies to any next element, not
+just tables); a #+NAME line attaches to whatever block follows it.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:CodeBlock
 short-description: verbatim code listing

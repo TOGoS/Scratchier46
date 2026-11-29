@@ -32,3 +32,12 @@ Emit `vocab/*.tef` through Scratch38-S0036's namespaces dialect as a TOGETLTSV
 stream (verified: 0 unmapped fields) and load it like any other stream; the
 'defined vs used' vocab view is then just a query over the statement table, with
 no vocab-specific loader. Needs only a committed `fixtures/demo/vocab.togetltsv`.
+
+** COULDDO Add a subject index to the statement table
+
+`WHERE subject = ?` (the per-subject page) is a full table scan; the PK on
+`(source, location, ...)` only helps the per-import (`source`) lookup. Fine at
+~5.8k demo rows, wrong at scale. When optimizing: add
+`CREATE INDEX statement_subject ON statement(subject)` and consider
+`WITHOUT ROWID` (the table is already effectively keyed by its 5 columns).
+Physical layout only; doesn't change the conceptual 5-column model.

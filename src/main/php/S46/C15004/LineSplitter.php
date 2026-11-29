@@ -7,8 +7,6 @@
  * Only LF ends a line; a single CR immediately before an LF is dropped, any
  * other CR is ordinary text. Invoke with null to flush a final unterminated
  * line and signal end-of-input.
- *
- * @see S46_C15004_TOGETLTSVParser for the line consumer this typically feeds.
  */
 class S46_C15004_LineSplitter
 {

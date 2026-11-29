@@ -12,8 +12,6 @@
  *
  * Two uses: collect rows via parseLine()/parseAll(), or stream them by
  * constructing with a downstream row sink and invoking the parser per line.
- *
- * @see S46_C15004_LineSplitter for the chunk->line stage that feeds this one.
  */
 class S46_C15004_TOGETLTSVParser
 {
@@ -38,8 +36,10 @@ class S46_C15004_TOGETLTSVParser
 	}
 
 	/**
-	 * Streaming entry point: consume one line, or null for end-of-input (also
-	 * forwarded to the sink). @return array|null the parsed row, or null.
+	 * Streaming entry point: consume one line, or null for end-of-input.
+	 * The parsed row (and the EOF null) is forwarded to the downstream sink.
+	 * @param string|null $line
+	 * @return array|null the parsed row, or null for blank/directive/EOF.
 	 */
 	public function __invoke( $line ) {
 		if( $line === null ) {
@@ -54,7 +54,8 @@ class S46_C15004_TOGETLTSVParser
 
 	/**
 	 * Parse one line into a row, or null for blank/comment/directive. Accumulates
-	 * `#alias` state. @param int $lineno 1-based, for error messages.
+	 * `#alias` state.
+	 * @param int $lineno 1-based, used in error messages.
 	 * @throws RuntimeException on malformed #format/#alias or wrong column count.
 	 */
 	public function parseLine( $line, $lineno ) {
@@ -95,7 +96,7 @@ class S46_C15004_TOGETLTSVParser
 		$this->aliases = [];
 		$this->lineno = 0;
 		$rows = [];
-		foreach( $lines as $index => $line ) {
+		foreach( array_values($lines) as $index => $line ) {
 			$row = $this->parseLine($line, $index + 1);
 			if( $row !== null ) $rows[] = $row;
 		}

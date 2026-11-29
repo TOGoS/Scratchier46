@@ -10,4 +10,3 @@ th { background: #f0f0f0; }
 code { font-family: ui-monospace, monospace; font-size: 0.85em; word-break: break-all; }
 a.uri, .ref-value { font-family: ui-monospace, monospace; font-size: 0.9em; }
 .muted { color: #777; }
-.error { background: #ffebee; border: 1px solid #ef9a9a; padding: 0.75rem; }

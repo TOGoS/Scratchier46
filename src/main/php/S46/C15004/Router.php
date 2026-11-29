@@ -14,7 +14,7 @@ class S46_C15004_Router extends S46_C15004_Component
 		$params = $this->queryParams($request);
 		// Let the built-in server serve real static files out of www/.
 		if( $this->isStaticAsset($path) ) return null;
-		$action = $this->requestToAction($path, $params);
+		$action = $this->requestToAction($request, $path, $params);
 		if( $action === null ) {
 			return Nife_Util::httpResponse(404, "Not found: {$path}", 'text/plain; charset=utf-8');
 		}
@@ -26,8 +26,8 @@ class S46_C15004_Router extends S46_C15004_Component
 	 * @param array  $params query parameters
 	 * @return S46_C15004_PageAction|null
 	 */
-	protected function requestToAction( $path, array $params ) {
-		$params['basePath'] = $this->basePath();
+	protected function requestToAction( Nife_HTTP_Request $request, $path, array $params ) {
+		$params['basePath'] = $this->basePath($request);
 		switch( $path ) {
 			case '':
 			case '/':
@@ -58,10 +58,9 @@ class S46_C15004_Router extends S46_C15004_Component
 		return $query;
 	}
 
-	/** Directory the app is served under, so generated links work in subdirs. */
-	protected function basePath() {
-		$script = isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '';
-		return rtrim(str_replace('\\', '/', dirname($script)), '/');
+	/** Mount prefix for generated links, from the request (empty for foreign ones). */
+	protected function basePath( Nife_HTTP_Request $request ) {
+		return $request instanceof S46_C15004_Request ? $request->getBasePath() : '';
 	}
 
 	protected function isStaticAsset( $path ) {

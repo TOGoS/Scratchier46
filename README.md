@@ -11,8 +11,9 @@ This follows the Phrebar / PHPTemplateProject conventions:
 
 - `composer.json` - PHP package/dependency info (Composer). Pulls `ryprop/nife`
   and `togos/action`.
-- `init-environment.php` - autoloading, global helpers, builds the Registry.
+- `init-environment.php` - loads the autoloader and builds the Registry.
 - `init-error-handling.php` - robust early error/exception logging.
+- `init-test-environment.php` - bootstrap for the test runner.
 - `config/` - deployment config; only `*.example` files are checked in.
 - `www/` - web document root (`bootstrap.php`, static assets).
 - `util/` - thin command-line entry points (executables, no `.php` extension).

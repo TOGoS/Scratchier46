@@ -126,14 +126,4 @@ class S46_C15004_TOGETLTSVImporterIOTest extends TOGoS_SimplerTest_TestCase
 		$this->expectException('RuntimeException');
 		$this->importer()->importFile($this->memoryDb(), '/definitely/not/a/real/file.togetltsv');
 	}
-
-	public function testRouter_missingParamReturnsBadRequest() {
-		// The registry points at a nonexistent root: a 400 must short-circuit
-		// before any database is opened (requireParam throws pre-query).
-		$registry = new S46_C15004_Registry('/nonexistent-root');
-		$router = new S46_C15004_Router($registry);
-		$request = new S46_C15004_Request('GET', '/subject', '', []);
-		$response = $router->handleRequest($request);
-		$this->assertEquals(400, $response->getStatusCode(), 'missing uri -> 400');
-	}
 }

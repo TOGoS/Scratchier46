@@ -6,7 +6,8 @@
  * www/bootstrap.php) all consume the same API.
  *
  * Concrete actions implement getTemplateName() and getTemplateParameters();
- * __invoke renders that view to a Nife response body.
+ * __invoke renders that view to a Nife response body, or a 400 if a required
+ * parameter is missing.
  */
 abstract class S46_C15004_PageAction extends S46_C15004_Component implements TOGoS_Action
 {
@@ -38,11 +39,11 @@ abstract class S46_C15004_PageAction extends S46_C15004_Component implements TOG
 	 * @throws S46_C15004_BadRequestException if absent or empty.
 	 */
 	protected function requireParam( $name ) {
-		$value = isset($this->params[$name]) ? trim((string)$this->params[$name]) : '';
-		if( $value === '' ) {
+		$raw = $this->params[$name] ?? '';
+		if( !is_string($raw) || trim($raw) === '' ) {
 			throw new S46_C15004_BadRequestException("Missing required query parameter: {$name}");
 		}
-		return $value;
+		return trim($raw);
 	}
 
 	/** @return Nife_HTTP_Response a plain-text error page. */

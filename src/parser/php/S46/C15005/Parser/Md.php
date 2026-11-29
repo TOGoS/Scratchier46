@@ -28,6 +28,12 @@ class S46_C15005_Parser_Md extends S46_C15005_Parser_BlockBuilder
 	protected function dispatchLine( $text, array $loc ) {
 		if( $this->fence !== null ) return $this->fenceLine( $text, $loc );
 
+		// Org-style pipe tables appear inside the architect's markdown files.
+		if( S46_C15005_Parser_BlockBuilder::isTableLine( $text ) ) {
+			$this->tableLine( $text, $loc );
+			return false;
+		}
+
 		if( preg_match( self::FENCE_RE, $text, $m ) ) {
 			$char = $m[2][0];
 			$info = trim( $m[3] );

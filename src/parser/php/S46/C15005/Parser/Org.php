@@ -7,7 +7,7 @@
  * block-assembly bookkeeping lives in S46_C15005_Parser_BlockBuilder; this
  * class is just the line classification and the inline hook.
  *
- * v1 grammar (deliberately simplified; see README status):
+ * v1 grammar:
  *  - "*..****** Title" at column zero opens a Section (nesting by level);
  *    the title is inline-parsed (OrgInline) into a Headline node.
  *  - "- x", "+ x", indented "* x" are Items, nested by indentation; the
@@ -16,15 +16,54 @@
  *    Paragraph (soft line breaks become single spaces — canonical for the
  *    round-trip fixpoint).
  *  - Blank lines close paragraphs and items.
- *  - TODO keywords, #+ settings, tables and src blocks are carried as
- *    plain text for now; each will get its own node type when handled.
+ *  - Lines whose first non-blank char is '|' are pipe Tables (rows split on
+ *    '|'; separator rows all -/+/ :/space kept verbatim; cells trimmed plain
+ *    text). Shared machinery in BlockBuilder (markdown may hold the same).
+ *  - "#+begin_X..#+end_X" -> OrgLiteral (verbatim open/interior/close,
+ *    case-insensitive); "#+KEY[: value]" -> OrgDirective (keyword verbatim;
+ *    NAME/TBLNAME/CAPTION/TBLFM association deferred to a transform pass,
+ *    see AGENT-DEVLOG); "#..." (not "#+") -> Comment.
  */
 class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 {
 	private const HEADLINE_RE = '/^(\*{1,6})[ \t]+(.*)$/';
 	private const ITEM_RE = '/^([ \t]*)([-+*])[ \t]+(.*)$/';
+	private const BLOCK_BEGIN_RE = '/^#\+begin_([A-Za-z0-9_]+)(?:[ \t]+(.*))?$/i';
+	private const BLOCK_END_RE = '/^#\+end_([A-Za-z0-9_]+)[ \t]*$/i';
+	private const DIRECTIVE_RE = '/^#\+([A-Za-z0-9_-]+)(?:[ \t]*:[ \t]*(.*))?$/';
+	private const COMMENT_RE = '/^#(?!\+)/'; // '#' at col 0 not followed by '+'
+
+	/** @var array|null open #+begin_X block: {name, open, lines, startLoc, lastLoc} */
+	private $block = null;
 
 	protected function dispatchLine( $text, array $loc ) {
+		if( $this->block !== null ) return $this->blockLine( $text, $loc );
+		if( S46_C15005_Parser_BlockBuilder::isTableLine( $text ) ) {
+			$this->tableLine( $text, $loc );
+			return false;
+		}
+		if( preg_match( self::BLOCK_BEGIN_RE, $text, $m ) ) {
+			$this->flushLineAndItems();
+			$this->block = [ 'name' => strtolower( $m[1] ), 'open' => $text,
+				'lines' => [], 'startLoc' => $loc, 'lastLoc' => $loc ];
+			return false;
+		}
+		if( preg_match( self::DIRECTIVE_RE, $text, $m ) ) {
+			$this->flushLineAndItems();
+			$directive = [ 'classRef' => S46_C15005_Common_Nodetypes::ORG_DIRECTIVE,
+				'keyword' => $m[1], 'sourceLocation' => $loc ];
+			if( isset( $m[2] ) && $m[2] !== '' ) $directive['value'] = rtrim( $m[2] );
+			$this->emitNode( S46_C15005_Common_Events::OPEN_CLOSE, $directive );
+			return false;
+		}
+		if( preg_match( self::COMMENT_RE, $text ) ) {
+			$this->flushLineAndItems();
+			$this->emitNode( S46_C15005_Common_Events::OPEN_CLOSE, [
+				'classRef' => S46_C15005_Common_Nodetypes::COMMENT,
+				'text' => substr( $text, 1 ), 'sourceLocation' => $loc,
+			] );
+			return false;
+		}
 		if( preg_match( self::HEADLINE_RE, $text, $m, PREG_OFFSET_CAPTURE ) ) {
 			$this->finishLineContent();
 			$this->closeItems();
@@ -33,8 +72,7 @@ class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 			return false;
 		}
 		if( $this->isBlank( $text ) ) {
-			$this->finishLineContent();
-			$this->closeItems();
+			$this->flushLineAndItems();
 			return true;
 		}
 		if( preg_match( self::ITEM_RE, $text, $m, PREG_OFFSET_CAPTURE ) ) {
@@ -45,6 +83,41 @@ class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 		}
 		$this->contentLine( $text, $loc );
 		return false;
+	}
+
+	private function flushLineAndItems() {
+		$this->finishLineContent();
+		$this->closeItems();
+	}
+
+	/** Consume a line while inside a #+begin_X..#+end_X block. */
+	private function blockLine( $text, array $loc ) {
+		if( preg_match( self::BLOCK_END_RE, $text, $m )
+			&& strtolower( $m[1] ) === $this->block['name'] ) {
+			$this->emitLiteral( $text, $loc );
+			return false;
+		}
+		$this->block['lines'][] = $text;
+		$this->block['lastLoc'] = $loc;
+		return false;
+	}
+
+	private function emitLiteral( $close, array $endLoc ) {
+		$block = $this->block;
+		$this->block = null;
+		$this->emitNode( S46_C15005_Common_Events::OPEN_CLOSE, [
+			'classRef' => S46_C15005_Common_Nodetypes::ORG_LITERAL,
+			'open' => $block['open'],
+			'close' => $close,
+			'text' => implode( "\n", $block['lines'] ),
+			'sourceLocation' => $this->mergeLoc( $block['startLoc'], $endLoc ),
+		] );
+	}
+
+	protected function finalizeOpenBlocks() {
+		if( $this->block !== null ) {
+			$this->emitLiteral( '', $this->block['lastLoc'] ?? $this->block['startLoc'] );
+		}
 	}
 
 	protected function parseInline( $folded, array $regions, $sourceRef ) {

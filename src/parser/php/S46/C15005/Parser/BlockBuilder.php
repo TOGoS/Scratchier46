@@ -39,6 +39,9 @@ abstract class S46_C15005_Parser_BlockBuilder
 	private $firstLineLoc = null;
 	private $lastLineLoc = null;
 
+	/** @var array|null pending table: {rows: node[], startLoc, lastLoc} */
+	private $table = null;
+
 	public function __construct( callable $sink ) {
 		$this->sink = $sink;
 	}
@@ -70,6 +73,7 @@ abstract class S46_C15005_Parser_BlockBuilder
 		$this->startDocumentIfNeeded();
 		$text = $lineToken['text'];
 		$loc = $lineToken['sourceLocation'];
+		if( $this->table !== null && !self::isTableLine( $text ) ) $this->flushTable();
 		if( $this->firstLineLoc === null ) $this->firstLineLoc = $loc;
 		$this->lastLineLoc = $loc;
 		$blank = $this->dispatchLine( $text, $loc );
@@ -200,6 +204,7 @@ abstract class S46_C15005_Parser_BlockBuilder
 	}
 
 	protected function closeAll() {
+		$this->flushTable();
 		$this->finishLineContent();
 		$this->closeItems();
 		while( $this->sections !== [] ) $this->closeSection();
@@ -207,6 +212,76 @@ abstract class S46_C15005_Parser_BlockBuilder
 
 	protected function isBlank( $text ) {
 		return (bool) preg_match( self::BLANK_RE, $text );
+	}
+
+	// --- tables (org rule: first non-blank char '|' starts a table line;
+	//     separator cells are only -/+/ :/space, with at least one dash) ---
+
+	protected static function isTableLine( $text ) {
+		return preg_match( '/^ *\|/', $text ) === 1;
+	}
+
+	/** Consume one table line (rows/separator), opening a Table if needed. */
+	protected function tableLine( $text, array $loc ) {
+		$this->finishParagraph();
+		if( $this->items !== [] ) $this->closeItems(); // v1: tables live at block level, not in items
+		if( $this->table === null ) $this->table = [ 'rows' => [], 'startLoc' => $loc ];
+		$raw = trim( $text );
+		$lead = strlen( $text ) - strlen( ltrim( $text, ' ' ) );
+		$body = substr( $raw, 1 ); // strip the guaranteed leading pipe
+		if( substr( $body, -1 ) === '|' ) $body = substr( $body, 0, -1 ); // closing pipe is optional
+		// Split into cells with their offsets, then decide row-vs-separator
+		// per-cell: separators allow only -, +, : and spaces per slot, with
+		// at least one dash somewhere ("|---|---|" AND "|-----+-----|").
+		$slots = [];
+		$pos = 0;
+		while( ( $pipe = strpos( $body, '|', $pos ) ) !== false ) {
+			$slots[] = [ substr( $body, $pos, $pipe - $pos ), $lead + 1 + $pos ];
+			$pos = $pipe + 1;
+		}
+		$slots[] = [ substr( $body, $pos ), $lead + 1 + $pos ];
+		$isSeparator = strpos( $body, '-' ) !== false;
+		foreach( $slots as $slot ) {
+			if( preg_match( '/^[-+: ]*$/', $slot[0] ) !== 1 ) { $isSeparator = false; break; }
+		}
+		if( $isSeparator ) {
+			$this->table['rows'][] = [
+				'classRef' => S46_C15005_Common_Nodetypes::TABLE_SEPARATOR,
+				'text' => $raw, 'sourceLocation' => $loc,
+			];
+		} else {
+			$cells = [];
+			foreach( $slots as $slot ) $cells[] = $this->cell( $slot[0], $loc, $slot[1] );
+			$this->table['rows'][] = [
+				'classRef' => S46_C15005_Common_Nodetypes::TABLE_ROW,
+				'children' => $cells, 'sourceLocation' => $loc,
+			];
+		}
+		$this->table['lastLoc'] = $loc;
+	}
+
+	private function cell( $rawCell, array $loc, $lineOffset ) {
+		$lead = strlen( $rawCell ) - strlen( ltrim( $rawCell, ' ' ) );
+		$abs = $loc['startByte'] + $lineOffset + $lead;
+		$text = trim( $rawCell, ' ' );
+		return [
+			'classRef' => S46_C15005_Common_Nodetypes::TABLE_CELL,
+			'text' => $text,
+			'sourceLocation' => S46_C15005_Common_SourceLocation::create(
+				$loc['source'], $abs, $loc['startLine'], $abs - $loc['startByte'],
+				$abs + strlen( $text ), $loc['startLine'], $abs + strlen( $text ) - $loc['startByte'] ),
+		];
+	}
+
+	protected function flushTable() {
+		if( $this->table === null ) return;
+		$table = $this->table;
+		$this->table = null;
+		$this->emitNode( S46_C15005_Common_Events::OPEN_CLOSE, [
+			'classRef' => S46_C15005_Common_Nodetypes::TABLE,
+			'children' => $table['rows'],
+			'sourceLocation' => $this->mergeLoc( $table['startLoc'], $table['lastLoc'] ?? $table['startLoc'] ),
+		] );
 	}
 
 	/**
@@ -269,7 +344,7 @@ abstract class S46_C15005_Parser_BlockBuilder
 		}
 	}
 
-	private function mergeLoc( array $start, array $end ) {
+	protected function mergeLoc( array $start, array $end ) {
 		return S46_C15005_Common_SourceLocation::create(
 			$start['source'], $start['startByte'], $start['startLine'], $start['startCol'],
 			$end['endByte'], $end['endLine'], $end['endCol'] );

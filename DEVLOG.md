@@ -230,3 +230,12 @@ Final shape: `PageUtil::emitView()` (extract + include, echoing directly) and
 `renderInto()` alias was dropped once it no longer added behavior). Trade-off accepted: a crash mid-view now
 happens after headers are sent, so all input validation must finish in
 `getTemplateParameters()` before the blob is returned.
+
+The error handler's behavior under streaming is arguably a feature, not a bug:
+`S46_C15004_ErrorHandler::sendErrorHeaders()` checks `headers_sent()`, so a
+mid-stream failure keeps its (retroactively inaccurate) 200 status while the
+exception trace is dumped straight into the still-open response — diagnostics
+appear at the exact point the page stopped rendering, instead of a clean 500
+that hides which template line broke. Verified with a deliberately-throwing
+template: `HTTP/1.0 200`, partial HTML, full backtrace appended inline.
+(Bootstrap also leaves `display_errors` on.)

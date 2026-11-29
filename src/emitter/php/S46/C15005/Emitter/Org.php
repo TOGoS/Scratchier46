@@ -79,6 +79,16 @@ class S46_C15005_Emitter_Org
 		$classRef = $child['classRef'] ?? '';
 		if( $classRef === S46_C15005_Common_Nodetypes::TEXT ) return $child['text'] ?? '';
 		$body = self::inline( $child );
+		$url = $child['url'] ?? '';
+		// Links/images may legitimately carry an empty description ([[u][]]
+		// is parseable and must re-emit stably), so they escape the
+		// empty-body drop that makes empty emphasis/code vanish.
+		if( $classRef === S46_C15005_Common_Nodetypes::LINK ) {
+			return $body === $url && $body !== '' ? '[[' . $url . ']]' : '[[' . $url . '][' . $body . ']]';
+		}
+		if( $classRef === S46_C15005_Common_Nodetypes::IMAGE ) {
+			return $body === $url && $body !== '' ? '![[' . $url . ']]' : '![[' . $url . '][' . $body . ']]';
+		}
 		if( $body === '' ) return '';
 		switch( $classRef ) {
 			case S46_C15005_Common_Nodetypes::STRONG: return '*' . $body . '*';
@@ -86,12 +96,6 @@ class S46_C15005_Emitter_Org
 			case S46_C15005_Common_Nodetypes::UNDERLINE: return '_' . $body . '_';
 			case S46_C15005_Common_Nodetypes::STRIKE_THROUGH: return '+' . $body . '+';
 			case S46_C15005_Common_Nodetypes::CODE_SPAN: return '~' . $body . '~';
-			case S46_C15005_Common_Nodetypes::LINK:
-				$url = $child['url'] ?? '';
-				return $body === $url ? '[[' . $url . ']]' : '[[' . $url . '][' . $body . ']]';
-			case S46_C15005_Common_Nodetypes::IMAGE:
-				$url = $child['url'] ?? '';
-				return $body === $url ? '![[' . $url . ']]' : '![[' . $url . '][' . $body . ']]';
 			default: return $body;
 		}
 	}

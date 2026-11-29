@@ -42,8 +42,8 @@ commit as the doc->common consolidation (the rename and the fixes ended up
 touching identical files, so splitting them would have meant a broken
 intermediate commit). Applied: H1 dynamic-property slip in LineSplitter ($this->source
 vs declared $sourceRef — silent because init-test-environment masks
-E_DEPRECATED, and *our* deprecations were masked with the vendor's; revisit
-that bootstrap blunt-instrument if PHP >= 8.2 lands), M2 item ancestor spans,
+E_DEPRECATED, whose docblock justifies that for *vendor* code, not ours; a
+SmokeTest deprecation-canary now pins first-party cleanliness directly), M2 item ancestor spans,
 M3 Document root span, M5 bare-Text degradation in the html emitter, L6
 blank-line section touching, L8 TreeSink post-EOF guard, L10 null-col
 toString guard, N11 shared test helper.

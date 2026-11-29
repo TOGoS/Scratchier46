@@ -9,11 +9,13 @@
  * Emphasis (/), Underline (_), StrikeThrough (+), CodeSpan (~ and =), Link
  * ([[url]] / [[url][desc]]) and Image (![[url][alt]]).
  *
- * Flanking is regex-enforced: an opening marker may not follow a word
- * character and a closing marker may not precede one -- "2 * 3 = 6" and
- * "a*b*c" therefore stay plain text, while "see *five*." matches. Code
- * content is verbatim; link urls stay verbatim strings (percent-decoding
- * is the consumer's concern).
+ * Flanking is regex-enforced: an opening marker may not follow an ASCII
+ * word character and a closing marker may not precede one -- "2 * 3 = 6"
+ * and "a*b*c" therefore stay plain text, while "see *five*." matches.
+ * (Byte-wise classes: non-ASCII word characters like Greek letters do not
+ * flank in v1, consistent with the project's byte-column convention.)
+ * Code content is verbatim; link urls stay verbatim strings
+ * (percent-decoding is the consumer's concern).
  */
 class S46_C15005_Parser_OrgInline
 {
@@ -31,6 +33,9 @@ class S46_C15005_Parser_OrgInline
 	 * @return array inline nodes (Text plus any markup spans), never empty
 	 */
 	public static function parse( $folded, array $regions, $sourceRef ) {
+		if( $regions === [] ) {
+			throw new InvalidArgumentException( 'OrgInline::parse: regions must not be empty' );
+		}
 		$nodes = [];
 		$pos = 0;
 		preg_match_all( self::RE, $folded, $sets, PREG_SET_ORDER | PREG_OFFSET_CAPTURE );

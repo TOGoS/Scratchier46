@@ -21,7 +21,11 @@ class S46_C15005_Common_TreeSink
 	private $done = false;
 
 	public function __invoke( $event ) {
-		if( $this->done ) throw new RuntimeException( 'TreeSink: event after end of input' );
+		if( $this->done ) {
+			throw new RuntimeException( $event === null
+				? 'TreeSink: duplicate end-of-input marker'
+				: 'TreeSink: event after end of input' );
+		}
 		if( $event === null ) {
 			if( $this->stack !== [] ) {
 				throw new RuntimeException( 'TreeSink: end of input with '.count( $this->stack ).' node(s) still open' );

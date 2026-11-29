@@ -95,3 +95,7 @@ short-description: source bullet marker character, on Item nodes
 
 =attribute tag:nuke24.net,2026-11:s46c15005:Attr:text
 short-description: literal string content, on Text nodes
+
+=attribute tag:nuke24.net,2026-11:s46c15005:Attr:url
+short-description: link/image target, verbatim and undecoded, on Link and
+Image nodes

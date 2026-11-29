@@ -44,6 +44,7 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 			"Leading para\n\n* H\nItem list:\n- one\n  two cont\n- three\n",
 			"",
 			"* H\n\nText with *bold*, /it/, ~code~, and [[http://ex.org][a link]].\n\n- [[http://u]]\n",
+			"[[u][]]\n",
 		];
 		foreach( $inputs as $i => $sourceText ) {
 			$doc1 = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $sourceText ), "in$i.org" );
@@ -79,6 +80,13 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $canonical ), 'i.org' );
 		$this->assertSame( $canonical, S46_C15005_Emitter_Org::emit( $doc ),
 			'markup spellings round-trip byte-identically (= code spelling canonicalizes to ~)' );
+	}
+
+	public function testEmptyLinkDescriptionSurvivesEmission() {
+		// Pickle 2 M2: [[u][]] parses to a Link with empty label and must
+		// re-emit as such rather than vanishing under the empty-body guard.
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( "[[u][]]\n" ), 'e.org' );
+		$this->assertSame( "[[u][]]\n", S46_C15005_Emitter_Org::emit( $doc ) );
 	}
 
 }

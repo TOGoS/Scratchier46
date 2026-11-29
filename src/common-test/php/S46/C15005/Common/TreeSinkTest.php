@@ -100,5 +100,12 @@ class S46_C15005_Common_TreeSinkTest extends TOGoS_SimplerTest_TestCase
 			$threw = true;
 		}
 		$this->assertTrue( $threw, 'streams are over: late events indicate a broken stage' );
+		$dupThrew = false;
+		try {
+			$sink( null );
+		} catch( RuntimeException $e ) {
+			$dupThrew = (bool) preg_match( '/duplicate end-of-input/', $e->getMessage() );
+		}
+		$this->assertTrue( $dupThrew, 'a repeated terminator gets its own diagnosis' );
 	}
 }

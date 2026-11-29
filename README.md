@@ -57,7 +57,8 @@ extracted into its own project later with minimal surgery:
 
 The org MVP works: org input parses (headlines, sections, paragraphs, lists,
 inline markup, with source locations) to the common array-node model, and
-emits back as round-trip-stable org, JSON, or HTML. Markdown and HTML input,
+emits as org (round-trip-stable, tested), JSON, or HTML — the latter two
+output-only for now. Markdown and HTML input,
 and org tables/src-blocks/drawers, come next. `vocab/c15005.tef` defines the
 node vocabulary; `AGENT-DEVLOG.md` carries the running agent notes.
 

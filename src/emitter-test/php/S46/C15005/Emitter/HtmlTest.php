@@ -104,4 +104,17 @@ class S46_C15005_Emitter_HtmlTest extends TOGoS_SimplerTest_TestCase
 		] );
 		$this->assertSame( 'loose &lt;&amp;&gt;', $html );
 	}
+
+	public function testItemInlineRendersOnce() {
+		// Pickle 2 H1: inline children of Items used to render twice (once
+		// via inline(), once as div shells) because the block filter only
+		// knew Text.
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob(
+			"- a *b* and [[u1]]\n" ), 'i.org' );
+		$this->assertSame(
+			"<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n</head>\n<body>\n"
+			."<ul>\n<li>a <strong>b</strong> and <a href=\"u1\">u1</a></li>\n</ul>\n"
+			."</body>\n</html>",
+			S46_C15005_Emitter_Html::emit( $doc ) );
+	}
 }

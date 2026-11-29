@@ -56,9 +56,24 @@ class S46_C15005_Emitter_Html
 
 	private static function item( array $node ) {
 		$inner = self::inline( $node );
-		$nested = self::children( self::nonTextChildren( $node ) );
+		$nested = self::children( self::blockChildren( $node ) );
 		if( $nested !== '' ) $inner .= "\n".$nested."\n";
 		return '<li>'.$inner.'</li>';
+	}
+
+	/**
+	 * Children that are block-level concerns: everything except the known
+	 * inline types (which inline() already rendered). Filtering only Text
+	 * would double-render Strong/Link/etc. as div shells.
+	 */
+	private static function blockChildren( array $node ) {
+		$inline = [ S46_C15005_Common_Nodetypes::TEXT, S46_C15005_Common_Nodetypes::STRONG,
+			S46_C15005_Common_Nodetypes::EMPHASIS, S46_C15005_Common_Nodetypes::UNDERLINE,
+			S46_C15005_Common_Nodetypes::STRIKE_THROUGH, S46_C15005_Common_Nodetypes::CODE_SPAN,
+			S46_C15005_Common_Nodetypes::LINK, S46_C15005_Common_Nodetypes::IMAGE ];
+		return array_values( array_filter( $node['children'] ?? [], function ( $child ) use ( $inline ) {
+			return !in_array( $child['classRef'] ?? '', $inline, true );
+		} ) );
 	}
 
 	private static function block( array $node ) {
@@ -75,7 +90,7 @@ class S46_C15005_Emitter_Html
 				return '<p>'.self::inline( $node ).'</p>';
 			default:
 				$inner = self::inline( $node );
-				$blocks = self::children( self::nonTextChildren( $node ) );
+				$blocks = self::children( self::blockChildren( $node ) );
 				if( $blocks !== '' ) $inner .= "\n".$blocks;
 				return '<div data-classref="'.htmlspecialchars( $classRef, ENT_QUOTES ).'">'.$inner.'</div>';
 		}
@@ -114,12 +129,6 @@ class S46_C15005_Emitter_Html
 
 	private static function escape( $text ) {
 		return htmlspecialchars( (string)$text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' );
-	}
-
-	private static function nonTextChildren( array $node ) {
-		return array_values( array_filter( $node['children'] ?? [], function ( $child ) {
-			return ( $child['classRef'] ?? '' ) !== S46_C15005_Common_Nodetypes::TEXT;
-		} ) );
 	}
 
 	private function __construct() {} // static-only

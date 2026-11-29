@@ -52,6 +52,10 @@ class S46_C15005_Parser_Org
 	private $firstContentLoc = null;
 	private $lastContentLoc = null;
 
+	/** @var array|null first and last line locations of any kind (blank-only docs) */
+	private $firstLineLoc = null;
+	private $lastLineLoc = null;
+
 	public function __construct( callable $sink ) {
 		$this->sink = $sink;
 	}
@@ -82,6 +86,8 @@ class S46_C15005_Parser_Org
 		$this->startDocumentIfNeeded();
 		$text = $lineToken['text'];
 		$loc = $lineToken['sourceLocation'];
+		if( $this->firstLineLoc === null ) $this->firstLineLoc = $loc;
+		$this->lastLineLoc = $loc;
 		$blank = (bool) preg_match( self::BLANK_RE, $text );
 		if( !$blank ) {
 			if( $this->firstContentLoc === null ) $this->firstContentLoc = $loc;
@@ -115,8 +121,11 @@ class S46_C15005_Parser_Org
 
 	private function endDocument() {
 		if( !$this->docStarted ) $this->startDocumentIfNeeded(); // empty input still yields a Document
-		$this->emitClose( $this->firstContentLoc === null ? null
-			: $this->mergeLoc( $this->firstContentLoc, $this->lastContentLoc ) );
+		// Blank-only documents still span their lines; truly empty input (no
+		// lines at all) is the sole documented sourceLocation exception.
+		$start = $this->firstContentLoc ?? $this->firstLineLoc;
+		$end = $this->lastContentLoc ?? $this->lastLineLoc;
+		$this->emitClose( $start === null ? null : $this->mergeLoc( $start, $end ) );
 	}
 
 	private function openSection( $level, array $titlePart, array $loc ) {
@@ -233,9 +242,12 @@ class S46_C15005_Parser_Org
 	 * (regex capture offset, or 0 to let the leading-whitespace skip apply).
 	 */
 	private function part( $raw, array $loc, $lineOffset ) {
+		// ltrim()'s default class matches trim()'s, so absStart skips exactly
+		// what `text` lost to trimming (strspn of " \t" would undercount
+		// exotic-but-legal trimmables like a lone leading CR).
 		return [
 			'text' => trim( $raw ),
-			'absStart' => $loc['startByte'] + $lineOffset + strspn( $raw, " \t" ),
+			'absStart' => $loc['startByte'] + $lineOffset + ( strlen( $raw ) - strlen( ltrim( $raw ) ) ),
 			'loc' => $loc,
 		];
 	}

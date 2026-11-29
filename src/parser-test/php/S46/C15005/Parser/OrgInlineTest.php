@@ -109,4 +109,38 @@ class S46_C15005_Parser_OrgInlineTest extends TOGoS_SimplerTest_TestCase
 		$headline = $doc['children'][0]['children'][0];
 		$this->assertEquals( [ 'Text', 'Strong', 'Text' ], $this->refs( $headline['children'] ) );
 	}
+
+	public function testLeadingCrKeepsSpansInLockstepWithTrim() {
+		// Pickle 2 M3: strspn(" \t") and trim() disagree on lone CR; absStart
+		// must skip exactly what trim skipped. "\rabc *d*": CR=0, a=1, *=5.
+		$kids = $this->paraChildren( "\rabc *d*" );
+		$strong = $kids[1] ?? null;
+		$this->assertSame( self::T.'Strong', $strong['classRef'] ?? 'no strong' );
+		$this->assertSame( [ 5, 8 ], [
+			$strong['sourceLocation']['startByte'], $strong['sourceLocation']['endByte'],
+		], 'the *d* at bytes 5..8; the old strspn math gave 4..7' );
+		$this->assertSame( [ 1, 5 ], [
+			$kids[0]['sourceLocation']['startByte'], $kids[0]['sourceLocation']['endByte'],
+		], 'leading Text starts after the trimmed CR' );
+	}
+
+	public function testEmptyRegionsRejected() {
+		// Pickle 2 L6: the parse() contract invites callers; empty regions
+		// must throw, not fabricate a zero location.
+		$threw = false;
+		try {
+			S46_C15005_Parser_OrgInline::parse( 'x', [], 'z.org' );
+		} catch( InvalidArgumentException $e ) {
+			$threw = true;
+		}
+		$this->assertTrue( $threw, 'no regions means no positions' );
+	}
+
+	public function testBlankOnlyDocumentStillSpansItsLines() {
+		// Pickle 2 L7: blank lines are the document's whole content here.
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( "\n\n" ), 'b.org' );
+		$this->assertSame( [ 0, 1 ], [
+			$doc['sourceLocation']['startByte'], $doc['sourceLocation']['endByte'],
+		], 'first line start .. last line content end (terminators always excluded)' );
+	}
 }

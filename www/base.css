@@ -11,5 +11,9 @@ code { font-family: ui-monospace, monospace; font-size: 0.85em; word-break: brea
 a.uri, .ref-value { font-family: ui-monospace, monospace; font-size: 0.9em; }
 .literal { white-space: pre-wrap; color: #1b5e20; }
 .literal::before, .literal::after { content: '"'; color: #999; }
+a.lit-ref { font-family: ui-monospace, monospace; font-size: .7rem; color: #888; text-decoration: none; }
+a.lit-ref::before { content: '['; color: #bbb; }
+a.lit-ref::after { content: ']'; color: #bbb; }
+a.lit-ref:hover { color: #1b5e20; text-decoration: underline; }
 .muted { color: #777; }
 .section-h { font-size: 1rem; margin: 1rem 0 .2rem; color: #37474f; }

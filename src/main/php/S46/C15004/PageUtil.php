@@ -105,12 +105,14 @@ class S46_C15004_PageUtil extends S46_C15004_Component
 
 	/**
 	 * Link an IDB ref; refs become links, literals render as decoded quoted
-	 * text (raw value in title for fidelity), blank nodes as plain text.
+	 * text (raw value in title, plus a tiny link to the data: URI itself),
+	 * blank nodes as plain text.
 	 */
 	public function refLink( $idbRef ) {
 		if( $this->isLiteral($idbRef) ) {
 			return '<span class="literal" title="'.$this->e($idbRef).'">'.
-				$this->e(self::literalText($idbRef)).'</span>';
+				$this->e(self::literalText($idbRef)).'</span> '.
+				'<a class="lit-ref" href="'.$this->e($idbRef).'">ref</a>';
 		}
 		if( $this->isBlank($idbRef) ) {
 			return '<span class="ref-value">'.$this->e($idbRef).'</span>';

@@ -83,4 +83,15 @@ class S46_C15005_Emitter_HtmlTest extends TOGoS_SimplerTest_TestCase
 		$this->assertTrue( strpos( $html, '<h6></h6>' ) !== false, '9 clamps to h6' );
 		$this->assertTrue( strpos( $html, '<h1></h1>' ) !== false, '0 floors to h1' );
 	}
+
+	public function testHtmlInlineRendering() {
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob(
+			"* A *bold* title\n\nx [[http://u1][one]] & <i>y</i>\n" ), 'h.org' );
+		$html = S46_C15005_Emitter_Html::emit( $doc );
+		$this->assertTrue( strpos( $html, '<h1>A <strong>bold</strong> title</h1>' ) !== false,
+			'headline inline' );
+		$this->assertTrue( strpos( $html,
+			'<p>x <a href="http://u1">one</a> &amp; &lt;i&gt;y&lt;/i&gt;</p>' ) !== false,
+			'link plus escaping of surrounding text' );
+	}
 }

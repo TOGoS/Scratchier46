@@ -47,8 +47,32 @@ indent nested Items by two spaces). Emitted by the org parser.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Text
 short-description: literal inline text
-Carries Attr:text. The only inline type so far; Emphasis, Link, etc. will
-follow.
+Carries Attr:text.
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Strong
+short-description: bold inline span (org *t*)
+Children: inline nodes (v1: just Text; no nesting inside spans yet).
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Emphasis
+short-description: italic inline span (org /t/)
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Underline
+short-description: underlined inline span (org _t_)
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:StrikeThrough
+short-description: struck-through inline span (org +t+)
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:CodeSpan
+short-description: verbatim inline code (org ~t~ and =t=; re-emits as ~)
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Link
+short-description: inline hyperlink (org [[target][desc]] / [[target]])
+Carries Attr:url (target verbatim, undecoded). Label children default to
+the url when no description was given.
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Image
+short-description: inline image (org ![[target][alt]])
+Like Link; children hold the alt/description text.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Generic
 short-description: unrecognized markup, carried through

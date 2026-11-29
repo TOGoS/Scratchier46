@@ -60,13 +60,41 @@ class S46_C15005_Emitter_Org
 		}
 	}
 
-	/** Concatenated text of a node's direct Text children. */
+	/** Concatenated inline rendering of a node's children (block children like
+	 *  Items are the caller's structural concern, not inline's). */
 	private static function inline( array $node ) {
 		$out = '';
 		foreach( $node['children'] ?? [] as $child ) {
-			if( $child['classRef'] === S46_C15005_Doc_Nodetypes::TEXT ) $out .= $child['text'];
+			if( ( $child['classRef'] ?? '' ) === S46_C15005_Doc_Nodetypes::ITEM ) continue;
+			$out .= self::inlineChild( $child );
 		}
 		return $out;
+	}
+
+	/**
+	 * One inline child. CodeSpan always re-emits as ~t~ (the =t= spelling
+	 * canonicalizes; ~ parses back identically, so the fixpoint holds).
+	 * Unknown inline types unwrap to their content rather than vanishing.
+	 */
+	private static function inlineChild( array $child ) {
+		$classRef = $child['classRef'] ?? '';
+		if( $classRef === S46_C15005_Doc_Nodetypes::TEXT ) return $child['text'] ?? '';
+		$body = self::inline( $child );
+		if( $body === '' ) return '';
+		switch( $classRef ) {
+			case S46_C15005_Doc_Nodetypes::STRONG: return '*' . $body . '*';
+			case S46_C15005_Doc_Nodetypes::EMPHASIS: return '/' . $body . '/';
+			case S46_C15005_Doc_Nodetypes::UNDERLINE: return '_' . $body . '_';
+			case S46_C15005_Doc_Nodetypes::STRIKE_THROUGH: return '+' . $body . '+';
+			case S46_C15005_Doc_Nodetypes::CODE_SPAN: return '~' . $body . '~';
+			case S46_C15005_Doc_Nodetypes::LINK:
+				$url = $child['url'] ?? '';
+				return $body === $url ? '[[' . $url . ']]' : '[[' . $url . '][' . $body . ']]';
+			case S46_C15005_Doc_Nodetypes::IMAGE:
+				$url = $child['url'] ?? '';
+				return $body === $url ? '![[' . $url . ']]' : '![[' . $url . '][' . $body . ']]';
+			default: return $body;
+		}
 	}
 
 	private function __construct() {} // static-only

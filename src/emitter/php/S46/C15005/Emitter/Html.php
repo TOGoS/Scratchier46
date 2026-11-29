@@ -79,15 +79,39 @@ class S46_C15005_Emitter_Html
 		}
 	}
 
-	/** Escaped concatenation of a node's direct Text children. */
+	/** Escaped inline rendering of a node's non-block children. */
 	private static function inline( array $node ) {
 		$out = '';
 		foreach( $node['children'] ?? [] as $child ) {
-			if( ( $child['classRef'] ?? '' ) === S46_C15005_Doc_Nodetypes::TEXT ) {
-				$out .= htmlspecialchars( $child['text'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' );
-			}
+			$classRef = $child['classRef'] ?? '';
+			if( $classRef === S46_C15005_Doc_Nodetypes::ITEM ) continue;
+			$out .= self::inlineChild( $child );
 		}
 		return $out;
+	}
+
+	private static function inlineChild( array $child ) {
+		$classRef = $child['classRef'] ?? '';
+		if( $classRef === S46_C15005_Doc_Nodetypes::TEXT ) {
+			return self::escape( $child['text'] ?? '' );
+		}
+		$body = self::inline( $child );
+		switch( $classRef ) {
+			case S46_C15005_Doc_Nodetypes::STRONG: return '<strong>' . $body . '</strong>';
+			case S46_C15005_Doc_Nodetypes::EMPHASIS: return '<em>' . $body . '</em>';
+			case S46_C15005_Doc_Nodetypes::UNDERLINE: return '<u>' . $body . '</u>';
+			case S46_C15005_Doc_Nodetypes::STRIKE_THROUGH: return '<del>' . $body . '</del>';
+			case S46_C15005_Doc_Nodetypes::CODE_SPAN: return '<code>' . $body . '</code>';
+			case S46_C15005_Doc_Nodetypes::LINK:
+				return '<a href="' . self::escape( $child['url'] ?? '' ) . '">' . $body . '</a>';
+			case S46_C15005_Doc_Nodetypes::IMAGE:
+				return '<img src="' . self::escape( $child['url'] ?? '' ) . '" alt="' . $body . '">';
+			default: return $body; // unknown inline unwraps rather than vanishing
+		}
+	}
+
+	private static function escape( $text ) {
+		return htmlspecialchars( (string)$text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' );
 	}
 
 	private static function nonTextChildren( array $node ) {

@@ -43,6 +43,7 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 			"- a\n  - b\n- c\n",
 			"Leading para\n\n* H\nItem list:\n- one\n  two cont\n- three\n",
 			"",
+			"* H\n\nText with *bold*, /it/, ~code~, and [[http://ex.org][a link]].\n\n- [[http://u]]\n",
 		];
 		foreach( $inputs as $i => $sourceText ) {
 			$doc1 = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $sourceText ), "in$i.org" );
@@ -71,6 +72,13 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 		$this->assertSame( $canonical, $text, 'layout identical' );
 		$doc2 = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $text ), 'a.org' );
 		$this->assertEquals( $doc1, $doc2, 'full trees incl. sourceLocations match' );
+	}
+
+	public function testInlineReemission() {
+		$canonical = "* A *bold* title\n\nplain *b* /i/ ~c~ [[u]] [[u2][two]]\n";
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $canonical ), 'i.org' );
+		$this->assertSame( $canonical, S46_C15005_Emitter_Org::emit( $doc ),
+			'markup spellings round-trip byte-identically (= code spelling canonicalizes to ~)' );
 	}
 
 	private function stripLocations( $node ) {

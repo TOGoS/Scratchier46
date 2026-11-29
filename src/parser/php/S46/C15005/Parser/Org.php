@@ -16,16 +16,16 @@
  *
  * v1 grammar (deliberately simplified; see README status):
  *  - "*..****** Title" at column zero opens a Section (nesting by level);
- *    the title becomes a Headline node's inline text.
+ *    the title is inline-parsed (OrgInline) into a Headline node.
  *  - "- x", "+ x", indented "* x" are Items, nested by indentation; the
  *    marker character is preserved for re-emission.
- *  - Non-blank lines that are neither fold into the innermost open Item, or
- *    into a Paragraph. Soft line breaks become single spaces (canonical:
- *    guarantees parse(emit(...)) fixpoint).
+ *  - Other non-blank lines fold into the innermost open Item, or into a
+ *    Paragraph. Soft line breaks become single spaces (canonical:
+ *    guarantees the parse(emit(...)) fixpoint); inline markup is tokenized
+ *    across the folded text with byte-accurate spans.
  *  - Blank lines close paragraphs and items.
- *  - Everything else (TODO keywords, #+ settings, tables, src blocks) is
- *    carried as plain text for now; each will get its own node type when
- *    handled.
+ *  - TODO keywords, #+ settings, tables and src blocks are carried as
+ *    plain text for now; each will get its own node type when handled.
  */
 class S46_C15005_Parser_Org
 {
@@ -42,10 +42,10 @@ class S46_C15005_Parser_Org
 	/** @var array stack of open sections: {level, startLoc, endLoc} */
 	private $sections = [];
 
-	/** @var array tokens of the open paragraph, [] if none */
-	private $paraLines = [];
+	/** @var array pending paragraph lines as inline parts, [] if none */
+	private $paraParts = [];
 
-	/** @var array stack of open items: {indent, marker, parts, partsLoc, startLoc, endLoc} */
+	/** @var array stack of open items: {indent, marker, parts, startLoc, endLoc} */
 	private $items = [];
 
 	public function __construct( callable $sink ) {
@@ -78,18 +78,20 @@ class S46_C15005_Parser_Org
 		$this->startDocumentIfNeeded();
 		$text = $lineToken['text'];
 		$loc = $lineToken['sourceLocation'];
-		if( preg_match( self::HEADLINE_RE, $text, $m ) ) {
+		if( preg_match( self::HEADLINE_RE, $text, $m, PREG_OFFSET_CAPTURE ) ) {
 			$this->finishLineContent();
 			$this->closeItems();
-			$this->openSection( strlen( $m[1] ), trim( $m[2] ), $loc );
+			$this->openSection( strlen( $m[1][0] ),
+				$this->part( $m[2][0], $loc, $m[2][1] ), $loc );
 		} else if( preg_match( self::BLANK_RE, $text ) ) {
 			$this->finishLineContent();
 			$this->closeItems();
-		} else if( preg_match( self::ITEM_RE, $text, $m ) ) {
+		} else if( preg_match( self::ITEM_RE, $text, $m, PREG_OFFSET_CAPTURE ) ) {
 			$this->finishParagraph();
-			$this->openItem( strlen( $m[1] ), $m[2], trim( $m[3] ), $loc );
+			$this->openItem( strlen( $m[1][0] ), $m[2][0],
+				$this->part( $m[3][0], $loc, $m[3][1] ), $loc );
 		} else {
-			$this->contentLine( trim( $text ), $loc );
+			$this->contentLine( $text, $loc );
 		}
 		$this->touchSections( $loc );
 	}
@@ -107,7 +109,7 @@ class S46_C15005_Parser_Org
 		$this->emitClose( null );
 	}
 
-	private function openSection( $level, $title, array $loc ) {
+	private function openSection( $level, array $titlePart, array $loc ) {
 		while( $this->sections !== [] && $this->sections[count( $this->sections ) - 1]['level'] >= $level ) {
 			$this->closeSection();
 		}
@@ -116,7 +118,7 @@ class S46_C15005_Parser_Org
 		$this->emitNode( S46_C15005_Doc_Events::OPEN_CLOSE, [
 			'classRef' => S46_C15005_Doc_Nodetypes::HEADLINE,
 			'level' => $level,
-			'children' => [ $this->makeText( [ $title ], $loc, $loc ) ],
+			'children' => $titlePart['text'] === '' ? [] : $this->inlineNodes( [ $titlePart ] ),
 			'sourceLocation' => $loc,
 		] );
 	}
@@ -126,15 +128,14 @@ class S46_C15005_Parser_Org
 		$this->emitClose( $this->mergeLoc( $frame['startLoc'], $frame['endLoc'] ) );
 	}
 
-	private function openItem( $indent, $marker, $content, array $loc ) {
+	private function openItem( $indent, $marker, array $contentPart, array $loc ) {
 		while( $this->items !== [] && $indent <= $this->items[count( $this->items ) - 1]['indent'] ) {
 			$this->closeItem();
 		}
 		if( $this->items !== [] ) $this->finishItemText(); // parent's text ends where a child begins
 		$this->items[] = [
 			'indent' => $indent, 'marker' => $marker,
-			'parts' => $content === '' ? [] : [ $content ],
-			'partsLoc' => $content === '' ? null : $loc, 'partsEndLoc' => $content === '' ? null : $loc,
+			'parts' => $contentPart['text'] === '' ? [] : [ $contentPart ],
 			'startLoc' => $loc, 'endLoc' => $loc,
 		];
 		$this->emitNode( S46_C15005_Doc_Events::OPEN, [
@@ -146,30 +147,23 @@ class S46_C15005_Parser_Org
 
 	private function closeItem() {
 		$frame = array_pop( $this->items );
-		$this->flushItemText( $frame );
+		$this->emitPendingText( $frame );
 		$this->emitClose( $this->mergeLoc( $frame['startLoc'], $frame['endLoc'] ) );
-	}
-
-	private function flushItemText( array $frame ) {
-		if( $frame['parts'] === [] || $frame['partsLoc'] === null ) return;
-		$this->emitNode( S46_C15005_Doc_Events::OPEN_CLOSE, $this->makeText(
-			$frame['parts'], $frame['partsLoc'], $frame['partsEndLoc'] ) );
 	}
 
 	private function closeItems() {
 		while( $this->items !== [] ) $this->closeItem();
 	}
 
-	private function contentLine( $text, array $loc ) {
-		if( $text === '' ) return;
+	private function contentLine( $raw, array $loc ) {
+		$part = $this->part( $raw, $loc, 0 );
+		if( $part['text'] === '' ) return;
 		if( $this->items !== [] ) {
 			$top = count( $this->items ) - 1;
-			if( $this->items[$top]['parts'] === [] ) $this->items[$top]['partsLoc'] = $loc;
-			$this->items[$top]['parts'][] = $text;
-			$this->items[$top]['partsEndLoc'] = $loc;
+			$this->items[$top]['parts'][] = $part;
 			$this->items[$top]['endLoc'] = $loc;
 		} else {
-			$this->paraLines[] = [ 'text' => $text, 'loc' => $loc ];
+			$this->paraParts[] = $part;
 		}
 	}
 
@@ -181,23 +175,28 @@ class S46_C15005_Parser_Org
 	private function finishItemText() {
 		if( $this->items === [] ) return;
 		$top = count( $this->items ) - 1;
-		$frame = $this->items[$top];
-		$this->flushItemText( $frame );
+		$this->emitPendingText( $this->items[$top] );
 		$this->items[$top]['parts'] = [];
-		$this->items[$top]['partsLoc'] = null;
+	}
+
+	/** Flush an item frame's pending continuation lines as inline nodes. */
+	private function emitPendingText( array $frame ) {
+		if( $frame['parts'] === [] ) return;
+		foreach( $this->inlineNodes( $frame['parts'] ) as $node ) {
+			$this->emitNode( S46_C15005_Doc_Events::OPEN_CLOSE, $node );
+		}
 	}
 
 	private function finishParagraph() {
-		if( $this->paraLines === [] ) return;
-		$first = $this->paraLines[0];
-		$last = $this->paraLines[count( $this->paraLines ) - 1];
+		if( $this->paraParts === [] ) return;
+		$first = $this->paraParts[0];
+		$last = $this->paraParts[count( $this->paraParts ) - 1];
 		$this->emitNode( S46_C15005_Doc_Events::OPEN_CLOSE, [
 			'classRef' => S46_C15005_Doc_Nodetypes::PARAGRAPH,
-			'children' => [ $this->makeText(
-				array_column( $this->paraLines, 'text' ), $first['loc'], $last['loc'] ) ],
-			'sourceLocation' => $this->mergeLoc( $first['loc'], $last['loc'] ),
+			'children' => $this->inlineNodes( $this->paraParts ),
+			'sourceLocation' => $this->mergeLoc( $this->partLoc( $first ), $this->partLoc( $last ) ),
 		] );
-		$this->paraLines = [];
+		$this->paraParts = [];
 	}
 
 	private function closeAll() {
@@ -212,15 +211,49 @@ class S46_C15005_Parser_Org
 		}
 	}
 
-	// --- nodes ---
+	// --- inline ---
 
-	private function makeText( array $parts, array $startLoc, array $endLoc ) {
+	/**
+	 * One pending inline source segment: trimmed text plus the absolute byte
+	 * where that text begins. $lineOffset locates $raw within its line
+	 * (regex capture offset, or 0 to let the leading-whitespace skip apply).
+	 */
+	private function part( $raw, array $loc, $lineOffset ) {
 		return [
-			'classRef' => S46_C15005_Doc_Nodetypes::TEXT,
-			'text' => implode( ' ', $parts ),
-			'sourceLocation' => $this->mergeLoc( $startLoc, $endLoc ),
+			'text' => trim( $raw ),
+			'absStart' => $loc['startByte'] + $lineOffset + strspn( $raw, " \t" ),
+			'loc' => $loc,
 		];
 	}
+
+	private function partLoc( array $part ) {
+		$loc = $part['loc'];
+		$len = strlen( $part['text'] );
+		// Span just the trimmed text, not the full line's whitespace.
+		return S46_C15005_Common_SourceLocation::create(
+			$loc['source'], $part['absStart'], $loc['startLine'], $part['absStart'] - $loc['startByte'],
+			$part['absStart'] + $len, $loc['startLine'], $part['absStart'] + $len - $loc['startByte'] );
+	}
+
+	/** Fold parts with single spaces and tokenize the result as org inline. */
+	private function inlineNodes( array $parts ) {
+		$folded = '';
+		$regions = [];
+		foreach( $parts as $p ) {
+			if( $regions !== [] ) $folded .= ' '; // the fold space, in no region
+			$regions[] = [
+				'foldStart' => strlen( $folded ),
+				'foldLen' => strlen( $p['text'] ),
+				'absStart' => $p['absStart'],
+				'line' => $p['loc']['startLine'],
+				'lineStartByte' => $p['loc']['startByte'],
+			];
+			$folded .= $p['text'];
+		}
+		return S46_C15005_Parser_OrgInline::parse( $folded, $regions, $parts[0]['loc']['source'] );
+	}
+
+	// --- nodes ---
 
 	private function mergeLoc( array $start, array $end ) {
 		return S46_C15005_Common_SourceLocation::create(

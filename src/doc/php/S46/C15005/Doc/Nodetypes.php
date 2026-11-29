@@ -16,6 +16,13 @@ class S46_C15005_Doc_Nodetypes
 	public const PARAGRAPH = self::SPACE.'NodeType:Paragraph';
 	public const ITEM = self::SPACE.'NodeType:Item';
 	public const TEXT = self::SPACE.'NodeType:Text';
+	public const STRONG = self::SPACE.'NodeType:Strong';
+	public const EMPHASIS = self::SPACE.'NodeType:Emphasis';
+	public const UNDERLINE = self::SPACE.'NodeType:Underline';
+	public const STRIKE_THROUGH = self::SPACE.'NodeType:StrikeThrough';
+	public const CODE_SPAN = self::SPACE.'NodeType:CodeSpan';
+	public const LINK = self::SPACE.'NodeType:Link';
+	public const IMAGE = self::SPACE.'NodeType:Image';
 
 	private function __construct() {} // constants container
 }

@@ -74,6 +74,7 @@ class S46_C15004_ErrorTraceBlob implements Nife_Blob {
 class S46_C15004_ErrorHandler {
 	public $dumpStream;
 	public $bypassOnShutdown = false;
+	public $midRenderError = false;
 
 	public function __construct( $dumpStream ) { $this->dumpStream = $dumpStream; }
 
@@ -98,6 +99,7 @@ class S46_C15004_ErrorHandler {
 	}
 
 	public function onException( $ex ) {
+		$this->noteIfMidRender();
 		$this->sendErrorHeaders('500 Uncaught Exception');
 		self::write(S46_C15004_ErrorTraceBlob::forException($ex), $this->dumpStream);
 		$this->bypassOnShutdown = true;
@@ -106,6 +108,7 @@ class S46_C15004_ErrorHandler {
 
 	public function onPhpError( $errno, $errstr, $errfile = null, $errline = null ) {
 		if( (error_reporting() & $errno) === 0 ) return;
+		$this->noteIfMidRender();
 		$this->sendErrorHeaders('500 PHP Error');
 		self::write("Error code={$errno}: {$errstr} at {$errfile}:{$errline}\n", $this->dumpStream);
 		$this->bypassOnShutdown = true;
@@ -116,6 +119,7 @@ class S46_C15004_ErrorHandler {
 		if( $this->bypassOnShutdown ) return;
 		$error = error_get_last();
 		if( $error !== null && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true) ) {
+			$this->noteIfMidRender();
 			$this->sendErrorHeaders('500 PHP Fatal Error');
 			self::write(
 				"Fatal error ({$error['type']}) {$error['message']} at {$error['file']}:{$error['line']}\n",
@@ -125,10 +129,32 @@ class S46_C15004_ErrorHandler {
 		}
 	}
 
+	/**
+	 * A failure after output has started means the status line (200) is now a
+	 * retroactive lie; the body ends with a trace but looks like a page.
+	 * Remember that so emitAbortBanner() can make the truncation obvious.
+	 */
+	protected function noteIfMidRender() {
+		if( headers_sent() ) $this->midRenderError = true;
+	}
+
+	/** Appended to whatever half-page escaped, so incompleteness is unmistakable. */
+	public function emitAbortBanner() {
+		if( !$this->midRenderError || PHP_SAPI === 'cli' ) return;
+		echo '<div style="background:#b71c1c;color:#fff;padding:.7rem 1rem;'
+			.'font-family:system-ui,sans-serif;font-weight:bold;margin:1rem 0">'
+			.'&#9888; PAGE ABORTED &mdash; everything above this is from a response '
+			.'that crashed mid-render (the 200 status was accurate when sent, not now). '
+			.'Error details: in the output above, or server logs.</div>';
+	}
+
 	public function register() {
 		set_error_handler([$this, 'onPhpError'], E_ALL);
 		set_exception_handler([$this, 'onException']);
 		register_shutdown_function([$this, 'onShutdown']);
+		// Master Qwen's suggested mid-render error obviousifier
+		//(second shutdown fn: runs even after the others exit() mid-shutdown)
+		register_shutdown_function([$this, 'emitAbortBanner']);
 	}
 }
 

@@ -33,6 +33,8 @@ class S46_C15005_Pipeline_PipelineTest extends TOGoS_SimplerTest_TestCase
 			$threw = $e->getMessage();
 		}
 		$this->assertNotNull( $threw, 'unknown source rejected' );
+		$this->assertTrue( strpos( $threw, "Pipeline cannot parse 'tex'" ) === 0,
+			'message names the offender: '.$threw );
 		$this->assertTrue( strpos( $threw, 'org' ) !== false, 'message lists known formats' );
 	}
 
@@ -71,6 +73,16 @@ class S46_C15005_Pipeline_PipelineTest extends TOGoS_SimplerTest_TestCase
 			new Nife_StringBlob( "a **b** _c_\n" ), 't', 'md', 'html' );
 		$this->assertTrue( strpos( $html, '<p>a <strong>b</strong> <em>c</em></p>' ) !== false,
 			'md->html works (** is strong in md, unlike org\'s single star)' );
+	}
+
+	public function testGarbageJsonSpeaksPipelineException() {
+		$threw = null;
+		try {
+			S46_C15005_Pipeline_Pipeline::convert( new Nife_StringBlob( 'not json {{{' ), 'x', 'json', 'org' );
+		} catch( S46_C15005_Pipeline_Exception $e ) {
+			$threw = $e->getMessage();
+		}
+		$this->assertNotNull( $threw, 'malformed json wrapped (pickle L4)' );
 	}
 
 	public function testBlobIsPushSink() {

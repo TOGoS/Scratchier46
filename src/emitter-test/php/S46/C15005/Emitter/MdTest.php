@@ -26,6 +26,8 @@ class S46_C15005_Emitter_MdTest extends TOGoS_SimplerTest_TestCase
 			"~~~\na\n```\nb\n~~~\n",
 			"```\nx\n\n```\n",
 			"| a | b |\n|---+---|\n| 1 | 2 |\n",
+			"- a\\\n  - b\n", // pickle H1: break-final item line above a nested item
+			"a\n\\\nc\n",     // pickle H2: lone-backslash line
 		];
 		foreach( $inputs as $i => $sourceText ) {
 			$doc1 = S46_C15005_Parser_Md::parseBlob( new Nife_StringBlob( $sourceText ), "in$i.md" );
@@ -103,5 +105,11 @@ class S46_C15005_Emitter_MdTest extends TOGoS_SimplerTest_TestCase
 						[ 'classRef' => $type.'Text', 'text' => 'u' ] ] ] ] ] ],
 		] );
 		$this->assertSame( "_u_\n", $md );
+	}
+
+	public function testHardBreakSameSpellingAsOrg() {
+		// Relocated from LineBreakTest: md uses the same ' \' hard-break idiom.
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( "first\\\nsecond\n" ), 'r.org' );
+		$this->assertSame( "first\\\nsecond\n", S46_C15005_Emitter_Md::emit( $doc ) );
 	}
 }

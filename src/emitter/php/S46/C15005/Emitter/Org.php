@@ -41,7 +41,7 @@ class S46_C15005_Emitter_Org
 				foreach( $node['children'] as $child ) {
 					if( $child['classRef'] === S46_C15005_Common_Nodetypes::HEADLINE ) {
 						$parts[] = str_repeat( '*', (int)($child['level'] ?? 1) )
-							.' '.self::inline( $child );
+							.' '.self::inlineLine( $child );
 					} else {
 						$block = self::block( $child, 0 );
 						if( $block !== null ) $parts[] = $block;
@@ -49,11 +49,11 @@ class S46_C15005_Emitter_Org
 				}
 				return $parts === [] ? null : implode( "\n\n", $parts );
 			case S46_C15005_Common_Nodetypes::PARAGRAPH:
-				$text = self::inline( $node );
+				$text = self::inlineLine( $node );
 				return $text === '' ? null : $text;
 			case S46_C15005_Common_Nodetypes::ITEM:
 				$indent = str_repeat( '  ', $depth );
-				$lines = [ $indent.( $node['marker'] ?? '-' ).' '.self::inline( $node ) ];
+				$lines = [ $indent.( $node['marker'] ?? '-' ).' '.self::inlineLine( $node ) ];
 				foreach( $node['children'] as $child ) {
 					if( $child['classRef'] === S46_C15005_Common_Nodetypes::ITEM ) {
 						$lines[] = self::block( $child, $depth + 1 );
@@ -88,9 +88,17 @@ class S46_C15005_Emitter_Org
 			default: // Generic/unknown: inline only; v1 org has no generic
 				// block syntax, so block children of unknown nodes are dropped
 				// (the html emitter keeps them; revisit with NodeType:Generic).
-				$text = self::inline( $node );
+				$text = self::inlineLine( $node );
 				return $text === '' ? null : $text;
 		}
+	}
+
+	/** Inline rendering whose trailing newline (from a block-final
+	 *  LineBreak) is dropped — the inter-block joiner supplies the newline,
+	 *  and an emitted blank line would close lists/items on reparse
+	 *  (pickle round 5 H1). Interior breaks are untouched. */
+	private static function inlineLine( array $node ) {
+		return rtrim( self::inline( $node ), "\n" );
 	}
 
 	/** Inline rendering of the node's known-inline children; block children

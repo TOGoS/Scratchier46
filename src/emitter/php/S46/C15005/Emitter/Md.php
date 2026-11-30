@@ -37,10 +37,10 @@ class S46_C15005_Emitter_Md
 				}
 				return $parts === [] ? null : implode( "\n\n", $parts );
 			case S46_C15005_Common_Nodetypes::PARAGRAPH:
-				$text = self::inline( $node );
+				$text = self::inlineLine( $node );
 				return $text === '' ? null : $text;
 			case S46_C15005_Common_Nodetypes::ITEM:
-				$lines = [ str_repeat( '  ', $depth ).( $node['marker'] ?? '-' ).' '.self::inline( $node ) ];
+				$lines = [ str_repeat( '  ', $depth ).( $node['marker'] ?? '-' ).' '.self::inlineLine( $node ) ];
 				foreach( $node['children'] ?? [] as $child ) {
 					if( S46_C15005_Common_Nodetypes::isInline( $child['classRef'] ?? '' ) ) continue;
 					$block = ( $child['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::ITEM
@@ -80,14 +80,21 @@ class S46_C15005_Emitter_Md
 				if( $node['close'] !== '' ) $out .= "\n".$node['close'];
 				return $out;
 			default:
-				$text = self::inline( $node );
+				$text = self::inlineLine( $node );
 				return $text === '' ? null : $text;
 		}
 	}
 
+	/** Trailing-soft-newline normalization for block assembly: a block-final
+	 *  LineBreak must not introduce a blank line (which would close lists or
+	 *  violate the single-final-newline canonical form). Pickle round 5 H1. */
+	private static function inlineLine( array $node ) {
+		return rtrim( self::inline( $node ), "\n" );
+	}
+
 	private static function headingLine( array $headline ) {
 		$hashes = str_repeat( '#', max( 1, min( 6, (int)( $headline['level'] ?? 1 ) ) ) );
-		$title = self::inline( $headline );
+		$title = self::inlineLine( $headline );
 		return $title === '' ? $hashes : $hashes.' '.$title; // no trailing space on empty headings
 	}
 

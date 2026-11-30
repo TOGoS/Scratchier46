@@ -14,7 +14,9 @@
  *    marker character is preserved for re-emission.
  *  - Other non-blank lines fold into the innermost open Item, or into a
  *    Paragraph (soft line breaks become single spaces — canonical for the
- *    round-trip fixpoint).
+ *    round-trip fixpoint; a line-final '\' instead ends the fold segment
+ *    and yields a LineBreak inline node, except on headline lines, where
+ *    the '\' stays literal text).
  *  - Blank lines close paragraphs and items.
  *  - Lines whose first non-blank char ('|', space or tab) start pipe Tables (rows split on
  *    '|'; separator rows all -/+/ :/space kept verbatim; cells trimmed plain

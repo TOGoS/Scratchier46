@@ -15,6 +15,14 @@ class S46_C15005_Emitter_HtmlTest extends TOGoS_SimplerTest_TestCase
 {
 	private const T = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
 
+	public function testLineBreakRendersAsBr() {
+		// Relocated from LineBreakTest (parser tests stay parser-only).
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( "first\\\nsecond\n" ), 'b.org' );
+		$html = S46_C15005_Emitter_Html::emit( $doc );
+		$this->assertTrue( strpos( $html, "<p>first<br>\nsecond</p>" ) !== false,
+			'hard break becomes <br> inside the paragraph: '.str_replace( "\n", '\\n', $html ) );
+	}
+
 	public function testGoldenFromParsedOrg() {
 		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob(
 			"* Top\n\nBody.\n\n- one\n  * two\n- three\n\n** Sub\n\nx\n" ), 'g.org' );

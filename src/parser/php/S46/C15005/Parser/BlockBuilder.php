@@ -327,11 +327,13 @@ abstract class S46_C15005_Parser_BlockBuilder
 
 	protected function partLoc( array $part ) {
 		$loc = $part['loc'];
-		$len = strlen( $part['text'] );
-		// Span just the trimmed text, not the full line's whitespace.
+		// Pickle M1: an ancestor span must cover its LineBreak child's byte,
+		// so the stripped backslash still counts as part of the part.
+		$endAbs = $part['absStart'] + strlen( $part['text'] );
+		if( !empty( $part['breakAfter'] ) ) $endAbs = max( $endAbs, $part['breakByte'] + 1 );
 		return S46_C15005_Common_SourceLocation::create(
 			$loc['source'], $part['absStart'], $loc['startLine'], $part['absStart'] - $loc['startByte'],
-			$part['absStart'] + $len, $loc['startLine'], $part['absStart'] + $len - $loc['startByte'] );
+			$endAbs, $loc['startLine'], $endAbs - $loc['startByte'] );
 	}
 
 	/** Fold parts with single spaces and run the format's inline parser,
@@ -353,11 +355,16 @@ abstract class S46_C15005_Parser_BlockBuilder
 			];
 			$segment = [];
 		}
-		if( $segment !== [] || $nodes === [] ) $nodes = array_merge( $nodes, $this->parseSegment( $segment ) );
+		if( $segment !== [] ) $nodes = array_merge( $nodes, $this->parseSegment( $segment ) );
 		return $nodes;
 	}
 
+	/** Fold+tokenize one segment; parts whose text is empty (pure-break
+	 *  lines, pickle H2) carry no content — skipping them keeps fold spaces
+	 *  out of adjacent Text and lets break-only segments vanish cleanly. */
 	private function parseSegment( array $parts ) {
+		$parts = array_values( array_filter( $parts, function ( $p ) { return $p['text'] !== ''; } ) );
+		if( $parts === [] ) return [];
 		$folded = '';
 		$regions = [];
 		foreach( $parts as $p ) {

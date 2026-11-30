@@ -47,6 +47,8 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 			"[[u][]]\n",
 			"# a comment\n#+TITLE: Doc\n\n| a | b |\n|---+---|\n| 1 | 2 |\n\n"
 			."#+begin_example\nraw |not| a table\n#+end_example\n",
+			"- a\\\n  - b\n",   // pickle H1: break-final item line above a nested item
+			"a\n\\\nc\n",        // pickle H2: lone-backslash line
 		];
 		foreach( $inputs as $i => $sourceText ) {
 			$doc1 = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $sourceText ), "in$i.org" );
@@ -102,6 +104,14 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 					[ 'classRef' => $type.'Text', 'text' => "ls -la\ncd .." ] ] ] ],
 		] );
 		$this->assertSame( "#+BEGIN_SRC sh\nls -la\ncd ..\n#+END_SRC\n", $org );
+	}
+
+	public function testHardBreakReemitIsByteExact() {
+		// Relocated from LineBreakTest (parser tests stay parser-only).
+		$src = "first\\\nsecond\n";
+		$this->assertSame( $src, S46_C15005_Emitter_Org::emit(
+			S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'r.org' ) ),
+			'backslash break re-emits byte-identically' );
 	}
 
 }

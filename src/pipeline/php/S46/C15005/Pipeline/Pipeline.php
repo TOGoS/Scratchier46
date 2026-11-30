@@ -41,7 +41,12 @@ class S46_C15005_Pipeline_Pipeline
 			],
 			'json' => [
 				'parse' => function ( $blob, $ref ) {
-					return S46_C15005_Common_JSON::parse( (string)$blob );
+					try {
+						return S46_C15005_Common_JSON::parse( (string)$blob );
+					} catch( Throwable $e ) { // garbage input speaks Pipeline_Exception too
+						throw new S46_C15005_Pipeline_Exception(
+							"Pipeline cannot parse 'json': ".$e->getMessage(), 0, $e );
+					}
 				},
 				'emit' => function ( $tree ) {
 					return (string)S46_C15005_Common_JSON::blob( $tree );

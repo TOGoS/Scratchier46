@@ -64,9 +64,10 @@ emit → parse is tested as a fixpoint, and an in-repo fixture plus a
 real-world 1.2 MB log verify source fidelity), and trees emit as JSON or
 HTML. Org parsing covers headlines, sections, paragraphs, lists, inline
 markup, pipe tables (column-group separators preserved), `#+` directives,
-`#+begin_X…#+end_X` literals, and comments. Remaining gaps: hard line
-breaks (fold to space), directive↔element association (a planned transform
-pass), tables inside markdown beyond the org syntax, and the HTML parser.
+hard line breaks (line-final `\` → LineBreak node), `#+begin_X…#+end_X`
+literals, and comments. Remaining gaps: directive↔element association (a
+planned transform pass), tables inside markdown beyond the org syntax, and
+the HTML parser.
 `vocab/c15005.tef` defines the node vocabulary; `AGENT-DEVLOG.md` carries
 the running agent notes.
 

@@ -263,3 +263,57 @@ convert() entry points, and blob() returning a lazy Nife_OutputBlob
 all the way down). Same-format convert() is the canonicalizing no-op
 (idempotence + org->org fixture byte-equality pinned in tests). Adding a
 format later = one registry entry.
+
+## 2026-11-29 - Pickle round 5 aftermath (LineBreak + Pipeline) - Master Qwen (Qwen3.8 Flash)
+
+(Update to the 205-line note above: LineBreak HAS landed since; the fold-
+to-space loss it describes is closed. This entry records the round-5 fixes.)
+
+HIGH fixes, both breaking the flagship parse->emit->parse fixpoint:
+- H1: a block-final LineBreak's "\n" leaked into inter-block joins; for
+  Items that blank line CLOSED the list on reparse, promoting children to
+  top level. Fix = inlineLine() (rtrim "\n") in Org/Md emitters at every
+  block-assembly site (PARAGRAPH, ITEM first line, SECTION headline,
+  default); interior breaks keep their newline (they start the next
+  physical line legitimately). Regression-pinned in both fixpoint input
+  lists ("- a\\\n  - b").
+- H2: a lone-'\' line (empty text after strip) contributed a phantom fold
+  space to the preceding Text ("a " != "a" on reparse drift) and an empty
+  Text('') node via the never-empty Inline fallback. Fix = parseSegment()
+  filters text==='' parts and returns [] for break-only segments; a
+  segment can then never underflow (callers append LineBreaks separately).
+- M1: parent Paragraph/Item spans under-reached their trailing LineBreak
+  child (ancestor-covers-children principle, round-4 M2 sibling); fixed in
+  partLoc() via max(textEnd, breakByte+1).
+
+Probe-verified after fixes: 8 drift-shape inputs (break+nested item, break
++continuation, lone backslash, trailing-at-EOF) x {org,md} all
+tree-stable AND byte-fixpoint. Corpus re-run: 2051/2051 still fixpoint,
+but node tally shows ZERO LineBreaks — the "one instance in the corpus"
+from earlier sessions was a misattribution: grep found 2 '.tef' lines
+ending '\' (StainedItems 8725, Parts 1042), and both sit in TEF HEADER
+regions as "key: value \" + tab-continued lines — TEF's multi-line-header
+spelling, owned by S0036's splitter, never fed to Parser_Org. (The 3rd
+hit is in a .org file outside the probe.) Hard-break support stays
+unit-test-pinned; no corpus behavior change from this feature. Two accepted canonicalizations surfaced:
+"- a\\\n  b" emits as "- a\\\nb" (continuation unindented; our parsers
+still fold it back into the item, fixpoint holds — strict CommonMark would
+not, noted as an md-emitter style debt), and the PRE-EXISTING (verified by
+stash-probe at HEAD~) md nested-item double indent ("  - b" -> "    - b"):
+block(child, depth+1) already self-indents and the pad loop adds more;
+stable, ugly, filed mentally for the transform/emitter polish pass.
+
+Docs: README gap list now says hard breaks DONE; Parser/Org.php grammar
+comment states the line-final-'\' rule + headline exception (titles keep
+'\' literal — matches real org, pickle P7 agreed). c289119's commit
+message overstates "heading lines yield LineBreak" — they do not; left in
+git history, corrected here.
+
+Pickle verdicts accepted: pipeline "safe to build on"; LineBreak now
+also. N1 pinned (assert exception message PREFIX, not just format-listing
+substring). L4 fixed properly, not just noted: garbage 'json' source now
+wraps into Pipeline_Exception (cause preserved), tested.
+
+Test hygiene (L2): LineBreakTest is now parser-only; its round-trip/html
+cases moved to OrgTest/MdTest/HtmlTest. 15 cases / 130 sub-cases / 358
+assertions; lint 34.

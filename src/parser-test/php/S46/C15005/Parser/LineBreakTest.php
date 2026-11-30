@@ -2,8 +2,9 @@
 
 /**
  * Tests for the org hard line-break node: a paragraph line ending in '\'
- * emits a LineBreak child instead of a fold space, surviving org and md
- * round-trips and rendering <br> in html.
+ * yields a LineBreak inline child instead of a fold space. Round-trip and
+ * html-render assertions live in the emitter test suites (parser tests
+ * stay parser-only).
  *
  * @see S46_C15005_Parser_BlockBuilder
  */
@@ -30,8 +31,8 @@ class S46_C15005_Parser_LineBreakTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testBackslashSpaceThenBreak() {
-		// org idiom: ' \' (space before backslash). Trailing spaces live in
-		// the text until the break strip runs; canonical emit re-adds them.
+		// org idiom: ' \' (space before backslash). The space is dropped at
+		// parse (canonical form keeps no trailing spaces before a break).
 		$kids = $this->para( "up \\\ndown\n" );
 		$this->assertSame( [ 'Text', 'LineBreak', 'Text' ], $this->refs( $kids ) );
 		$this->assertSame( 'up', $kids[0]['text'] );
@@ -45,29 +46,41 @@ class S46_C15005_Parser_LineBreakTest extends TOGoS_SimplerTest_TestCase
 
 	public function testBreakInsideItemText() {
 		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( "- a\\\n  b\n" ), 'i.org' );
-		$this->assertSame( [ 'Text', 'LineBreak', 'Text' ], $this->refs( $doc['children'][0]['children'] ) );
+		$kids = $doc['children'][0]['children'];
+		$this->assertSame( [ 'Text', 'LineBreak', 'Text' ], $this->refs( $kids ) );
+		$this->assertSame( [ 3, 4 ], [ $kids[1]['sourceLocation']['startByte'], $kids[1]['sourceLocation']['endByte'] ],
+			'the backslash byte at index 3 (after the "- ")' );
+	}
+
+	public function testTrailingBreakAboveNestedItemKeepsNesting() {
+		// Pickle round-5 H1 (tree side): the nested item must stay a CHILD
+		// of a break-ending item line; emit-side fixpoints live in the
+		// Emitter OrgTest/MdTest input lists.
+		$org = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( "- a\\\n  - b\n" ), 'n.org' );
+		$this->assertSame( [ 'Text', 'LineBreak', 'Item' ], $this->refs( $org['children'][0]['children'] ) );
+		$md = S46_C15005_Parser_Md::parseBlob( new Nife_StringBlob( "- a\\\n  - b\n" ), 'n.md' );
+		$this->assertSame( [ 'Text', 'LineBreak', 'Item' ], $this->refs( $md['children'][0]['children'] ) );
+	}
+
+	public function testLoneBackslashLineIsBreakOnly() {
+		// Pickle round-5 H2: a line that is just '\' contributes a LineBreak
+		// and NO stray fold space to neighbors.
+		$kids = $this->para( "a\n\\\nc\n" );
+		$this->assertSame( [ 'Text', 'LineBreak', 'Text' ], $this->refs( $kids ) );
+		$this->assertSame( 'a', $kids[0]['text'], 'no trailing fold space baked in' );
+		$this->assertSame( 'c', $kids[2]['text'] );
+	}
+
+	public function testParentSpanCoversTrailingBreak() {
+		// Pickle round-5 M1: the paragraph must span through its LineBreak.
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( "first\\\n" ), 's.org' );
+		$para = $doc['children'][0];
+		$this->assertSame( [ 0, 6 ], [ $para['sourceLocation']['startByte'], $para['sourceLocation']['endByte'] ],
+			'includes the backslash byte at 5..6' );
 	}
 
 	public function testBreakBeforeInlineStillParsesInline() {
 		$kids = $this->para( "see *b*\\\nafter\n" );
 		$this->assertSame( [ 'Text', 'Strong', 'LineBreak', 'Text' ], $this->refs( $kids ) );
-	}
-
-	public function testOrgRoundTripStable() {
-		$src = "first\\\nsecond\n";
-		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'r.org' );
-		$out = S46_C15005_Emitter_Org::emit( $doc );
-		$this->assertSame( $src, $out, 'backslash break re-emits byte-identically' );
-		$again = S46_C15005_Emitter_Org::emit( S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $out ), 'r.org' ) );
-		$this->assertSame( $out, $again );
-	}
-
-	public function testMdRoundTripAndHtml() {
-		$src = "first\\\nsecond\n";
-		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'r.org' );
-		$md = S46_C15005_Emitter_Md::emit( $doc );
-		$this->assertSame( "first\\\nsecond\n", $md, 'md uses the same hard-break spelling' );
-		$html = S46_C15005_Emitter_Html::emit( $doc );
-		$this->assertTrue( strpos( $html, 'first<br>' . "\n" . 'second' ) !== false, 'html gets a br' );
 	}
 }

@@ -31,6 +31,7 @@ class S46_C15005_Common_Nodetypes
 	public const CODE_SPAN = self::SPACE.'NodeType:CodeSpan';
 	public const LINK = self::SPACE.'NodeType:Link';
 	public const IMAGE = self::SPACE.'NodeType:Image';
+	public const LINE_BREAK = self::SPACE.'NodeType:LineBreak';
 
 	/**
 	 * Whether a classRef denotes an INLINE node type. Emitters must filter
@@ -42,6 +43,7 @@ class S46_C15005_Common_Nodetypes
 		return in_array( $classRef, [
 			self::TEXT, self::STRONG, self::EMPHASIS, self::UNDERLINE,
 			self::STRIKE_THROUGH, self::CODE_SPAN, self::LINK, self::IMAGE,
+			self::LINE_BREAK,
 		], true );
 	}
 

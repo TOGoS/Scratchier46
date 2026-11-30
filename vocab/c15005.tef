@@ -76,6 +76,11 @@ the url when no description was given.
 short-description: inline image (org ![[target][alt]])
 Like Link; children hold the alt/description text.
 
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:LineBreak
+short-description: inline hard line break (source: line-final '\')
+No children; its sourceLocation spans the backslash byte. Emitted as '\'
++ newline by org/markdown, '<br>' by html.
+
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Generic
 short-description: unrecognized markup, carried through
 Same shape as understood nodes (classRef/children/xmlAttrs/sourceLocation).

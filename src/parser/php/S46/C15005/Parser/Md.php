@@ -69,7 +69,7 @@ class S46_C15005_Parser_Md extends S46_C15005_Parser_BlockBuilder
 			$indent = strlen( $m[1][0] );
 			$this->finishParagraph();
 			$this->openItem( $indent, $m[2][0],
-				$this->part( $m[3][0], $loc, $m[3][1] ), $loc );
+				$this->contentPart( $m[3][0], $loc, $m[3][1] ), $loc );
 			return false;
 		}
 		$this->contentLine( $text, $loc );

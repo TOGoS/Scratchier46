@@ -84,7 +84,7 @@ class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 		if( preg_match( self::ITEM_RE, $text, $m, PREG_OFFSET_CAPTURE ) ) {
 			$this->finishParagraph();
 			$this->openItem( strlen( $m[1][0] ), $m[2][0],
-				$this->part( $m[3][0], $loc, $m[3][1] ), $loc );
+				$this->contentPart( $m[3][0], $loc, $m[3][1] ), $loc );
 			return false;
 		}
 		$this->contentLine( $text, $loc );

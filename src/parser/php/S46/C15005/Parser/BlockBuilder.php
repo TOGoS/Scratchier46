@@ -141,7 +141,8 @@ abstract class S46_C15005_Parser_BlockBuilder
 		if( $this->items !== [] ) $this->finishItemText(); // parent's text ends where a child begins
 		$this->items[] = [
 			'indent' => $indent, 'marker' => $marker,
-			'parts' => $contentPart['text'] === '' ? [] : [ $contentPart ],
+			'parts' => ( $contentPart['text'] === '' && empty( $contentPart['breakAfter'] ) )
+				? [] : [ $contentPart ],
 			'startLoc' => $loc, 'endLoc' => $loc,
 		];
 		$this->emitNode( S46_C15005_Common_Events::OPEN, [
@@ -162,14 +163,30 @@ abstract class S46_C15005_Parser_BlockBuilder
 	}
 
 	protected function contentLine( $raw, array $loc ) {
-		$part = $this->part( $raw, $loc, 0 );
-		if( $part['text'] === '' ) return;
+		$part = $this->contentPart( $raw, $loc, 0 );
+		if( $part['text'] === '' && empty( $part['breakAfter'] ) ) return;
 		if( $this->items !== [] ) {
 			$top = count( $this->items ) - 1;
 			$this->items[$top]['parts'][] = $part;
 		} else {
 			$this->paraParts[] = $part;
 		}
+	}
+
+	/**
+	 * A text segment plus org's hard-line-break marker: raw text ending in
+	 * '\' (after trailing-space trim) yields a part flagged breakAfter with
+	 * the backslash's absolute byte, so inlineNodes() can emit a LineBreak.
+	 */
+	protected function contentPart( $raw, array $loc, $lineOffset ) {
+		$p = $this->part( $raw, $loc, $lineOffset );
+		$body = rtrim( $raw );
+		if( substr( $body, -1 ) === '\\' ) {
+			$p['text'] = rtrim( substr( $body, 0, -1 ) );
+			$p['breakAfter'] = true;
+			$p['breakByte'] = $loc['startByte'] + $lineOffset + strlen( $body ) - 1;
+		}
+		return $p;
 	}
 
 	protected function finishLineContent() {
@@ -317,8 +334,30 @@ abstract class S46_C15005_Parser_BlockBuilder
 			$part['absStart'] + $len, $loc['startLine'], $part['absStart'] + $len - $loc['startByte'] );
 	}
 
-	/** Fold parts with single spaces and run the format's inline parser. */
+	/** Fold parts with single spaces and run the format's inline parser,
+	 *  splitting at hard-break parts and emitting LineBreak nodes between. */
 	protected function inlineNodes( array $parts ) {
+		$nodes = [];
+		$segment = [];
+		foreach( $parts as $p ) {
+			$segment[] = $p;
+			if( empty( $p['breakAfter'] ) ) continue;
+			$nodes = array_merge( $nodes, $this->parseSegment( $segment ) );
+			$b = $p['breakByte'];
+			$loc = $p['loc'];
+			$nodes[] = [
+				'classRef' => S46_C15005_Common_Nodetypes::LINE_BREAK,
+				'sourceLocation' => S46_C15005_Common_SourceLocation::create(
+					$loc['source'], $b, $loc['startLine'], $b - $loc['startByte'],
+					$b + 1, $loc['startLine'], $b + 1 - $loc['startByte'] ),
+			];
+			$segment = [];
+		}
+		if( $segment !== [] || $nodes === [] ) $nodes = array_merge( $nodes, $this->parseSegment( $segment ) );
+		return $nodes;
+	}
+
+	private function parseSegment( array $parts ) {
 		$folded = '';
 		$regions = [];
 		foreach( $parts as $p ) {

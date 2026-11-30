@@ -112,6 +112,7 @@ class S46_C15005_Emitter_Org
 	private static function inlineChild( array $child ) {
 		$classRef = $child['classRef'] ?? '';
 		if( $classRef === S46_C15005_Common_Nodetypes::TEXT ) return $child['text'] ?? '';
+		if( $classRef === S46_C15005_Common_Nodetypes::LINE_BREAK ) return "\\\n";
 		$body = self::inline( $child );
 		$url = $child['url'] ?? '';
 		// Links/images may legitimately carry an empty description ([[u][]]

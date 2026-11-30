@@ -154,6 +154,7 @@ class S46_C15005_Emitter_Html
 		if( $classRef === S46_C15005_Common_Nodetypes::TEXT ) {
 			return self::escape( $child['text'] ?? '' );
 		}
+		if( $classRef === S46_C15005_Common_Nodetypes::LINE_BREAK ) return "<br>\n";
 		$body = self::inline( $child );
 		switch( $classRef ) {
 			case S46_C15005_Common_Nodetypes::STRONG: return '<strong>' . $body . '</strong>';

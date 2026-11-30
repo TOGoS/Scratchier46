@@ -81,6 +81,11 @@ class S46_C15005_Emitter_Html
 	}
 
 	private static function block( array $node ) {
+		if( ( $node['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::WARNING ) {
+			return '<div class="c15005-warning" data-location="'
+				. self::escape( S46_C15005_Common_SourceLocation::toString( $node['sourceLocation'] ?? [] ) )
+				. '">' . self::escape( $node['message'] ?? 'warning' ) . '</div>';
+		}
 		// Affiliated directives render as comments glued around the body,
 		// mirroring the standalone-directive encoding (id/caption promotion
 		// is a later nicety; nothing is lost meanwhile).

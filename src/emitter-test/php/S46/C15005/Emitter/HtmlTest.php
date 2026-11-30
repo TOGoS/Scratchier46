@@ -23,6 +23,16 @@ class S46_C15005_Emitter_HtmlTest extends TOGoS_SimplerTest_TestCase
 			'hard break becomes <br> inside the paragraph: '.str_replace( "\n", '\\n', $html ) );
 	}
 
+	public function testWarningRendersVisiblyInHtml() {
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob(
+			":PROPERTIES:\nbad line\n:END:\n" ), 'w.org' );
+		$html = S46_C15005_Emitter_Html::emit( $doc );
+		$this->assertTrue( strpos( $html, '<div class="c15005-warning"' ) !== false,
+			'warning visible: '.str_replace( "\n", '\\n', $html ) );
+		$this->assertTrue( strpos( $html, 'data-location="L2C1...L2C9"' ) !== false, 'span shown' );
+		$this->assertTrue( strpos( $html, 'bad line' ) !== false, 'message shown' );
+	}
+
 	public function testDrawerRendersAsPropertyComments() {
 		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob(
 			":PROPERTIES:\n:CUSTOM_ID: abc\n:STATUS:\n:END:\n" ), 'd.org' );

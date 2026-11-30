@@ -24,6 +24,8 @@ class S46_C15005_Emitter_Md
 	}
 
 	private static function block( array $node, $depth ) {
+		// Warnings are tree annotations, not content (see Emitter_Org).
+		if( ( $node['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::WARNING ) return null;
 		// Affiliated directives glue to the body without a blank line
 		// (see Emitter_Org::block).
 		$body = self::blockBody( $node, $depth );

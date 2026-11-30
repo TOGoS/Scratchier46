@@ -406,3 +406,41 @@ for now — recorded gap; v1 only recognizes PROPERTIES.
 
 html: drawer -> <header class="metadata" data-flavor="propertiesDrawer">
 with ':KEY: value' comments (CUSTOM_ID->id= promotion still a nicety).
+
+## 2026-11-29 - Warning nodes: recovery becomes visible - Master Qwen (Qwen3.8 Flash), architect's idea
+
+Architect: malformed-but-recoverable input (e.g. bogus drawer lines)
+should emit a warning NODE into the stream -- collectable, escalatable,
+or just rendered so humans see it. Agreed; implemented as NodeType:Warning
+{message, sourceLocation spanning the offending region}.
+
+Key design decision: warnings are ANNOTATIONS, not content. org/md
+emitters render nothing for them (block() early-returns null) so the
+byte-stability guarantees are untouched and re-parsing emitted text
+simply yields a clean tree; html renders a visible
+<div class="c15005-warning" data-location="L2C1...L2C9">; the
+Common_Diagnostics collector walks ANY tree generically (children,
+affiliated lists -- everywhere) and summarize() prints the
+toString()-grammar locations; Pipeline::convertStrict turns "had to
+recover" into a Pipeline_Exception, Pipeline::warnings() just counts.
+
+Sites (org parser only so far): drawer demotions (bogus entry line --
+points at that line; blank/EOF before :END: -- spans the whole run),
+unclosed #+begin_X at EOF, stray #+end_X with no open block (the line
+still becomes a directive; orphan-ness is the oddity). NOT warned: bare
+':END:' lines outside any drawer (indistinguishable from prose --
+honest silence), and the ':PROPERTIES:' nested-as-entry case (org's own
+drawer lexer reads it as an entry too, arguably).
+
+Corpus pay-off: 3DPrintingLog.org emits exactly TWO warnings, both real
+hand-edit accidents the silent recovery was hiding:
+L12541 :PROPERTIES: ... three CUSTOM_IDs ... then a SECOND :PROPERTIES:
+and a blank (no :END: at all) -> whole run demoted to prose; and the
+known L17661 Z_OFFSET-missing-colon line. TEF probe bodies: 0 warnings
+(the 2051 clean fixpoints stay clean). Kitchen-sink fixture pinned
+warning-free in FidelityTest.
+
+Tree-order note: the warning is emitted at the moment of recovery, i.e.
+BEFORE the recovered paragraph closes -> children read [Warning,
+Paragraph]; unclosed-literal flushes first then warns ([OrgLiteral,
+Warning]). Documented in vocab; tests pin both orders.

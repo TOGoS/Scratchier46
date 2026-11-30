@@ -102,6 +102,26 @@ class S46_C15005_Pipeline_Pipeline
 	}
 
 	/**
+	 * Convert, but refuse sources the parsers had to recover from:
+	 * parser Warning nodes (see Common_Diagnostics) become a hard error.
+	 */
+	public static function convertStrict( Nife_Blob $source, $sourceRef, $from, $to ) {
+		$tree = self::tree( $source, $sourceRef, $from );
+		$warnings = S46_C15005_Common_Diagnostics::collect( $tree );
+		if( $warnings !== [] ) {
+			throw new S46_C15005_Pipeline_Exception(
+				count( $warnings )." parse warning(s):\n"
+				. S46_C15005_Common_Diagnostics::summarize( $warnings ) );
+		}
+		return self::text( $tree, $to );
+	}
+
+	/** @return array parser Warning nodes for this source (empty = clean). */
+	public static function warnings( Nife_Blob $source, $sourceRef, $from ) {
+		return S46_C15005_Common_Diagnostics::collect( self::tree( $source, $sourceRef, $from ) );
+	}
+
+	/**
 	 * Push-sink-compatible converted blob; nothing is converted until
 	 * writeTo is called (and the echo path stays unbuffered — OutputBlob
 	 * specializes for it).

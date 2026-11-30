@@ -98,6 +98,23 @@ class S46_C15005_Pipeline_PipelineTest extends TOGoS_SimplerTest_TestCase
 			new Nife_StringBlob( $json ), 't', 'json', 'org' ), 'json->org re-emits canonical' );
 	}
 
+	public function testStrictModeEscalatesWarnings() {
+		$src = ":PROPERTIES:\nbad line\n:END:\n";
+		$this->assertSame( 1, count( S46_C15005_Pipeline_Pipeline::warnings(
+			new Nife_StringBlob( $src ), 'w', 'org' ) ) );
+		$threw = null;
+		try {
+			S46_C15005_Pipeline_Pipeline::convertStrict( new Nife_StringBlob( $src ), 'w', 'org', 'org' );
+		} catch( S46_C15005_Pipeline_Exception $e ) {
+			$threw = $e->getMessage();
+		}
+		$this->assertNotNull( $threw, 'strict mode refuses recovering parses' );
+		$this->assertTrue( strpos( $threw, 'L2C1...L2C9' ) !== false, 'summary carries locations: '.$threw );
+		// clean input passes
+		$this->assertSame( "text\n", S46_C15005_Pipeline_Pipeline::convertStrict(
+			new Nife_StringBlob( "text\n" ), 'c', 'org', 'org' ) );
+	}
+
 	public function testBlobIsPushSink() {
 		$blob = S46_C15005_Pipeline_Pipeline::blob(
 			new Nife_StringBlob( "hi\n" ), 't', 'md', 'html' );

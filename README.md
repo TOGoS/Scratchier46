@@ -68,7 +68,10 @@ hard line breaks (line-final `\` → LineBreak node), `#+begin_X…#+end_X`
 literals, `:PROPERTIES:` drawers (as Metadata/Property nodes, delimiter
 spelling verbatim), and comments; `Parser_OrgTransform::associate` (applied
 by the pipeline) attaches affiliated keywords to their elements and wraps
-file-keyword preambles in Metadata nodes. Remaining gaps: the HTML parser,
+file-keyword preambles in Metadata nodes. Recoverable malformed input
+(bogus drawer lines, unclosed blocks) demotes to verbatim prose and leaves
+a Warning annotation node — invisible in org/md text, visible in html,
+escalatable via `Pipeline::convertStrict`. Remaining gaps: the HTML parser,
 tables inside markdown beyond the org syntax, and named (non-properties)
 drawers.
 `vocab/c15005.tef` defines the node vocabulary; `AGENT-DEVLOG.md` carries

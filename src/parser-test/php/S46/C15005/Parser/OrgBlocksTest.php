@@ -69,14 +69,15 @@ class S46_C15005_Parser_OrgBlocksTest extends TOGoS_SimplerTest_TestCase
 		$this->assertSame( "#+BEGIN_SRC sh", $lit['open'] );
 		$this->assertSame( 'echo hi', $lit['text'] );
 		$unclosed = $this->parse( "#+begin_quote\nq line\n" );
-		$this->assertSame( [ 'OrgLiteral' ], $this->refs( $unclosed['children'] ) );
+		$this->assertSame( [ 'OrgLiteral', 'Warning' ], $this->refs( $unclosed['children'] ),
+			'EOF flush annotates the oddity now' );
 		$this->assertSame( '', $unclosed['children'][0]['close'], 'EOF closes with empty close line' );
 	}
 
 	public function testOrphanEndIsPlainDirective() {
 		$doc = $this->parse( "#+end_evil\n" );
-		$this->assertSame( [ 'OrgDirective' ], $this->refs( $doc['children'] ) );
-		$this->assertSame( 'end_evil', $doc['children'][0]['keyword'] );
+		$this->assertSame( [ 'Warning', 'OrgDirective' ], $this->refs( $doc['children'] ) );
+		$this->assertSame( 'end_evil', $doc['children'][1]['keyword'] );
 	}
 
 	public function testParsesPipeTableWithHeaderSeparator() {

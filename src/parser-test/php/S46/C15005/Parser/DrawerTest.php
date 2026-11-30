@@ -56,15 +56,16 @@ class S46_C15005_Parser_DrawerTest extends TOGoS_SimplerTest_TestCase
 		// a blank line (or non-entry line) before :END: means it was not a
 		// drawer after all: nothing is lost, the lines become paragraph text
 		$doc = $this->parse( ":PROPERTIES:\nnot a prop line\n\nmore\n" );
-		$this->assertSame( [ 'Paragraph', 'Paragraph' ], $this->refs( $doc['children'] ) );
+		$this->assertSame( [ 'Warning', 'Paragraph', 'Paragraph' ], $this->refs( $doc['children'] ),
+			'recovery now warns (see WarningTest)' );
 		$this->assertTrue(
-			strpos( $doc['children'][0]['children'][0]['text'] ?? '', ':PROPERTIES: not a prop line' ) !== false,
+			strpos( $doc['children'][1]['children'][0]['text'] ?? '', ':PROPERTIES: not a prop line' ) !== false,
 			'replayed text kept verbatim' );
 	}
 
 	public function testNoEndAtAllAtEofFallsBack() {
 		$doc = $this->parse( ":PROPERTIES:\n:k: v\n" );
-		$this->assertSame( [ 'Paragraph' ], $this->refs( $doc['children'] ), 'EOF without :END:' );
+		$this->assertSame( [ 'Warning', 'Paragraph' ], $this->refs( $doc['children'] ), 'EOF without :END:' );
 	}
 
 	public function testPropertySpansCoverTheirLines() {
@@ -82,8 +83,8 @@ class S46_C15005_Parser_DrawerTest extends TOGoS_SimplerTest_TestCase
 		// corpus shape: a Z_OFFSET line missing its leading colon
 		$src = ":PROPERTIES:\n:CUSTOM_ID: abc\nZ_OFFSET: -0.1mm\n:END:\n";
 		$doc = $this->parse( $src );
-		$this->assertSame( [ 'Paragraph' ], $this->refs( $doc['children'] ) );
-		$text = $doc['children'][0]['children'][0]['text'] ?? '';
+		$this->assertSame( [ 'Warning', 'Paragraph' ], $this->refs( $doc['children'] ) );
+		$text = $doc['children'][1]['children'][0]['text'] ?? '';
 		$this->assertSame( 1, substr_count( $text, ':PROPERTIES:' ), 'replayed exactly once' );
 		$this->assertTrue( strpos( $text, ':END:' ) !== false, 'the END line is not dropped' );
 		$this->assertSame( 1, substr_count( $text, ':CUSTOM_ID: abc' ) );

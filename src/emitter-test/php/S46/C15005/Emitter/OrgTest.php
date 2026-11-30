@@ -127,6 +127,18 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 			'drawer survives the md emitter intact: '.str_replace( "\n", '\\n', $md ) );
 	}
 
+	public function testWarningsAreInvisibleInOrgAndMdText() {
+		// 'bad line' is not ':key: value': recovery (paragraph replay) plus
+		// a Warning node -- but emitted text must not change one byte
+		$src = ":PROPERTIES:\nbad line\n:END:\n";
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'w.org' );
+		$org = S46_C15005_Emitter_Org::emit( $doc );
+		$this->assertSame( ":PROPERTIES: bad line :END:\n", $org );
+		$this->assertTrue( strpos( $org, 'arning' ) === false, 'no warning trace in org' );
+		$this->assertTrue( strpos( S46_C15005_Emitter_Md::emit( $doc ), 'arning' ) === false,
+			'none in md either' );
+	}
+
 	public function testAssociatedTreeEmitsByteIdentically() {
 		// The transform pass is emission-invisible for canonical input: a
 		// named/captioned table with adjacent directive lines (the natural

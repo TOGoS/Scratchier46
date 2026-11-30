@@ -35,6 +35,9 @@ class S46_C15005_Emitter_Org
 	}
 
 	private static function block( array $node, $depth ) {
+		// Warnings are tree annotations, not content: org/md text must not
+		// change (byte-stability), consumers collect them instead.
+		if( ( $node['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::WARNING ) return null;
 		// Affiliated directives (set by Parser_OrgTransform) glue to the
 		// body without a blank line: before-run above, after-run below.
 		$body = self::blockBody( $node, $depth );

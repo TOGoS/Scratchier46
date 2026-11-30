@@ -57,6 +57,11 @@ class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 	protected function dispatchLine( $text, array $loc ) {
 		if( $this->block !== null ) return $this->blockLine( $text, $loc );
 		if( $this->drawer !== null ) return $this->drawerLine( $text, $loc );
+		if( preg_match( self::BLOCK_END_RE, $text ) ) {
+			// reachable only with no open block: the line still becomes a
+			// directive (nothing dropped), but the oddity is annotated
+			$this->warn( 'block-end directive without matching begin: '.$text, $loc );
+		}
 		if( self::isTableLine( $text ) ) {
 			$this->tableLine( $text, $loc );
 			return false;
@@ -141,11 +146,24 @@ class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 
 	protected function finalizeOpenBlocks() {
 		if( $this->block !== null ) {
+			$open = $this->block['open'];
+			$span = $this->mergeLoc( $this->block['startLoc'], $this->block['lastLoc'] );
 			$this->emitLiteral( '', $this->block['lastLoc'] );
+			$this->warn( 'unclosed block, no matching #+end at end of file: '.$open, $span );
 		}
 		if( $this->drawer !== null ) {
+			$this->warn( 'property drawer ended without :END: (end of file)', $this->drawerSpan() );
 			$this->replayDrawer( [] ); // EOF without ':END:' was only prose
 		}
+	}
+
+	/** Emit a recoverable-input diagnostic node (see vocab NodeType:Warning). */
+	private function warn( $message, array $loc ) {
+		$this->emitNode( S46_C15005_Common_Events::OPEN_CLOSE, [
+			'classRef' => S46_C15005_Common_Nodetypes::WARNING,
+			'message' => $message,
+			'sourceLocation' => $loc,
+		] );
 	}
 
 	/**
@@ -159,11 +177,18 @@ class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 			return false;
 		}
 		if( $this->isBlank( $text ) ) {
+			$this->warn( 'property drawer ended without :END:', $this->drawerSpan() );
 			$this->replayDrawer( [ [ $text, $loc ] ] ); // unterminated: prose
 			return true; // the blank still counts as a blank line
 		}
 		$this->drawer['lines'][] = [ $text, $loc ];
 		return false;
+	}
+
+	/** Span over the drawer lines collected so far (open line .. last). */
+	private function drawerSpan() {
+		$lines = $this->drawer['lines'];
+		return $this->mergeLoc( $lines[0][1], $lines[count( $lines ) - 1][1] );
 	}
 
 	/** Close the open drawer as a Metadata node, or demote it to prose. */
@@ -174,6 +199,7 @@ class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 			if( !preg_match( self::DRAWER_PROP_RE, $pair[0], $m ) ) {
 				// a bogus entry poisons the run: replay collects from
 				// $this->drawer itself; $extra is only the current line
+				$this->warn( "property drawer line is not ':key: value': ".$pair[0], $pair[1] );
 				$this->replayDrawer( [ [ $closeText, $endLoc ] ] );
 				return;
 			}

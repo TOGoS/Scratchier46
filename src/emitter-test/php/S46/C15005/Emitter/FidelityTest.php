@@ -56,6 +56,12 @@ class S46_C15005_Emitter_FidelityTest extends TOGoS_SimplerTest_TestCase
 		$this->assertTrue( $found, 'cell "x\\y" survives verbatim (no escape processing)' );
 	}
 
+	public function testKitchenSinkIsWarningFree() {
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $this->fixture() ), 'ks.org' );
+		$ws = S46_C15005_Common_Diagnostics::collect( $doc );
+		$this->assertSame( [], $ws, 'fixture stays clean: '.S46_C15005_Common_Diagnostics::summarize( $ws ) );
+	}
+
 	public function testRoundTripFidelity() {
 		$src = $this->fixture();
 		$doc1 = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'ks.org' );

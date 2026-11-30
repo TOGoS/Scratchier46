@@ -27,6 +27,7 @@ class S46_C15005_Common_Nodetypes
 	public const LINE_BREAK = self::SPACE.'NodeType:LineBreak';
 	public const METADATA = self::SPACE.'NodeType:Metadata';
 	public const PROPERTY = self::SPACE.'NodeType:Property';
+	public const WARNING = self::SPACE.'NodeType:Warning';
 	public const STRONG = self::SPACE.'NodeType:Strong';
 	public const EMPHASIS = self::SPACE.'NodeType:Emphasis';
 	public const UNDERLINE = self::SPACE.'NodeType:Underline';

@@ -51,6 +51,13 @@ as indented continuation lines.
 short-description: literal inline text
 Carries Attr:text.
 
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:LineBreak
+short-description: inline hard line break (source: line-final '\')
+No children; its sourceLocation spans the backslash byte only. Emitted as
+'\' + newline by org/md, <br> by html. Lives in the isInline() whitelist so
+emitters keep it inside inline runs (adding a new inline type is exactly a
+two-place change: constant + whitelist).
+
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Strong
 short-description: bold inline span (org *t*)
 Children: inline nodes (v1: just Text; no nesting inside spans yet).
@@ -75,11 +82,6 @@ the url when no description was given.
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Image
 short-description: inline image (org ![[target][alt]])
 Like Link; children hold the alt/description text.
-
-=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:LineBreak
-short-description: inline hard line break (source: line-final '\')
-No children; its sourceLocation spans the backslash byte. Emitted as '\'
-+ newline by org/markdown, '<br>' by html.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Generic
 short-description: unrecognized markup, carried through

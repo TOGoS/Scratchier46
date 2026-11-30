@@ -24,6 +24,7 @@ class S46_C15005_Common_Nodetypes
 	public const ORG_DIRECTIVE = self::SPACE.'NodeType:OrgDirective';
 	public const ORG_LITERAL = self::SPACE.'NodeType:OrgLiteral';
 	public const COMMENT = self::SPACE.'NodeType:Comment';
+	public const LINE_BREAK = self::SPACE.'NodeType:LineBreak';
 	public const STRONG = self::SPACE.'NodeType:Strong';
 	public const EMPHASIS = self::SPACE.'NodeType:Emphasis';
 	public const UNDERLINE = self::SPACE.'NodeType:Underline';
@@ -31,7 +32,6 @@ class S46_C15005_Common_Nodetypes
 	public const CODE_SPAN = self::SPACE.'NodeType:CodeSpan';
 	public const LINK = self::SPACE.'NodeType:Link';
 	public const IMAGE = self::SPACE.'NodeType:Image';
-	public const LINE_BREAK = self::SPACE.'NodeType:LineBreak';
 
 	/**
 	 * Whether a classRef denotes an INLINE node type. Emitters must filter

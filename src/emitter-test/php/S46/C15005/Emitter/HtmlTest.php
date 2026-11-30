@@ -23,6 +23,16 @@ class S46_C15005_Emitter_HtmlTest extends TOGoS_SimplerTest_TestCase
 			'hard break becomes <br> inside the paragraph: '.str_replace( "\n", '\\n', $html ) );
 	}
 
+	public function testAssociatedDirectivesRenderAsGluedComments() {
+		$assoc = S46_C15005_Parser_OrgTransform::associate( S46_C15005_Parser_Org::parseBlob(
+			new Nife_StringBlob( "#+TITLE: Doc\n\n#+NAME: t1\n| a |\n#+TBLFM: x\n" ), 'h.org' ) );
+		$html = S46_C15005_Emitter_Html::emit( $assoc );
+		$this->assertTrue( strpos( $html, '<header class="metadata"><!-- #+TITLE: Doc -->' ) !== false,
+			'wrapper becomes metadata header: '.str_replace( "\n", '\\n', $html ) );
+		$this->assertTrue( strpos( $html, "<!-- #+NAME: t1 -->\n<table" ) !== false, 'before-run glues' );
+		$this->assertTrue( strpos( $html, "</table>\n<!-- #+TBLFM: x -->" ) !== false, 'after-run glues' );
+	}
+
 	public function testGoldenFromParsedOrg() {
 		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob(
 			"* Top\n\nBody.\n\n- one\n  * two\n- three\n\n** Sub\n\nx\n" ), 'g.org' );

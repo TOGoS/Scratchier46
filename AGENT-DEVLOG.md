@@ -317,3 +317,54 @@ wraps into Pipeline_Exception (cause preserved), tested.
 Test hygiene (L2): LineBreakTest is now parser-only; its round-trip/html
 cases moved to OrgTest/MdTest/HtmlTest. 15 cases / 130 sub-cases / 358
 assertions; lint 34.
+
+## 2026-11-29 - Transform pass: association lands (and TEF header fact-check) - Master Qwen (Qwen3.8 Flash)
+
+Architect fact-check: in TEF, header continuation needs only the NEXT
+line's leading whitespace -- a trailing '\' is NOT the trigger and is
+literal value content ("backslash at the end of first line is part of the
+value, right?" -- confirmed against TEFParser.java: HEADER_VALUE emits it
+like any byte; the corpus's '\ '-ending headers are just a personal style
+that happens to read well in joined values). Also noted: a TEF reader
+could eventually ride our BlockBuilder architecture (parser/emitter split
++ byte-span discipline) to read vocab files, but is out of C15005 scope.
+
+New Parser_OrgTransform::associate(tree) -- pure tree->tree pass, idempotent,
+opt-in: Parser_Org::parseBlob stays syntax-honest (every '#+' line a
+free-standing OrgDirective; existing tree-shape tests untouched). The pass:
+- affiliated runs (NAME, TBLNAME, CAPTION, LABEL, ATTR_* prefix patterns;
+  case-insensitive match, verbatim spelling kept because the node itself
+  is moved wholesale -- no re-encoding) attach onto the NEXT block among
+  Paragraph/Table/CodeBlock/OrgLiteral via an `affiliated` property list;
+  a blank line or any intervening block breaks adjacency (real org rule,
+  checked via endLine+1==startLine on the source spans);
+- TBLFM attaches to the ADJACENT PRECEDING Table as `affiliatedAfter`;
+- a leading run of file-keywords (TITLE/DATE/AUTHOR/EMAIL/DESCRIPTION/
+  KEYWORDS/LANGUAGE/OPTIONS) collapses into a new NodeType:Metadata
+  wrapper (flavor 'orgHeader', children = verbatim directives, span
+  covers all); mid-document file-keywords stay free-standing (they don't
+  mean anything there -- org's own rule).
+Unknown keywords ALWAYS stay standalone: unparseable intent is never
+invented.
+
+Emitters: block() is now a thin wrapper (Org/Md/Html) around renamed
+blockBody(): affiliated lines glue to the body without blank separators
+(implode "\n"), which is exactly what canonical org text looks like
+adjacent -- so parse+associate+emit re-emits canonical sources
+BYTE-IDENTICALLY (new OrgTest/MdTest pins; html renders them as comments
+in place; id/caption promotion for html is a later nicety).
+Pipeline registry: org 'parse' now composes parseBlob->associate (md never
+emits directives, unaffected); json transport carries affiliated/Metadata
+as ordinary properties -- org->json->org tested.
+
+Corpus: tef_probe rewritten to the associated flow -- 2051/2051 text
+fixpoints, 0 failures; all 13 corpus OrgDirectives now live inside
+affiliated lists (Metadata: 0 -- TEF entry bodies carry no '#+TITLE'
+preambles, unsurprising); 3DPrintingLog.org: 37 affiliated + 12
+affiliatedAfter associations, tree-equal and byte-fixpoint.
+
+Accepted non-byte-preserving normalizations (documented, still fixpoints):
+blank-line-separated preamble directives ('#+TITLE: A\n\n#+DATE: B') get
+glued into one Metadata block, and affiliated runs separated by blanks
+from their target are NOT associated (adjacency is required) so the
+blank-line form remains canonical-drift-free only from the FIRST emit.

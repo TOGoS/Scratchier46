@@ -85,6 +85,19 @@ class S46_C15005_Pipeline_PipelineTest extends TOGoS_SimplerTest_TestCase
 		$this->assertNotNull( $threw, 'malformed json wrapped (pickle L4)' );
 	}
 
+	public function testConversionIncludesAssociationPass() {
+		// Pipeline trees are associated: named table + preamble survive
+		// org->org byte-identically, and the JSON transport carries the
+		// affiliated/Metadata structure (visible as keys in the tree).
+		$src = "#+TITLE: Doc\n\n#+NAME: t1\n| a |\n| 1 |\n#+TBLFM: x\n";
+		$this->assertSame( $src, $this->canon( 'org', $src ), 'canonical named-table is a no-op' );
+		$json = S46_C15005_Pipeline_Pipeline::convert( new Nife_StringBlob( $src ), 't', 'org', 'json' );
+		$this->assertTrue( strpos( $json, '"affiliated"' ) !== false, 'affiliated in transport' );
+		$this->assertTrue( strpos( $json, 'NodeType:Metadata' ) !== false, 'wrapper in transport' );
+		$this->assertSame( $src, S46_C15005_Pipeline_Pipeline::convert(
+			new Nife_StringBlob( $json ), 't', 'json', 'org' ), 'json->org re-emits canonical' );
+	}
+
 	public function testBlobIsPushSink() {
 		$blob = S46_C15005_Pipeline_Pipeline::blob(
 			new Nife_StringBlob( "hi\n" ), 't', 'md', 'html' );

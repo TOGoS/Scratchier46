@@ -10,6 +10,12 @@ on the node; their canonical URIs are `...:s46c15005:Attr:<name>`. Nodes may
 also carry `sourceLocation` (see S46_C15005_Common_SourceLocation) and
 `xmlAttrs` (attributes found verbatim in markup input, keyed
 "namespace␠localName" with "-" standing for "no namespace").
+After the org transform pass, block nodes may additionally carry
+Attr:affiliated / Attr:affiliatedAfter: lists of verbatim OrgDirective
+nodes that source-positionally belonged to them (before/after lines);
+emitters must re-emit those lines glued to the block, making
+parse+associate+emit a byte-fixpoint and association information, not
+invention.
 
 =namespace tag:nuke24.net,2026-11:s46c15005:
 short-description: this project's term space
@@ -122,6 +128,15 @@ where not consumed as a block marker) and Attr:value (raw remainder after
 the colon, '' for no-colon lines like '#+end_example'). Affiliated ones
 (NAME, TBLNAME, CAPTION, LABEL, ATTR_*) precede the associated element;
 TBLFM follows its table; uninterpreted ones are simply directives.
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Metadata
+short-description: wrapper for document-level metadata entries
+Produced by transform passes (never by parsers directly): org file-keyword
+preamble (flavor 'orgHeader'), later :PROPERTIES: drawers
+('propertiesDrawer'), markdown front matter ('frontMatter'), and HTML
+<head> data ('htmlHead'). Children are the verbatim source nodes
+(OrgDirectives for now), so spelling and spans round-trip; carries
+Attr:flavor.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:OrgLiteral
 short-description: unparsed '#+BEGIN_X … #+END_X' block, verbatim

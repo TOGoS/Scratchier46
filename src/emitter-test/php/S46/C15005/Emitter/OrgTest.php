@@ -114,4 +114,25 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 			'backslash break re-emits byte-identically' );
 	}
 
+	public function testAssociatedTreeEmitsByteIdentically() {
+		// The transform pass is emission-invisible for canonical input: a
+		// named/captioned table with adjacent directive lines (the natural
+		// org spelling, and now the canonical emit form) survives
+		// parse->associate->emit byte-identically, and reparsing returns
+		// the same associated tree. (Raw parse WITHOUT the transform would
+		// drift adjacent lines to blank-line-separated blocks — pre-existing
+		// behavior; the transform is what lets canonical form keep org's
+		// adjacency.)
+		$src = "#+TITLE: Doc\n\nintro\n\n#+CAPTION: c\n#+NAME: t1\n| a |\n| 1 |\n#+TBLFM: x\n\noutro\n";
+		$assoc = S46_C15005_Parser_OrgTransform::associate(
+			S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'a.org' ) );
+		$text = S46_C15005_Emitter_Org::emit( $assoc );
+		$this->assertSame( $src, $text, 'associated tree re-emits canonically, byte-identical' );
+		$again = S46_C15005_Parser_OrgTransform::associate(
+			S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $text ), 'a.org' ) );
+		$this->assertEquals(
+			S46_C15005_Common_TestSupport::stripLocations( $assoc ),
+			S46_C15005_Common_TestSupport::stripLocations( $again ), 'reparse fixpoint keeps association' );
+	}
+
 }

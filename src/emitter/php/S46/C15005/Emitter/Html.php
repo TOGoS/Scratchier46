@@ -81,6 +81,25 @@ class S46_C15005_Emitter_Html
 	}
 
 	private static function block( array $node ) {
+		// Affiliated directives render as comments glued around the body,
+		// mirroring the standalone-directive encoding (id/caption promotion
+		// is a later nicety; nothing is lost meanwhile).
+		$parts = [];
+		foreach( $node['affiliated'] ?? [] as $d ) $parts[] = self::directiveComment( $d );
+		$body = self::blockBody( $node );
+		if( $body !== null && $body !== '' ) $parts[] = $body;
+		foreach( $node['affiliatedAfter'] ?? [] as $d ) $parts[] = self::directiveComment( $d );
+		return $parts === [] ? null : implode( "\n", $parts );
+	}
+
+	private static function directiveComment( array $node ) {
+		// H1: the value MUST be comment-sanitized like every other
+		// interpolated string, or '#+NAME: a-->b' escapes its comment.
+		return self::comment( '#+' . $node['keyword']
+			. ( isset( $node['value'] ) ? ': ' . $node['value'] : '' ) );
+	}
+
+	private static function blockBody( array $node ) {
 		$classRef = $node['classRef'] ?? '';
 		switch( $classRef ) {
 			case S46_C15005_Common_Nodetypes::TEXT:
@@ -118,10 +137,11 @@ class S46_C15005_Emitter_Html
 			case S46_C15005_Common_Nodetypes::COMMENT:
 				return self::comment( trim( $node['text'] ?? '' ) );
 			case S46_C15005_Common_Nodetypes::ORG_DIRECTIVE:
-				// H1: the value MUST be comment-sanitized like every other
-				// interpolated string, or '#+NAME: a-->b' escapes its comment.
-				return self::comment( '#+' . $node['keyword']
-					. ( isset( $node['value'] ) ? ': ' . $node['value'] : '' ) );
+				return self::directiveComment( $node );
+			case S46_C15005_Common_Nodetypes::METADATA:
+				$cs = [];
+				foreach( $node['children'] ?? [] as $d ) $cs[] = self::directiveComment( $d );
+				return $cs === [] ? null : '<header class="metadata">' . implode( "\n", $cs ) . '</header>';
 			case S46_C15005_Common_Nodetypes::ORG_LITERAL:
 				$open = $node['open'] ?? '';
 				$close = $node['close'] ?? '';

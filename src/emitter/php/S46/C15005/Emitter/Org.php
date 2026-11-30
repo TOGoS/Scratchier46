@@ -35,6 +35,22 @@ class S46_C15005_Emitter_Org
 	}
 
 	private static function block( array $node, $depth ) {
+		// Affiliated directives (set by Parser_OrgTransform) glue to the
+		// body without a blank line: before-run above, after-run below.
+		$body = self::blockBody( $node, $depth );
+		$lines = [];
+		foreach( $node['affiliated'] ?? [] as $d ) $lines[] = self::directiveLine( $d );
+		if( $body !== null && $body !== '' ) $lines[] = $body;
+		foreach( $node['affiliatedAfter'] ?? [] as $d ) $lines[] = self::directiveLine( $d );
+		return $lines === [] ? null : implode( "\n", $lines );
+	}
+
+	/** OrgDirective verbatim: keyword spelling (TBLNAME synonym included) and value. */
+	private static function directiveLine( array $node ) {
+		return '#+'.$node['keyword'].( isset( $node['value'] ) ? ': '.$node['value'] : '' );
+	}
+
+	private static function blockBody( array $node, $depth ) {
 		switch( $node['classRef'] ) {
 			case S46_C15005_Common_Nodetypes::SECTION:
 				$parts = [];
@@ -68,6 +84,10 @@ class S46_C15005_Emitter_Org
 				return '#'.$node['text'];
 			case S46_C15005_Common_Nodetypes::ORG_DIRECTIVE:
 				return '#+'.$node['keyword'].( isset( $node['value'] ) ? ': '.$node['value'] : '' );
+			case S46_C15005_Common_Nodetypes::METADATA:
+				$lines = [];
+				foreach( $node['children'] ?? [] as $d ) $lines[] = self::directiveLine( $d );
+				return $lines === [] ? null : implode( "\n", $lines );
 			case S46_C15005_Common_Nodetypes::ORG_LITERAL:
 				$out = $node['open'];
 				if( $node['text'] !== '' ) $out .= "\n".$node['text'];

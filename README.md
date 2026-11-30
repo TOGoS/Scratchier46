@@ -65,9 +65,10 @@ real-world 1.2 MB log verify source fidelity), and trees emit as JSON or
 HTML. Org parsing covers headlines, sections, paragraphs, lists, inline
 markup, pipe tables (column-group separators preserved), `#+` directives,
 hard line breaks (line-final `\` → LineBreak node), `#+begin_X…#+end_X`
-literals, and comments. Remaining gaps: directive↔element association (a
-planned transform pass), tables inside markdown beyond the org syntax, and
-the HTML parser.
+literals, and comments; `Parser_OrgTransform::associate` (applied by the
+pipeline) attaches affiliated keywords to their elements and wraps
+file-keyword preambles in Metadata nodes. Remaining gaps: the HTML parser,
+tables inside markdown beyond the org syntax, and property drawers.
 `vocab/c15005.tef` defines the node vocabulary; `AGENT-DEVLOG.md` carries
 the running agent notes.
 

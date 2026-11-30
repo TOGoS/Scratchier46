@@ -112,4 +112,13 @@ class S46_C15005_Emitter_MdTest extends TOGoS_SimplerTest_TestCase
 		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( "first\\\nsecond\n" ), 'r.org' );
 		$this->assertSame( "first\\\nsecond\n", S46_C15005_Emitter_Md::emit( $doc ) );
 	}
+
+	public function testAssociatedTreeEmitsByteIdentically() {
+		// Affiliated lines + Metadata wrapper re-emit through the md emitter
+		// in their org spelling (canonical directive preservation).
+		$src = "#+TITLE: Doc\n\n#+NAME: t1\n| a |\n| 1 |\n#+TBLFM: x\n";
+		$assoc = S46_C15005_Parser_OrgTransform::associate(
+			S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'a.org' ) );
+		$this->assertSame( $src, S46_C15005_Emitter_Md::emit( $assoc ) );
+	}
 }

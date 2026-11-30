@@ -1,0 +1,141 @@
+<?php
+
+/**
+ * Tests for the transform pass: free-standing OrgDirective siblings get
+ * ASSOCIATED with their target elements (affiliated keywords -> the next
+ * block, TBLFM -> the preceding table, preamble file-keywords -> a
+ * Metadata wrapper). Parser tests stay parser-only; emission byte-equality
+ * is pinned in the emitter suites.
+ *
+ * @see S46_C15005_Parser_OrgTransform
+ */
+class S46_C15005_Parser_OrgTransformTest extends TOGoS_SimplerTest_TestCase
+{
+	private function parse( $org ) {
+		return S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $org ), 't.org' );
+	}
+
+	private function refs( $nodes ) {
+		return array_map( function ( $n ) {
+			return str_replace( S46_C15005_Common_Nodetypes::SPACE.'NodeType:', '', $n['classRef'] );
+		}, $nodes );
+	}
+
+	public function testAffiliatedNameAttachesToAdjacentTable() {
+		$tree = S46_C15005_Parser_OrgTransform::associate(
+			$this->parse( "#+NAME: t1\n| a |\n| 1 |\n" ) );
+		$this->assertSame( [ 'Table' ], $this->refs( $tree['children'] ), 'directive consumed' );
+		$aff = $tree['children'][0]['affiliated'] ?? [];
+		$this->assertSame( 1, count( $aff ) );
+		$this->assertSame( 'NAME', $aff[0]['keyword'], 'verbatim spelling kept' );
+		$this->assertSame( 't1', $aff[0]['value'] );
+		// the moved node keeps its original span ("#+NAME: t1" is 10 bytes)
+		$this->assertSame( [ 0, 10 ], [ $aff[0]['sourceLocation']['startByte'], $aff[0]['sourceLocation']['endByte'] ] );
+	}
+
+	public function testTblnameSynonymKeepsSpelling() {
+		$tree = S46_C15005_Parser_OrgTransform::associate(
+			$this->parse( "#+TBLNAME: legacy\n| a |\n" ) );
+		$this->assertSame( 'TBLNAME', $tree['children'][0]['affiliated'][0]['keyword'] );
+	}
+
+	public function testBlankLineBetweenBreaksAssociation() {
+		// affiliation requires the directive to END on the line right above
+		$tree = S46_C15005_Parser_OrgTransform::associate(
+			$this->parse( "#+NAME: t1\n\n| a |\n" ) );
+		$this->assertSame( [ 'OrgDirective', 'Table' ], $this->refs( $tree['children'] ) );
+		$this->assertFalse( isset( $tree['children'][1]['affiliated'] ) );
+	}
+
+	public function testCaptionThenNameChainOntoOneTable() {
+		$tree = S46_C15005_Parser_OrgTransform::associate(
+			$this->parse( "#+CAPTION: the cap\n#+NAME: t1\n| a |\n" ) );
+		$this->assertSame( [ 'Table' ], $this->refs( $tree['children'] ) );
+		$aff = $tree['children'][0]['affiliated'];
+		$this->assertSame( [ 'CAPTION', 'NAME' ], [ $aff[0]['keyword'], $aff[1]['keyword'] ],
+			'source order preserved' );
+	}
+
+	public function testAffiliatedRunNotEndingOnElementStays() {
+		// nothing follows the NAME line: it remains a free-standing directive
+		$tree = S46_C15005_Parser_OrgTransform::associate( $this->parse( "#+NAME: orphan\n" ) );
+		$this->assertSame( [ 'OrgDirective' ], $this->refs( $tree['children'] ) );
+	}
+
+	public function testAffiliatedFollowedByHeadingStays() {
+		// affiliated keywords target elements, never sections
+		$tree = S46_C15005_Parser_OrgTransform::associate(
+			$this->parse( "#+NAME: x\n* Heading\n" ) );
+		$this->assertSame( [ 'OrgDirective', 'Section' ], $this->refs( $tree['children'] ) );
+	}
+
+	public function testTblfmAttachesToPrecedingTable() {
+		$tree = S46_C15005_Parser_OrgTransform::associate(
+			$this->parse( "| a |\n| 1 |\n#+TBLFM: $2=v(sum)\n" ) );
+		$this->assertSame( [ 'Table' ], $this->refs( $tree['children'] ) );
+		$after = $tree['children'][0]['affiliatedAfter'] ?? [];
+		$this->assertSame( 'TBLFM', $after[0]['keyword'] );
+	}
+
+	public function testTblfmWithoutTableAboveStays() {
+		$tree = S46_C15005_Parser_OrgTransform::associate(
+			$this->parse( "prose\n#+TBLFM: $2=v(sum)\n" ) );
+		$this->assertSame( [ 'Paragraph', 'OrgDirective' ], $this->refs( $tree['children'] ) );
+	}
+
+	public function testPreambleWrapsIntoMetadata() {
+		$tree = S46_C15005_Parser_OrgTransform::associate(
+			$this->parse( "#+TITLE: Doc\n#+DATE: today\n\ntext\n" ) );
+		$this->assertSame( [ 'Metadata', 'Paragraph' ], $this->refs( $tree['children'] ) );
+		$meta = $tree['children'][0];
+		$this->assertSame( 'orgHeader', $meta['flavor'] );
+		$this->assertSame( [ 'TITLE', 'DATE' ],
+			[ $meta['children'][0]['keyword'], $meta['children'][1]['keyword'] ] );
+		// wrapper span covers both directive lines (ancestor-covers-children)
+		$this->assertSame( 0, $meta['sourceLocation']['startByte'] );
+		$this->assertSame( $meta['children'][1]['sourceLocation']['endByte'],
+			$meta['sourceLocation']['endByte'] );
+	}
+
+	public function testMidDocumentKeywordStaysStandalone() {
+		// file keywords only mean something up front
+		$tree = S46_C15005_Parser_OrgTransform::associate(
+			$this->parse( "text\n\n#+TITLE: late\n" ) );
+		$this->assertSame( [ 'Paragraph', 'OrgDirective' ], $this->refs( $tree['children'] ) );
+	}
+
+	public function testUnknownKeywordAlwaysStandalone() {
+		$tree = S46_C15005_Parser_OrgTransform::associate(
+			$this->parse( "#+FOO: bar\n| a |\n" ) );
+		$this->assertSame( [ 'OrgDirective', 'Table' ], $this->refs( $tree['children'] ) );
+	}
+
+	public function testAssociationInsideSectionAndRecursion() {
+		$tree = S46_C15005_Parser_OrgTransform::associate(
+			$this->parse( "* H\n#+NAME: t\n| a |\n" ) );
+		$sec = $tree['children'][0];
+		$this->assertSame( [ 'Headline', 'Table' ], $this->refs( $sec['children'] ) );
+		$this->assertSame( 'NAME', $sec['children'][1]['affiliated'][0]['keyword'] );
+	}
+
+	public function testAttrKeywordChainsToo() {
+		// vocab lists ATTR_* among affiliated keywords (org's own rule)
+		$tree = S46_C15005_Parser_OrgTransform::associate(
+			$this->parse( "#+ATTR_HTML: :width 100\n| a |\n" ) );
+		$this->assertSame( 'ATTR_HTML', $tree['children'][0]['affiliated'][0]['keyword'] );
+	}
+
+	public function testTransformIsIdempotent() {
+		$once = S46_C15005_Parser_OrgTransform::associate(
+			$this->parse( "#+TITLE: Doc\n\n#+NAME: t\n| a |\n| 1 |\n#+TBLFM: x\n" ) );
+		$twice = S46_C15005_Parser_OrgTransform::associate( $once );
+		$this->assertEquals( $once, $twice, 'already-associated trees are untouched' );
+	}
+
+	public function testHeadlineLevelAndContentUntouched() {
+		$src = "#+CAPTION: c\n| a |\n\n* H\nbody\n";
+		$tree = S46_C15005_Parser_OrgTransform::associate( $this->parse( $src ) );
+		$this->assertSame( [ 'Table', 'Section' ], $this->refs( $tree['children'] ) );
+		$this->assertSame( 1, $tree['children'][1]['children'][0]['level'] ?? 1 );
+	}
+}

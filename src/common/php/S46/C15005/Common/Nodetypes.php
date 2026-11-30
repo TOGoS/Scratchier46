@@ -25,6 +25,7 @@ class S46_C15005_Common_Nodetypes
 	public const ORG_LITERAL = self::SPACE.'NodeType:OrgLiteral';
 	public const COMMENT = self::SPACE.'NodeType:Comment';
 	public const LINE_BREAK = self::SPACE.'NodeType:LineBreak';
+	public const METADATA = self::SPACE.'NodeType:Metadata';
 	public const STRONG = self::SPACE.'NodeType:Strong';
 	public const EMPHASIS = self::SPACE.'NodeType:Emphasis';
 	public const UNDERLINE = self::SPACE.'NodeType:Underline';

@@ -28,7 +28,13 @@ class S46_C15005_Pipeline_Pipeline
 		if( $built !== null ) return $built;
 		$built = [
 			'org' => [
-				'parse' => [ 'S46_C15005_Parser_Org', 'parseBlob' ],
+				// Pipeline output is the ASSOCIATED tree (affiliated
+				// directives + Metadata wrapper); Parser_Org::parseBlob
+				// alone stays syntax-honest for tree-level tests.
+				'parse' => function ( $blob, $ref ) {
+					return S46_C15005_Parser_OrgTransform::associate(
+						S46_C15005_Parser_Org::parseBlob( $blob, $ref ) );
+				},
 				'emit' => [ 'S46_C15005_Emitter_Org', 'emit' ],
 			],
 			'md' => [

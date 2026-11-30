@@ -12,13 +12,13 @@
  * otherwise we guess — that guess is detect(), the only heuristic left here.
  *
  * Rich text is parsed for real by togos/tsoft1009 (org/markdown -> model tree
- * -> HTMLEmitter, wrapped as a Fragment root so we get body-only output).
- * Before emitting, trees pass through S46_C15004_TreeUtil::rewriteUrls with
- * sanitizeUrl() as policy, since the emitter faithfully renders whatever URL
- * the source claimed. TS1009 parse warnings surface as visible
+ * -> HTMLEmitter, wrapped as a Fragment root so we get body-only output). The
+ * library taints every parse; we vet via its Transform_RefRewriting with
+ * urlPolicy() (unsafe live URLs park to data-naughty-* attributes), untaint,
+ * and emit — the emitters refuse tainted input, so the "have you sanitized?"
+ * question cannot be skipped by accident. Parse warnings surface as visible
  * <div class="c15005-warning"> by the emitter's own convention — deliberate
- * for now (our sources are self-annotating); mapNodes() is there if we ever
- * want to strip or restyle them.
+ * for now (our sources are self-annotating).
  *
  * Remaining stopgaps: the HTML fragment path trusts its source outright
  * (TS1009's HTML parser is the library's named gap), and detect() cannot
@@ -90,18 +90,24 @@ class S46_C15004_DescriptionFormatter
 	}
 
 	/**
-	 * URL policy for sanitized trees: http(s)/mailto and path-relative URLs
-	 * pass through; anything else (javascript:, data:, file:, ...) is dropped
-	 * to null so rewriteUrls() unwraps the node to its label text.
-	 * Public as the canonical example callback for TreeUtil::rewriteUrls.
+	 * RefRewriting policy: script-scheme URLs (javascript:, vbscript:, and
+	 * evasion forms like java\tscript: — detection delegated to the library's
+	 * isScriptSchemeUrl) plus file: lose their live URL and park the original
+	 * in Attr:naughty (rendered as data-naughty-href/src: visible in page
+	 * source, inert). data: URLs deliberately stay live per the library's
+	 * documented stance — browsers refuse top-level data: navigation and
+	 * data:image inline srcs are legitimate. Idempotent: nodes with no live
+	 * URL pass through, preserving anything already parked.
 	 */
-	public static function sanitizeUrl( $url, array $node = [] ) {
-		if( $url === '' ) return null;
-		if( preg_match('#^(https?://|mailto:)#i', $url) ) return $url;
-		if( $url[0] === '#' ) return $url;					// fragment
-		if( $url[0] === '/' ) return strncmp($url, '//', 2) === 0 ? null : $url;	// path, not protocol-relative
-		if( preg_match('#^[a-z0-9.+-]+:#i', $url) ) return null;	// any other scheme (javascript:, data:, file:, ...)
-		return $url;									// plain relative path
+	public static function urlPolicy( array $ref ) {
+		$url = $ref['actual'] ?? null;
+		if( $url === null ) return $ref;
+		$stripped = str_replace(["\t", "\n", "\r"], '', ltrim($url));
+		if( TOGoS_TS1009_Transform_RefRewriting::isScriptSchemeUrl($url)
+			|| preg_match('#^file:#i', $stripped) ) {
+			return ['type' => $ref['type'], 'actual' => null, 'naughty' => $url];
+		}
+		return $ref;
 	}
 
 	private static function resolveType( $text, $declared ) {
@@ -111,9 +117,13 @@ class S46_C15004_DescriptionFormatter
 		return self::detect($text);
 	}
 
-	/** Sanitize URLs, re-root the document as a Fragment, emit body-only HTML. */
+	/**
+	 * Vet the freshly-parsed (tainted) tree, declare it safe by our policy,
+	 * re-root as a Fragment for body-only output, and emit.
+	 */
 	private static function renderParsed( array $tree ) {
-		$tree = S46_C15004_TreeUtil::rewriteUrls($tree, [self::class, 'sanitizeUrl']);
+		$tree = TOGoS_TS1009_Transform_RefRewriting::rewrite($tree, [self::class, 'urlPolicy']);
+		$tree = TOGoS_TS1009_Common_Taint::untaint($tree);
 		$fragment = [
 			'classRef' => TOGoS_TS1009_Common_NodeTypes::FRAGMENT,
 			'children' => $tree['children'] ?? [],

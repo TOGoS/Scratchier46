@@ -103,14 +103,16 @@ class S46_C15004_DescriptionFormatterTest extends TOGoS_SimplerTest_TestCase
 		$html = S46_C15004_DescriptionFormatter::toHtml('[ok](http://x/y)', 'text/markdown');
 		$this->assertContainsText('<a href="http://x/y">ok</a>', $html, 'safe link kept');
 
+		// Script URLs park: anchor survives with the label, the live href is
+		// gone, the original stays visible-but-inert in data-naughty-href.
 		$html = S46_C15004_DescriptionFormatter::toHtml('[bad](javascript:alert(1))', 'text/markdown');
-		$this->assertLacksText('javascript:', $html, 'unsafe scheme dropped');
-		$this->assertLacksText('<a', $html, 'anchor unwrapped entirely');
-		$this->assertContainsText('bad', $html, 'label text preserved');
+		$this->assertLacksText('<a href="javascript', $html, 'no live script href (note: bare href="javascript would also match inside the parked data-naughty-href attribute)');
+		$this->assertContainsText('data-naughty-href="javascript:alert(1)', $html, 'original parked as naughty attr');
+		$this->assertContainsText('bad</a>', $html, 'label preserved');
 
+		// data: stays live by policy (browsers block top-level data: nav).
 		$html = S46_C15004_DescriptionFormatter::toHtml('[x](data:,hi)', 'text/markdown');
-		$this->assertLacksText('data:', $html, 'data: URL stripped');
-		$this->assertContainsText('x', $html, 'data: link label preserved');
+		$this->assertContainsText('<a href="data:,hi">x</a>', $html, 'data: link kept live');
 	}
 
 	public function testImageRendering() {
@@ -141,14 +143,21 @@ class S46_C15004_DescriptionFormatterTest extends TOGoS_SimplerTest_TestCase
 			'data:weird/thing,x', null, 'x'), 'unknown slot falls through to detection');
 	}
 
-	public function testSanitizeUrlPolicy() {
-		$keep = ['http://a/b', 'https://a', 'mailto:x@y.z', '#frag', '/abs/path', 'rel/path.png'];
-		foreach( $keep as $u ) {
-			$this->assertEquals($u, S46_C15004_DescriptionFormatter::sanitizeUrl($u), "keep $u");
-		}
-		$drop = ['javascript:alert(1)', 'data:,hi', 'file:///etc/passwd', '//evil.example', ''];
-		foreach( $drop as $u ) {
-			$this->assertNull(S46_C15004_DescriptionFormatter::sanitizeUrl($u), "drop $u");
-		}
+	public function testUrlPolicy() {
+		$block = function( $url ) {
+			$out = S46_C15004_DescriptionFormatter::urlPolicy(['type' => 'href', 'actual' => $url, 'naughty' => null]);
+			return $out['actual'];
+		};
+		$this->assertNull($block('javascript:alert(1)'), 'script scheme parked');
+		$this->assertNull($block("java\tscript:alert(1)"), 'tab-evasion blocked via library cleaning');
+		$this->assertNull($block('file:///etc/passwd'), 'file: parked');
+		$this->assertEquals('http://x/y', $block('http://x/y'), 'http kept');
+		$this->assertEquals('mailto:a@b.c', $block('mailto:a@b.c'), 'mailto kept');
+		$this->assertEquals('data:,hi', $block('data:,hi'), 'data: kept live by policy stance');
+		$this->assertEquals('#frag', $block('#frag'), 'fragment kept');
+		$this->assertEquals('rel/path.png', $block('rel/path.png'), 'relative kept');
+		// Idempotence: already-parked nodes with no live URL pass through.
+		$parked = ['type' => 'href', 'actual' => null, 'naughty' => 'javascript:x'];
+		$this->assertEquals($parked, S46_C15004_DescriptionFormatter::urlPolicy($parked), 'park slot preserved');
 	}
 }

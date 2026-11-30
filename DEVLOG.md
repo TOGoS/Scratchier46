@@ -286,7 +286,7 @@ Things learned/decided:
   degrades to plain `x`, and `data:`/`file:`/`//host` links die too).
   TreeUtil is deliberately generic (`mapNodes` bottom-up + `rewriteUrls`)
   because URL rewriting/fixing will want doing for other features (proxying,
-  warning-node policy) — one walker, many callbacks.
+  warning-node policy) — one walker, many callbacks. [Superseded same day: see 0.4.2 follow-up below.]
 - **Parse warnings stay visible** (emitter's `<div class="c15005-warning">`):
   our sources are self-annotating; strip/restyle via `mapNodes` if that ever
   gets noisy.
@@ -300,3 +300,20 @@ Things learned/decided:
 - Remaining stopgaps documented in code: declared-`text/html` pass-through
   trusts its source (TS1009's HTML parser is the named gap), plain path
   stays `nl2br(escape())`.
+
+**0.4.2 follow-up (same day):** the library grew the safening machinery
+properly, so our hand-rolled `TreeUtil` (mapNodes/rewriteUrls) was deleted in
+favor of `Transform_RefRewriting::rewrite()` + `Common_Taint`: parsers now
+return *tainted* trees, every emitter refuses to render them until the caller
+applies a policy and calls `untaint()` — the "did you sanitize?" step is
+structurally unskippable. Our `urlPolicy()` blocks script schemes via the
+library's evasion-aware `isScriptSchemeUrl()` (my original regex missed
+`java\tscript:`-style tricks) and adds `file:`; blocked URLs park in
+`Attr:naughty` (rendered `data-naughty-href`, visible-but-inert) instead of
+vanishing — better fidelity than my strip-to-label approach. `data:` URLs
+now stay live per the library's documented stance (browsers already refuse
+top-level data: navigation; inline data:image srcs are legitimate) — my
+strip-everything allowlist was over-timorous. A test caught on the way:
+asserting absence of `href="javascript` also matches inside the parked
+`data-naughty-href="javascript` — needle needs the `<a ` prefix; a small
+demonstration that attribute-parking changes what "is it gone yet" means.

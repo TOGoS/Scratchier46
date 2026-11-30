@@ -1,6 +1,6 @@
 {
 	"name": "togos/tsoft1009",
-	"description": "Structured document model with Org/Markdown/HTML parsers and emitters",
+	"description": "Structured document model: Org/Markdown/TEF parsing, Org/Markdown/HTML/TEF/JSON emission",
 	"type": "library",
 	"license": "MIT",
 	"require": {

@@ -66,8 +66,9 @@ autoloaded per module). The entry points, in brief:
 
 - `S46_C15005_Parser_Org::parse($text, $ref)` / `::parseBlob($nifeBlob, $ref)`
 - `S46_C15005_Parser_Md::parse($text, $ref)` (same pair on both)
+- `S46_C15005_Parser_Tef::parse($text, $ref)` — TEF v0.3.0 structure
 - `S46_C15005_Parser_OrgTransform::associate($tree)` — the semantic pass
-- `S46_C15005_Emitter_Org::emit($tree)` / `Emitter_Md::emit` / `Emitter_Html::emit` → string
+- `S46_C15005_Emitter_Org::emit($tree)` / `Emitter_Md::emit` / `Emitter_Html::emit` / `Emitter_Tef::emit` → string
 - `S46_C15005_Common_JSON::blob($tree)` / `::parse($jsonStringOrBlob)`
 - `S46_C15005_Common_Diagnostics::collect($tree)` / `::summarize($warnings)`
 - `S46_C15005_Common_Nodetypes` — classRef + flavor constants, `isInline()`
@@ -93,6 +94,19 @@ $html = S46_C15005_Emitter_Html::emit(
 	S46_C15005_Parser_OrgTransform::associate( S46_C15005_Parser_Org::parse( $orgText, $ref ) ) );
 $canonical = S46_C15005_Emitter_Org::emit( S46_C15005_Parser_Org::parse( $orgText, $ref ) );
 // (same-format no-op = canonicalizing projection; idempotent thereafter)
+```
+
+TEF files split into entries structurally; org bodies feed the org parser:
+
+```php
+foreach( S46_C15005_Parser_Tef::parse( $tefText, $path )['children'] as $entry ) {
+	// $entry: type/id/scope + TefHeader/Comment children ...
+	foreach( $entry['children'] as $child ) {
+		if( ( $child['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::TEF_CONTENT ) {
+			$org = S46_C15005_Parser_Org::parse( $child['text'], $path.'#'.( $entry['id'] ?? 'file' ) );
+		}
+	}
+}
 ```
 
 **Guarantees.** `parse -> emit -> parse` is a fixpoint for the formats
@@ -132,12 +146,14 @@ that attaches affiliated keywords to their elements and wraps
 file-keyword preambles in Metadata nodes. Recoverable malformed input
 (bogus drawer lines, unclosed blocks) demotes to verbatim prose and leaves
 a Warning annotation node — invisible in org/md text, visible in html,
-reportable or escalatable via `Common_Diagnostics`. Remaining gaps: the HTML parser,
+reportable or escalatable via `Common_Diagnostics`. TEF v0.3.0 files
+(`.tef`) parse to `TefEntry`/`TefHeader`/`TefContent` trees and re-emit —
+entry bodies (`TefContent.text`) are the expected feed for the org parser,
+which round-trips all 4046 ProjectNotes2 entry bodies it produces.
+Remaining gaps: the HTML parser,
 tables inside markdown beyond the org syntax, named (non-properties)
 drawers, and knowingly-skipped features with zero ProjectNotes2 usage
 (setext headings, footnotes, indented code, angle-bracket autolinks).
-A TEF parser (structure only; bodies feed the org parser) is the next
-planned format.
 `vocab/c15005.tef` defines the node vocabulary; `AGENT-DEVLOG.md` carries
 the running agent notes.
 

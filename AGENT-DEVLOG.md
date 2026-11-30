@@ -585,3 +585,60 @@ caller-side throw pattern over Diagnostics::collect.
 In-progress TEF work (uncommitted) is unaffected by the nuke except that
 Parser_Tef/Emitter_Tef are now plain peer classes with no registry entry
 to write -- fewer moving parts. Suite 18/187/481, lint 37 files.
+
+## 2026-11-29 - TEF v0.3.0 as a first-class format (+ architect's tab ruling) - Master Qwen (Qwen3.8 Flash)
+
+Read the canonical spec (github.com/TOGoS/TEF README) instead of inferring
+from the Java. New Parser_Tef + Emitter_Tef (plain peer classes -- the
+facade nuke earlier this session means no registry to touch; module count
+stays three). Model: Document > TefEntry{type,id?,scope item|fileHeader} >
+ordered TefHeader/Comment/TefDirective children + single trailing
+TefContent{text, boundary blank-line|implied, empty flag}.
+
+Grammar decisions worth remembering:
+- implicit leading entry (scope 'fileHeader') exists ONLY if it has nodes
+  ("\n" alone = empty document; a fileHeader closed by an '=' with zero
+  content lines keeps an 'empty' content node so the terminator blank --
+  which doubles as the entry-boundary LF -- survives byte-exactly);
+- header delimiter = first ':' followed by ws/EOL, so 'tef:content-type:
+  v' keys correctly (my first regex [^:]* broke exactly this);
+- compact 'key:value' (music.txt) accepted with Warning; colonless lines
+  in header position warn and demote to content with boundary 'implied'
+  so re-emission invents no blank line and the warning reproduces
+  stably (Warning-invisibility in emitted text means emitted-canonical
+  is warning-free EXCEPT for such inherently-unclean shapes -- fine);
+- content region: LF before next '=' excluded, final LF at EOF included
+  (v0.3.0 exactly); '==' -> '=' decoded, re-escaped at emit;
+- CRLF normalized by LineSplitter (spec treats CR-before-LF as value
+  content; we document the deviation -- canonical output is LF).
+
+Tab ruling (architect, mid-review of this commit): I had flipped
+continuation storage to RAW-line because the spec's "strip first
+whitespace char" is unrecoverable for the corpus's TAB-indented
+continuations (byte-identity loss). Architect overruled: spec-exact
+values only, no raw variants -- emission canonicalizes the continuation
+prefix to exactly one TAB and we do not chase input byte-equality for
+space-indented sources. Accepted consequence: 16/17 corpus files stay
+byte-identical; the one space-continuation file drifts on first emit,
+fixpoint thereafter (testSpaceContinuationNormalizesToTab pins it).
+Lesson logged: I optimized the wrong axis (byte-fidelity of a stylistic
+indent) over model cleanliness; "don't worry about input exactly
+matching output" was already the doctrine.
+
+Corpus validation via the library (replaces my /tmp scratch splitter --
+that was finding only ~half the bodies!): 17 files, 4176 entries,
+17/17 fixpoint, 16/17 byte-identical, 2 warnings (both real GeoConsole-
+Parts header/prose confusions), and 4046 TefContent bodies -> org
+associate+emit all text-fixpoint + tree-stable.
+
+fixtures/tef/kitchen-sink.tef added (fileHeader, #format directive,
+shebang, tab continuation, == escapes in both regions, colonless-line
+demotion absence, empty entries, valueless 'key:' header); in-repo
+byte+fixpoint+0-warning pins via TefTest (the earlier probe was ad hoc).
+vocab: 4 node entries + Item... (TefEntry/TefHeader/TefDirective/
+TefContent); composer description now lists real formats. README status
++ composition example updated.
+
+Suite 20 cases / 205 sub-cases / 530 assertions; lint 41.
+Unreviewed-by-pickle stack since round 6: 3dadeee (warnings), 4525331
+(facade nuke), this -- round 7 launched right after commit.

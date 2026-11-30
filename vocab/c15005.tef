@@ -175,6 +175,38 @@ html renders a visible <div class="c15005-warning">. Sites so far:
 property-drawer demotions (bogus entry line, missing :END:, EOF),
 unclosed #+begin_X at EOF, stray #+end_X with no open block.
 
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TefEntry
+short-description: one TEF entry (record) of a parsed .tef document
+Carries Attr:type (token after '=', may be ''), optionally Attr:id
+(everything after the first whitespace run), and Attr:scope ('item' for
+'='-opened entries, 'fileHeader' for the implicit leading entry).
+Children: TefHeader/Comment/TefDirective nodes in source order, then at
+most one trailing TefContent.
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TefHeader
+short-description: one 'key: value' header line of a TEF entry
+Carries Attr:key (raw, before the delimiter colon+space; '==' escapes put
+a literal '=' in front, which the model stores decoded) and Attr:value.
+Multi-line values: continuation lines append "\n"+(line minus its first
+whitespace char), v0.3.0 semantics; emission re-prefixes them with a
+canonical TAB, so space-indented sources normalize on first emit
+(accepted drift, fixpoint thereafter; the span covers all physical lines).
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TefDirective
+short-description: a sharp-format '#name value' line in the header block
+Carries Attr:name and Attr:value (trailing whitespace trimmed). Distinct
+from Comment, which is the '#', '# '+ws, or '#!' form (shebang allowed).
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TefContent
+short-description: the verbatim content region of a TEF entry
+Carries Attr:text: content lines with '==' line-start escapes decoded to
+'='. Boundary rule (v0.3.0): the LF before the next '=' line is NOT part
+of the text; a final LF at EOF IS. Attr:boundary ('blank-line' |
+'implied') records how the region began -- 'implied' marks parser
+recovery (malformed header line demoted to content, which also carries
+a Warning) and keeps emission from inventing a blank line, so the
+warning and the bytes both reproduce stably on reparse.
+
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:OrgLiteral
 short-description: unparsed '#+BEGIN_X … #+END_X' block, verbatim
 Fields: Attr:open (raw start line, e.g. '#+begin_example diff'),

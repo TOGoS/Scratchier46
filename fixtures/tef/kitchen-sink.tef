@@ -1,0 +1,30 @@
+#format http://ns.nuke24.net/TEF/Formats/SyntaxV0.3
+#!/usr/bin/env some-tef-processor
+title: TEF Kitchen Sink
+note: A file-header entry with
+	a tab-continued second line
+
+file-level content line one
+
+=journal-entry 2021-11-04
+title: Feeling gr8!
+==escaped-key: keys can start with equals
+tef:content-type: text/plain
+
+Wow today is amazing.
+== <- an equal sign, escaped.
+
+plain paragraph continues.
+
+=bare-entry
+multi: value1
+multi: value2
+
+content with a blank line inside:
+
+after the blank
+
+=empty-entry
+=next-entry x
+
+only content, no headers

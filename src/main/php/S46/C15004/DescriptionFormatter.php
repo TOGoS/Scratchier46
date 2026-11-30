@@ -5,10 +5,11 @@
  * fragment.
  *
  * Descriptions come in a few flavors: Markdown, Org, plain text, and the
- * occasional HTML fragment. Sometimes the source TEF declares one via a
- * `content-type:` header (which lands in the database as togetl:contentType),
- * but usually not and we must guess — that guess is detect(), the only
- * heuristic left here.
+ * occasional HTML fragment. The authoritative hint is the media type a data:
+ * URI carries in its own type slot (`data:text/markdown,...`), read by
+ * toHtmlRef(); the document-level `content-type:` header (database predicate
+ * togetl:contentType) is a legacy fallback the architect hopes to retire;
+ * otherwise we guess — that guess is detect(), the only heuristic left here.
  *
  * Rich text is parsed for real by togos/tsoft1009 (org/markdown -> model tree
  * -> HTMLEmitter, wrapped as a Fragment root so we get body-only output).
@@ -32,9 +33,21 @@ class S46_C15004_DescriptionFormatter
 	public const HTML = 'text/html';
 
 	/**
+	 * Render a stored IDB-ref literal as HTML. Type precedence: the ref's own
+	 * embedded media type (`data:text/markdown,...`), then $fallback (e.g. a
+	 * document-level togetl:contentType, which we hope to retire), then
+	 * detect().
+	 */
+	public static function toHtmlRef( $idbRef, $fallback = null, $ref = 'description' ) {
+		$type = S46_C15004_PageUtil::mediaTypeOf($idbRef) ?: $fallback;
+		return self::toHtml(S46_C15004_PageUtil::literalText($idbRef), $type, $ref);
+	}
+
+	/**
 	 * Render $text as an HTML fragment (no wrapping <div>; callers supply it).
 	 * $declared, e.g. a togetl:contentType value, wins over detection;
 	 * $ref labels the source for provenance in any emitted parse warnings.
+	 * Prefer toHtmlRef() when the undecoded IDB ref is at hand.
 	 */
 	public static function toHtml( $text, $declared = null, $ref = 'description' ) {
 		switch( self::resolveType($text, $declared) ) {

@@ -148,16 +148,29 @@ class S46_C15004_Parts
 		return null;
 	}
 
-	/** Decoded text list for the given predicates (skipping $exclude, e.g. the heading). */
+	/**
+	 * Raw objects under the given predicates, skipping empty values and
+	 * $exclude (a decoded-text comparison, e.g. skip text equal to the
+	 * heading). Kept undecoded so the data: URI's embedded media type reaches
+	 * S46_C15004_DescriptionFormatter::toHtmlRef().
+	 */
 	public static function texts( array $byPred, array $predicates, $exclude = null ) {
 		$out = [];
 		foreach( $predicates as $p ) {
 			foreach( $byPred[$p] ?? [] as $object ) {
 				$text = self::literalText($object);
-				if( $text !== '' && $text !== $exclude ) $out[] = $text;
+				if( $text !== '' && $text !== $exclude ) $out[] = $object;
 			}
 		}
 		return $out;
+	}
+
+	/** First raw object among the given predicates, or null. */
+	public static function firstObject( array $byPred, array $predicates ) {
+		foreach( $predicates as $p ) {
+			if( !empty($byPred[$p]) ) return $byPred[$p][0];
+		}
+		return null;
 	}
 
 	/**

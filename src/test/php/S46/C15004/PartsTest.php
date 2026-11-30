@@ -63,6 +63,19 @@ class S46_C15004_PartsTest extends TOGoS_SimplerTest_TestCase
 		$this->assertEquals([], $texts, 'heading text excluded from summary body');
 	}
 
+	public function testTextsReturnRawRefs() {
+		$out = S46_C15004_Parts::texts($this->byPred(), S46_C15004_Parts::SUMMARY);
+		$this->assertEquals(['data:,2x2%20cap'], $out,
+			'refs undecoded so any embedded media-type slot survives to toHtmlRef');
+	}
+
+	public function testFirstObject() {
+		$this->assertEquals('data:,2x2%20cap',
+			S46_C15004_Parts::firstObject($this->byPred(), S46_C15004_Parts::SUMMARY), 'raw first value');
+		$this->assertNull(S46_C15004_Parts::firstObject($this->byPred(), S46_C15004_Parts::NAMES),
+			'absent predicates give null');
+	}
+
 	public function testFilesHttpOnlyWithNames() {
 		$images = S46_C15004_Parts::files($this->byPred(), S46_C15004_Parts::IMAGES);
 		$this->assertEquals([['url' => 'http://pic/p1148-top.png', 'name' => 'p1148-top.png', 'pending' => null]],

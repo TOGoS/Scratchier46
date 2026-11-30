@@ -180,6 +180,21 @@ class S46_C15004_PageUtil extends S46_C15004_Component
 		return rtrim(rawurldecode($rest));
 	}
 
+	/**
+	 * The media type in a data: URI's own type slot (`data:text/markdown,...`),
+	 * or null when absent/empty (`data:,...`). This is the authoritative
+	 * per-value type when a source bothers to carry one: it should outrank the
+	 * document-level `togetl:contentType` hint, which in turn outranks guessing.
+	 */
+	public static function mediaTypeOf( $idbRef ) {
+		if( strpos($idbRef, 'data:') !== 0 ) return null;
+		$rest = substr($idbRef, strlen('data:'));
+		$comma = strpos($rest, ',');
+		if( $comma === false ) return null;
+		$type = substr($rest, 0, $comma);
+		return $type === '' ? null : $type;
+	}
+
 	public function shortUri( $uri ) {
 		foreach( self::$displayPrefixes as $prefix => $short ) {
 			if( strpos($uri, $prefix) === 0 ) return $short.substr($uri, strlen($prefix));

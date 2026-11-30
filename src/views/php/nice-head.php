@@ -4,7 +4,9 @@
 	description texts, membership/see-also links, inline renderings, file
 	downloads, and reference links.
 	Vars: $uri, $count, $typeLabel, $summary, $texts, $memberOf, $seeAlso,
-	$images, $downloads, $links, $declaredType, $PU. ($memberOf/$seeAlso are
+	$images, $downloads, $links, $fallbackType, $PU. ($summary/$texts are raw
+	IDB-ref literals — each one's embedded media type wins over $fallbackType.
+	$memberOf/$seeAlso are
 	['label','url'|null,'pending'] pairs; $images/$downloads/$links are
 	['url','name','pending'] pairs. A non-null 'pending' pipeline tail is
 	surfaced with pendingNote() since the href only carries the head.)
@@ -24,8 +26,8 @@
 		· <a href="<?= $PU->e($PU->subjectUrl($uri)) ?>">all statements (<?= $PU->e($count) ?>)</a></p>
 
 	<?php $DF = 'S46_C15004_DescriptionFormatter'; ?>
-	<?php if( $summary ): ?><p class="subtitle"><?= $DF::toHtml($summary, $declaredType, $uri) ?></p><?php endif; ?>
-	<?php foreach( $texts as $t ): ?><div class="desc"><?= $DF::toHtml($t, $declaredType, $uri) ?></div><?php endforeach; ?>
+	<?php if( $summary ): ?><p class="subtitle"><?= $DF::toHtmlRef($summary, $fallbackType, $uri) ?></p><?php endif; ?>
+	<?php foreach( $texts as $t ): ?><div class="desc"><?= $DF::toHtmlRef($t, $fallbackType, $uri) ?></div><?php endforeach; ?>
 
 	<?php foreach( [['Member of', $memberOf ?? []], ['See also', $seeAlso ?? []]] as $linkRow ):
 		if( empty($linkRow[1]) ) continue; ?>

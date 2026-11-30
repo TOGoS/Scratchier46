@@ -194,6 +194,15 @@ safe delimiter and we keep `data:,…|xsd:integer` intact for now; we can revisi
 the `|` handling later. This is distinct from RDF predicate *names*, which
 still must not carry a `-ref` suffix.
 
+The authoritative home for a literal's *type* is the media-type slot of the
+`data:` URI itself: `data:text/markdown,Yabba%20dabba%20dooo!` declares its
+flavor inline (the empty slot, `data:,…`, means unspecified). Other URL shapes
+can carry types too (the architect notes ways, "but we might never need to").
+`togetl:contentType` — a document/subject-level hint — is the legacy fallback
+we hope to retire once sources fill per-value slots. Display precedence, as
+implemented by `DescriptionFormatter::toHtmlRef()`: embedded slot >
+`togetl:contentType` > `detect()`.
+
 ### MVP restraint
 
 - Store full expanded URIs. Do NOT compress via an alias table yet, and do NOT

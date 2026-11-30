@@ -27,7 +27,7 @@ class S46_C15004_PageAction_ShowGroupPage extends S46_C15004_PageAction
 
 		$heading = S46_C15004_Parts::firstText($byPred, S46_C15004_Parts::NAMES)
 			?: S46_C15004_Parts::firstText($byPred, S46_C15004_Parts::SUMMARY);
-		$summary = S46_C15004_Parts::firstText($byPred, S46_C15004_Parts::SUMMARY);
+		$summaryText = S46_C15004_Parts::firstText($byPred, S46_C15004_Parts::SUMMARY);
 
 		$membersSql = 'SELECT object AS subject FROM statement WHERE predicate = ? AND subject = ?'
 			.' UNION SELECT subject FROM statement WHERE predicate = ? AND object = ?';
@@ -35,12 +35,14 @@ class S46_C15004_PageAction_ShowGroupPage extends S46_C15004_PageAction
 			S46_C15004_Parts::MEMBER, $uri, S46_C15004_Parts::IS_MEMBER_OF, $uri,
 		]);
 
+		$summaryText = S46_C15004_Parts::firstText($byPred, S46_C15004_Parts::SUMMARY);
 		return [
 			'uri' => $uri,
 			'typeLabel' => S46_C15004_Parts::typeLabel($byPred),
 			'heading' => $heading,
-			'summary' => ($summary !== $heading) ? $summary : null,
-			'declaredType' => S46_C15004_Parts::firstText($byPred, [S46_C15004_Parts::CONTENT_TYPE]),
+			'summary' => ($summaryText !== $heading)
+				? S46_C15004_Parts::firstObject($byPred, S46_C15004_Parts::SUMMARY) : null,
+			'fallbackType' => S46_C15004_Parts::firstText($byPred, [S46_C15004_Parts::CONTENT_TYPE]),
 			'texts' => S46_C15004_Parts::texts($byPred, S46_C15004_Parts::TEXT),
 			'images' => S46_C15004_Parts::files($byPred, S46_C15004_Parts::IMAGES),
 			'downloads' => S46_C15004_Parts::files($byPred, S46_C15004_Parts::DOWNLOADS),

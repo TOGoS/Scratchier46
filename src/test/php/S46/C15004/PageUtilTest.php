@@ -27,6 +27,14 @@ class S46_C15004_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			S46_C15004_PageUtil::splitPipeline('data:,x|'), 'trailing bar alone is not a pending tail');
 	}
 
+	public function testMediaTypeOf() {
+		$this->assertNull(S46_C15004_PageUtil::mediaTypeOf('data:,hello'), 'empty slot is no type');
+		$this->assertEquals('text/markdown',
+			S46_C15004_PageUtil::mediaTypeOf('data:text/markdown,hi'), 'embedded type read');
+		$this->assertNull(S46_C15004_PageUtil::mediaTypeOf('urn:x'), 'non-data has no slot');
+		$this->assertNull(S46_C15004_PageUtil::mediaTypeOf('data:nocomma'), 'malformed, no comma');
+	}
+
 	public function testLiteralTextKeepsEncodedBars() {
 		// %7C must survive: the split happens on raw bars before decoding, so a
 		// pipe *inside* the value is content, not structure.

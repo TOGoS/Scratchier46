@@ -126,6 +126,21 @@ class S46_C15004_DescriptionFormatterTest extends TOGoS_SimplerTest_TestCase
 		$this->assertContainsText('<a href="http://x/y">http://x/y</a>', $html, 'bare org link');
 	}
 
+	public function testUriMediaTypeBeatsFallbackAndDetection() {
+		// The data: URI's own slot is the authoritative declaration.
+		$this->assertContainsText('<strong>bold</strong>', S46_C15004_DescriptionFormatter::toHtmlRef(
+			'data:text/markdown,**bold**', null, 'x'), 'embedded markdown type parsed');
+		$this->assertContainsText('<strong>bold</strong>', S46_C15004_DescriptionFormatter::toHtmlRef(
+			'data:text/markdown,**bold**', 'text/plain', 'x'), 'embedded type outranks fallback');
+		$this->assertContainsText('<strong>bold</strong>', S46_C15004_DescriptionFormatter::toHtmlRef(
+			'data:,**bold**', 'text/markdown', 'x'), 'fallback (togetl:contentType) still applies to untyped refs');
+		$html = S46_C15004_DescriptionFormatter::toHtmlRef('data:,**bold**', 'text/plain', 'x');
+		$this->assertContainsText('**bold**', $html, 'empty slot + plain fallback keeps literal stars');
+		$this->assertLacksText('<strong>', $html, 'plain fallback does not parse');
+		$this->assertEquals('x', S46_C15004_DescriptionFormatter::toHtmlRef(
+			'data:weird/thing,x', null, 'x'), 'unknown slot falls through to detection');
+	}
+
 	public function testSanitizeUrlPolicy() {
 		$keep = ['http://a/b', 'https://a', 'mailto:x@y.z', '#frag', '/abs/path', 'rel/path.png'];
 		foreach( $keep as $u ) {

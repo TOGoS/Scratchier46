@@ -41,6 +41,8 @@ class S46_C15005_Emitter_FidelityTest extends TOGoS_SimplerTest_TestCase
 		$this->assertSame( 1, $kinds['OrgLiteral'] ?? 0 );
 		$this->assertSame( 1, $kinds['Comment'] ?? 0 );
 		$this->assertSame( 2, $kinds['OrgDirective'] ?? 0, 'TITLE + NAME' );
+		$this->assertSame( 1, $kinds['Metadata'] ?? 0, 'properties drawer' );
+		$this->assertSame( 2, $kinds['Property'] ?? 0, 'CUSTOM_ID + STATUS' );
 		$this->assertSame( 2, $kinds['Item'] ?? 0 );
 		$this->assertSame( 6, $kinds['TableCell'] ?? 0, '3 rows x 2 cells (incl. the backslash row)' );
 	}

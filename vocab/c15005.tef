@@ -131,12 +131,20 @@ TBLFM follows its table; uninterpreted ones are simply directives.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Metadata
 short-description: wrapper for document-level metadata entries
-Produced by transform passes (never by parsers directly): org file-keyword
-preamble (flavor 'orgHeader'), later :PROPERTIES: drawers
-('propertiesDrawer'), markdown front matter ('frontMatter'), and HTML
-<head> data ('htmlHead'). Children are the verbatim source nodes
-(OrgDirectives for now), so spelling and spans round-trip; carries
-Attr:flavor.
+Produced by parsers for source forms that are already wrappers (the
+:PROPERTIES: drawer, flavor 'propertiesDrawer', whose children are
+Properties, with the raw delimiter lines kept verbatim as Attr:open /
+Attr:close) and by transform passes for the rest: org file-keyword
+preamble ('orgHeader', children are OrgDirectives), later markdown
+front matter ('frontMatter') and HTML <head> data ('htmlHead'). Entries
+keep verbatim spelling and spans, so spelling and locations round-trip;
+carries Attr:flavor.
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Property
+short-description: ':key: value' metadata line
+Carries Attr:key (case verbatim, colon delimiters dropped) and Attr:value
+(raw remainder after the key, '' when absent). Children of a
+propertiesDrawer Metadata node.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:OrgLiteral
 short-description: unparsed '#+BEGIN_X … #+END_X' block, verbatim

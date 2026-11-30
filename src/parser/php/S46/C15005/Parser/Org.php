@@ -25,7 +25,10 @@
  *    case-insensitive); "#+KEY[: value]" (leading whitespace ok) -> OrgDirective
  *    (keyword verbatim;
  *    NAME/TBLNAME/CAPTION/TBLFM association deferred to a transform pass,
- *    see AGENT-DEVLOG); "#..." (not "#+", any indent) -> Comment.
+ *    see AGENT-DEVLOG); "#..." (not "#+", any indent) -> Comment;
+ *    ":PROPERTIES:…:END:" (case-insensitive, blank-free) -> Metadata
+ *    flavor 'propertiesDrawer' with Property children, prose fallback if
+ *    unterminated or a line isn't ':key: value'.
  */
 class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 {
@@ -39,14 +42,28 @@ class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 	private const BLOCK_END_RE = '/^[ \t]*#\+end_([A-Za-z0-9_]+)[ \t]*$/i';
 	private const DIRECTIVE_RE = '/^[ \t]*#\+([A-Za-z0-9_-]+)(?:[ \t]*:[ \t]*(.*))?$/';
 	private const COMMENT_RE = '/^[ \t]*#(?!\+)/'; // '#' (not '#+'), any indent
+	// property drawers: the header line opens, ':END:' closes; every line
+	// between must be ':key: value' or the whole thing is just prose again.
+	private const DRAWER_BEGIN_RE = '/^[ \t]*:PROPERTIES:[ \t]*$/i';
+	private const DRAWER_END_RE = '/^[ \t]*:END:[ \t]*$/i';
+	private const DRAWER_PROP_RE = '/^[ \t]*:([^:\s]+):(?:[ \t](.*))?$/';
 
 	/** @var array|null open #+begin_X block: {name, open, lines, startLoc, lastLoc} */
 	private $block = null;
 
+	/** @var array|null accumulating :PROPERTIES: drawer lines: {lines: [[text,loc],...]} */
+	private $drawer = null;
+
 	protected function dispatchLine( $text, array $loc ) {
 		if( $this->block !== null ) return $this->blockLine( $text, $loc );
+		if( $this->drawer !== null ) return $this->drawerLine( $text, $loc );
 		if( self::isTableLine( $text ) ) {
 			$this->tableLine( $text, $loc );
+			return false;
+		}
+		if( preg_match( self::DRAWER_BEGIN_RE, $text ) ) {
+			$this->flushLineAndItems();
+			$this->drawer = [ 'lines' => [ [ $text, $loc ] ] ];
 			return false;
 		}
 		if( preg_match( self::BLOCK_BEGIN_RE, $text, $m ) ) {
@@ -125,6 +142,66 @@ class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 	protected function finalizeOpenBlocks() {
 		if( $this->block !== null ) {
 			$this->emitLiteral( '', $this->block['lastLoc'] );
+		}
+		if( $this->drawer !== null ) {
+			$this->replayDrawer( [] ); // EOF without ':END:' was only prose
+		}
+	}
+
+	/**
+	 * Consume a line while accumulating a :PROPERTIES: drawer. Lines are
+	 * collected unvalidated (cheap, keeps replay trivial); the :END: (or
+	 * an aborting blank) decides whether it was a drawer at all.
+	 */
+	private function drawerLine( $text, array $loc ) {
+		if( preg_match( self::DRAWER_END_RE, $text ) ) {
+			$this->emitDrawer( $text, $loc );
+			return false;
+		}
+		if( $this->isBlank( $text ) ) {
+			$this->replayDrawer( [ [ $text, $loc ] ] ); // unterminated: prose
+			return true; // the blank still counts as a blank line
+		}
+		$this->drawer['lines'][] = [ $text, $loc ];
+		return false;
+	}
+
+	/** Close the open drawer as a Metadata node, or demote it to prose. */
+	private function emitDrawer( $closeText, array $endLoc ) {
+		$lines = $this->drawer['lines'];
+		$entries = [];
+		foreach( array_slice( $lines, 1 ) as $i => $pair ) { // skip the ':PROPERTIES:' header
+			if( !preg_match( self::DRAWER_PROP_RE, $pair[0], $m ) ) {
+				// a bogus entry poisons the run: replay collects from
+				// $this->drawer itself; $extra is only the current line
+				$this->replayDrawer( [ [ $closeText, $endLoc ] ] );
+				return;
+			}
+			$entries[] = [
+				'classRef' => S46_C15005_Common_Nodetypes::PROPERTY,
+				'key' => $m[1], 'value' => $m[2] ?? '',
+				'sourceLocation' => $pair[1],
+			];
+		}
+		$this->drawer = null;
+		$this->emitNode( S46_C15005_Common_Events::OPEN_CLOSE, [
+			'classRef' => S46_C15005_Common_Nodetypes::METADATA,
+			'flavor' => 'propertiesDrawer',
+			// delimiter spelling (case, indent) survives verbatim, exactly
+			// like OrgDirective keywords: ':eND:' re-emits as ':eND:'.
+			'open' => $lines[0][0], 'close' => $closeText,
+			'children' => $entries,
+			'sourceLocation' => $this->mergeLoc( $lines[0][1], $endLoc ),
+		] );
+	}
+
+	/** Throw the collected drawer lines (plus any pending line) back as prose. */
+	private function replayDrawer( array $extra ) {
+		$lines = $this->drawer['lines'];
+		$this->drawer = null;
+		foreach( array_merge( $lines, $extra ) as $pair ) {
+			if( $this->isBlank( $pair[0] ) ) { $this->finishParagraph(); continue; }
+			$this->contentLine( $pair[0], $pair[1] );
 		}
 	}
 

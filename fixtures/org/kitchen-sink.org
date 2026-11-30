@@ -20,3 +20,12 @@ and a blank line follows
 - item one
   - nested
   continued item text
+
+* Drawer demo
+
+:PROPERTIES:
+:CUSTOM_ID: drawer-demo
+:STATUS: active
+:END:
+
+Text under a heading carrying a property drawer.

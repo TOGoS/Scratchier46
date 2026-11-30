@@ -23,11 +23,21 @@ class S46_C15005_Emitter_HtmlTest extends TOGoS_SimplerTest_TestCase
 			'hard break becomes <br> inside the paragraph: '.str_replace( "\n", '\\n', $html ) );
 	}
 
+	public function testDrawerRendersAsPropertyComments() {
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob(
+			":PROPERTIES:\n:CUSTOM_ID: abc\n:STATUS:\n:END:\n" ), 'd.org' );
+		$html = S46_C15005_Emitter_Html::emit( $doc );
+		$this->assertTrue( strpos( $html,
+			'<header class="metadata" data-flavor="propertiesDrawer"><!-- :CUSTOM_ID: abc -->' ) !== false,
+			'drawer opens the metadata header: '.str_replace( "\n", '\\n', $html ) );
+		$this->assertTrue( strpos( $html, '<!-- :STATUS: -->' ) !== false, 'valueless key kept' );
+	}
+
 	public function testAssociatedDirectivesRenderAsGluedComments() {
 		$assoc = S46_C15005_Parser_OrgTransform::associate( S46_C15005_Parser_Org::parseBlob(
 			new Nife_StringBlob( "#+TITLE: Doc\n\n#+NAME: t1\n| a |\n#+TBLFM: x\n" ), 'h.org' ) );
 		$html = S46_C15005_Emitter_Html::emit( $assoc );
-		$this->assertTrue( strpos( $html, '<header class="metadata"><!-- #+TITLE: Doc -->' ) !== false,
+		$this->assertTrue( strpos( $html, '<header class="metadata" data-flavor="orgHeader"><!-- #+TITLE: Doc -->' ) !== false,
 			'wrapper becomes metadata header: '.str_replace( "\n", '\\n', $html ) );
 		$this->assertTrue( strpos( $html, "<!-- #+NAME: t1 -->\n<table" ) !== false, 'before-run glues' );
 		$this->assertTrue( strpos( $html, "</table>\n<!-- #+TBLFM: x -->" ) !== false, 'after-run glues' );

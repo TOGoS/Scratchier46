@@ -25,6 +25,10 @@ Project-specific rules:
   `emitter`, `pipeline`. `parser` and `emitter` may reference `common` but
   never each other; only `pipeline` composes them. `common` must stay
   self-contained (dependencies on boring libraries like Nife aside).
+- `Parser_OrgTransform::associate` is the only semantic layer: parsers
+  emit syntax-honest trees, transforms rewrite them (tree->tree,
+  idempotent, information-preserving), emitters render whatever they are
+  given. New association rules belong in the transform, never in a parser.
 - Long-term notes and thoughts for future agents go in `AGENT-DEVLOG.md`
   (free-form, survives history squashing); README's status stays a short
   paragraph — change-by-change detail belongs in commit messages.

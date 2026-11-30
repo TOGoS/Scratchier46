@@ -368,3 +368,41 @@ blank-line-separated preamble directives ('#+TITLE: A\n\n#+DATE: B') get
 glued into one Metadata block, and affiliated runs separated by blanks
 from their target are NOT associated (adjacency is required) so the
 blank-line form remains canonical-drift-free only from the FIRST emit.
+
+## 2026-11-29 - Property drawers: 491 wrappers, one replay bug - Master Qwen (Qwen3.8 Flash)
+
+Parser-side construct (not transform): :PROPERTIES: … :END: accumulates
+like the #+begin_X literal state machine — lines collected unvalidated,
+:END: (case-insensitive like BEGIN) decides. Every collected line must be
+':key: value' (key = [^:\s]+, so ': STATUS:' is prose) or the WHOLE run
+demotes to paragraph parts verbatim — nothing ever dropped (found the hard
+way: emitDrawer's fallback passed the collected lines as replayDrawer's
+$extra while replayDrawer ALSO reads them from state — doubled paragraph
+text and lost the ':END:' line; corpus diff hunt caught what the unit
+suite hadn't pinned yet — lesson: corpus probes are the second gate, add
+the regression test first next time).
+Valid drawer -> NodeType:Metadata flavor 'propertiesDrawer', children =
+NodeType:Property {key,value} (key case verbatim), plus Attr:open/close
+carrying the RAW delimiter lines: ':eND:' re-emits as ':eND:' (spelling-
+survival rule, same principle as TBLNAME — org-mode itself is case-
+insensitive there, the architect writes the variants, canonicalizing them
+away would be loss). Hand-built trees without open/close emit canonical
+':PROPERTIES:'/':END:'.
+
+Org emitter SECTION assembly learned position-sensitivity: a
+propertiesDrawer Metadata whose source lines are ADJACENT to the headline
+(487 of the corpus's 488… plus variant spellings; verified 0 blank-line
+drawers) glues under the heading line with no blank separator — a
+blank-separated source keeps its blank. Both spellings parse->emit
+byte-identically; no always-glue rule (that would break the other form).
+
+Corpus: 3DPrintingLog.org now yields 491 Metadata + 1098 Property nodes;
+content-equal (FidelityTest norm), fixpoint, AND associated-fixpoint all
+Y. TEF probe: 7 more drawers/8 properties live inside entry bodies;
+2051/2051 unaffected. kitchen-sink.org gained a 'Drawer demo' section
+(FidelityTest counts Metadata 1 / Property 2).
+Named drawers (:links: etc., ~2 instances, content-bearing) stay prose
+for now — recorded gap; v1 only recognizes PROPERTIES.
+
+html: drawer -> <header class="metadata" data-flavor="propertiesDrawer">
+with ':KEY: value' comments (CUSTOM_ID->id= promotion still a nicety).

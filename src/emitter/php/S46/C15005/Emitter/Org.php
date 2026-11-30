@@ -50,6 +50,35 @@ class S46_C15005_Emitter_Org
 		return '#+'.$node['keyword'].( isset( $node['value'] ) ? ': '.$node['value'] : '' );
 	}
 
+	/** A propertiesDrawer Metadata whose source lines butted against the headline. */
+	private static function isGluedDrawer( array $child, array $head ) {
+		if( ( $child['classRef'] ?? '' ) !== S46_C15005_Common_Nodetypes::METADATA ) return false;
+		if( ( $child['flavor'] ?? '' ) !== 'propertiesDrawer' ) return false;
+		$a = $head['sourceLocation']['endLine'] ?? null;
+		$b = $child['sourceLocation']['startLine'] ?? null;
+		return $a !== null && $b !== null && $a + 1 === $b;
+	}
+
+	/**
+	 * Metadata wrapper by flavor: property drawers re-emit as a canonical
+	 * ':PROPERTIES:' block (key case verbatim, value verbatim); other
+	 * flavors are directive-line lists.
+	 */
+	private static function metadataLines( array $node ) {
+		if( ( $node['flavor'] ?? '' ) === 'propertiesDrawer' ) {
+			$lines = [ $node['open'] ?? ':PROPERTIES:' ];
+			foreach( $node['children'] ?? [] as $p ) {
+				$value = $p['value'] ?? '';
+				$lines[] = ':'.$p['key'].( $value === '' ? ':' : ': '.$value );
+			}
+			$lines[] = $node['close'] ?? ':END:';
+			return implode( "\n", $lines );
+		}
+		$lines = [];
+		foreach( $node['children'] ?? [] as $d ) $lines[] = self::directiveLine( $d );
+		return $lines === [] ? null : implode( "\n", $lines );
+	}
+
 	private static function blockBody( array $node, $depth ) {
 		switch( $node['classRef'] ) {
 			case S46_C15005_Common_Nodetypes::SECTION:
@@ -60,7 +89,20 @@ class S46_C15005_Emitter_Org
 							.' '.self::inlineLine( $child );
 					} else {
 						$block = self::block( $child, 0 );
-						if( $block !== null ) $parts[] = $block;
+						if( $block === null ) continue;
+						// A properties drawer that sat directly under the
+						// headline in the source stays glued there (org's
+						// own layout; the corpus has 487 of those); one
+						// that had a blank line keeps the blank separator.
+						$n = count( $parts );
+						$head = $node['children'][0] ?? null;
+						if( $n === 1 && $head !== null
+							&& ( $head['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::HEADLINE
+							&& self::isGluedDrawer( $child, $head ) ) {
+							$parts[0] .= "\n".$block;
+						} else {
+							$parts[] = $block;
+						}
 					}
 				}
 				return $parts === [] ? null : implode( "\n\n", $parts );
@@ -85,9 +127,7 @@ class S46_C15005_Emitter_Org
 			case S46_C15005_Common_Nodetypes::ORG_DIRECTIVE:
 				return '#+'.$node['keyword'].( isset( $node['value'] ) ? ': '.$node['value'] : '' );
 			case S46_C15005_Common_Nodetypes::METADATA:
-				$lines = [];
-				foreach( $node['children'] ?? [] as $d ) $lines[] = self::directiveLine( $d );
-				return $lines === [] ? null : implode( "\n", $lines );
+				return self::metadataLines( $node );
 			case S46_C15005_Common_Nodetypes::ORG_LITERAL:
 				$out = $node['open'];
 				if( $node['text'] !== '' ) $out .= "\n".$node['text'];

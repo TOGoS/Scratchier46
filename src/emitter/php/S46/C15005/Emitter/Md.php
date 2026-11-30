@@ -38,6 +38,22 @@ class S46_C15005_Emitter_Md
 		return '#+'.$node['keyword'].( isset( $node['value'] ) ? ': '.$node['value'] : '' );
 	}
 
+	/** See Emitter_Org::metadataLines — identical wrapper rendering. */
+	private static function metadataLines( array $node ) {
+		if( ( $node['flavor'] ?? '' ) === 'propertiesDrawer' ) {
+			$lines = [ $node['open'] ?? ':PROPERTIES:' ];
+			foreach( $node['children'] ?? [] as $p ) {
+				$value = $p['value'] ?? '';
+				$lines[] = ':'.$p['key'].( $value === '' ? ':' : ': '.$value );
+			}
+			$lines[] = $node['close'] ?? ':END:';
+			return implode( "\n", $lines );
+		}
+		$lines = [];
+		foreach( $node['children'] ?? [] as $d ) $lines[] = self::directiveLine( $d );
+		return $lines === [] ? null : implode( "\n", $lines );
+	}
+
 	private static function blockBody( array $node, $depth ) {
 		switch( $node['classRef'] ?? '' ) {
 			case S46_C15005_Common_Nodetypes::SECTION:
@@ -90,9 +106,7 @@ class S46_C15005_Emitter_Md
 			case S46_C15005_Common_Nodetypes::ORG_DIRECTIVE:
 				return '#+'.$node['keyword'].( isset( $node['value'] ) ? ': '.$node['value'] : '' );
 			case S46_C15005_Common_Nodetypes::METADATA:
-				$lines = [];
-				foreach( $node['children'] ?? [] as $d ) $lines[] = self::directiveLine( $d );
-				return $lines === [] ? null : implode( "\n", $lines );
+				return self::metadataLines( $node );
 			case S46_C15005_Common_Nodetypes::ORG_LITERAL:
 				$out = $node['open'];
 				if( $node['text'] !== '' ) $out .= "\n".$node['text'];

@@ -114,6 +114,19 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 			'backslash break re-emits byte-identically' );
 	}
 
+	public function testDrawerRoundTripIsByteIdentical() {
+		$src = "* H\n:PROPERTIES:\n:CUSTOM_ID: abc\n:STATUS: go\n:END:\n\nbody\n";
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'd.org' );
+		$this->assertSame( $src, S46_C15005_Emitter_Org::emit( $doc ), 'drawer round-trips byte-identically' );
+		$variant = "* H\n:PROPERTIEs:\n:k: v\n:eND:\n\nbody\n"; // corpus has these; spelling survives
+		$this->assertSame( $variant, S46_C15005_Emitter_Org::emit(
+			S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $variant ), 'd.org' ) ) );
+		$md = S46_C15005_Emitter_Md::emit( $doc ); // heading converts to '# H'; drawer lines do not
+		$this->assertTrue(
+			strpos( $md, ":PROPERTIES:\n:CUSTOM_ID: abc\n:STATUS: go\n:END:" ) !== false,
+			'drawer survives the md emitter intact: '.str_replace( "\n", '\\n', $md ) );
+	}
+
 	public function testAssociatedTreeEmitsByteIdentically() {
 		// The transform pass is emission-invisible for canonical input: a
 		// named/captioned table with adjacent directive lines (the natural

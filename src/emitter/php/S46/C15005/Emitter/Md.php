@@ -37,23 +37,13 @@ class S46_C15005_Emitter_Md
 	}
 
 	private static function directiveLine( array $node ) {
-		return '#+'.$node['keyword'].( isset( $node['value'] ) ? ': '.$node['value'] : '' );
+		// L5 (pickle round 6): one renderer, shared within the emitter
+		// module — org-flavored directive lines are identical in md output.
+		return S46_C15005_Emitter_Org::directiveLine( $node );
 	}
 
-	/** See Emitter_Org::metadataLines — identical wrapper rendering. */
 	private static function metadataLines( array $node ) {
-		if( ( $node['flavor'] ?? '' ) === 'propertiesDrawer' ) {
-			$lines = [ $node['open'] ?? ':PROPERTIES:' ];
-			foreach( $node['children'] ?? [] as $p ) {
-				$value = $p['value'] ?? '';
-				$lines[] = ':'.$p['key'].( $value === '' ? ':' : ': '.$value );
-			}
-			$lines[] = $node['close'] ?? ':END:';
-			return implode( "\n", $lines );
-		}
-		$lines = [];
-		foreach( $node['children'] ?? [] as $d ) $lines[] = self::directiveLine( $d );
-		return $lines === [] ? null : implode( "\n", $lines );
+		return S46_C15005_Emitter_Org::metadataLines( $node );
 	}
 
 	private static function blockBody( array $node, $depth ) {

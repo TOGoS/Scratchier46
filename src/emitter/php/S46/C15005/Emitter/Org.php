@@ -48,38 +48,42 @@ class S46_C15005_Emitter_Org
 		return $lines === [] ? null : implode( "\n", $lines );
 	}
 
-	/** OrgDirective verbatim: keyword spelling (TBLNAME synonym included) and value. */
-	private static function directiveLine( array $node ) {
+	/** OrgDirective verbatim: keyword spelling (TBLNAME synonym included) and value.
+	 *  Public: the md emitter renders identical org-flavored directive lines (L5). */
+	public static function directiveLine( array $node ) {
 		return '#+'.$node['keyword'].( isset( $node['value'] ) ? ': '.$node['value'] : '' );
 	}
 
-	/** A propertiesDrawer Metadata whose source lines butted against the headline. */
-	private static function isGluedDrawer( array $child, array $head ) {
-		if( ( $child['classRef'] ?? '' ) !== S46_C15005_Common_Nodetypes::METADATA ) return false;
-		if( ( $child['flavor'] ?? '' ) !== 'propertiesDrawer' ) return false;
-		$a = $head['sourceLocation']['endLine'] ?? null;
-		$b = $child['sourceLocation']['startLine'] ?? null;
-		return $a !== null && $b !== null && $a + 1 === $b;
+	/** One drawer entry line: ':KEY: value' (empty value keeps the bare form). */
+	public static function drawerEntryLine( array $property ) {
+		$value = $property['value'] ?? '';
+		return ':'.$property['key'].( $value === '' ? ':' : ': '.$value );
 	}
 
 	/**
-	 * Metadata wrapper by flavor: property drawers re-emit as a canonical
-	 * ':PROPERTIES:' block (key case verbatim, value verbatim); other
-	 * flavors are directive-line lists.
+	 * Metadata wrapper by flavor — the single renderer shared with the md
+	 * emitter: property drawers re-emit with their (verbatim) delimiter
+	 * lines and entry spelling; other flavors are directive-line lists.
 	 */
-	private static function metadataLines( array $node ) {
-		if( ( $node['flavor'] ?? '' ) === 'propertiesDrawer' ) {
+	public static function metadataLines( array $node ) {
+		if( ( $node['flavor'] ?? '' ) === S46_C15005_Common_Nodetypes::FLAVOR_PROPERTIES_DRAWER ) {
 			$lines = [ $node['open'] ?? ':PROPERTIES:' ];
-			foreach( $node['children'] ?? [] as $p ) {
-				$value = $p['value'] ?? '';
-				$lines[] = ':'.$p['key'].( $value === '' ? ':' : ': '.$value );
-			}
+			foreach( $node['children'] ?? [] as $p ) $lines[] = self::drawerEntryLine( $p );
 			$lines[] = $node['close'] ?? ':END:';
 			return implode( "\n", $lines );
 		}
 		$lines = [];
 		foreach( $node['children'] ?? [] as $d ) $lines[] = self::directiveLine( $d );
 		return $lines === [] ? null : implode( "\n", $lines );
+	}
+
+	/** A propertiesDrawer Metadata whose source lines butted against the headline. */
+	private static function isGluedDrawer( array $child, array $head ) {
+		if( ( $child['classRef'] ?? '' ) !== S46_C15005_Common_Nodetypes::METADATA ) return false;
+		if( ( $child['flavor'] ?? '' ) !== S46_C15005_Common_Nodetypes::FLAVOR_PROPERTIES_DRAWER ) return false;
+		$a = $head['sourceLocation']['endLine'] ?? null;
+		$b = $child['sourceLocation']['startLine'] ?? null;
+		return $a !== null && $b !== null && $a + 1 === $b;
 	}
 
 	private static function blockBody( array $node, $depth ) {

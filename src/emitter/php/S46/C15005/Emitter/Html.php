@@ -147,16 +147,17 @@ class S46_C15005_Emitter_Html
 				$cs = [];
 				foreach( $node['children'] ?? [] as $d ) {
 					if( ( $d['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::PROPERTY ) {
-						$value = $d['value'] ?? '';
-						$cs[] = self::comment( ':'.$d['key'].( $value === '' ? ':' : ': '.$value ) );
+						$cs[] = self::comment( S46_C15005_Emitter_Org::drawerEntryLine( $d ) );
 					} else {
 						$cs[] = self::directiveComment( $d );
 					}
 				}
 				if( $cs === [] ) return null;
-				$flavor = $node['flavor'] ?? 'unknown';
-				return '<header class="metadata" data-flavor="' . self::escape( $flavor ) . '">'
-					. implode( "\n", $cs ) . '</header>';
+				$attrs = ' class="metadata"';
+				if( isset( $node['flavor'] ) ) {
+					$attrs .= ' data-flavor="' . self::escape( $node['flavor'] ) . '"';
+				}
+				return '<header' . $attrs . '>' . implode( "\n", $cs ) . '</header>';
 			case S46_C15005_Common_Nodetypes::ORG_LITERAL:
 				$open = $node['open'] ?? '';
 				$close = $node['close'] ?? '';

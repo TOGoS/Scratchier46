@@ -121,10 +121,6 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 		$variant = "* H\n:PROPERTIEs:\n:k: v\n:eND:\n\nbody\n"; // corpus has these; spelling survives
 		$this->assertSame( $variant, S46_C15005_Emitter_Org::emit(
 			S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $variant ), 'd.org' ) ) );
-		$md = S46_C15005_Emitter_Md::emit( $doc ); // heading converts to '# H'; drawer lines do not
-		$this->assertTrue(
-			strpos( $md, ":PROPERTIES:\n:CUSTOM_ID: abc\n:STATUS: go\n:END:" ) !== false,
-			'drawer survives the md emitter intact: '.str_replace( "\n", '\\n', $md ) );
 	}
 
 	public function testWarningsAreInvisibleInOrgAndMdText() {
@@ -137,6 +133,39 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 		$this->assertTrue( strpos( $org, 'arning' ) === false, 'no warning trace in org' );
 		$this->assertTrue( strpos( S46_C15005_Emitter_Md::emit( $doc ), 'arning' ) === false,
 			'none in md either' );
+	}
+
+	public function testConsecutiveTblfmEmitIsByteIdentical() {
+		// pickle round-6 M1: org concatenates multi-line TBLFM formulas --
+		// both must stay glued to the table (a blank would de-mean them)
+		$src = "| a |\n| 1 |\n#+TBLFM: $1=1\n#+TBLFM: $2=2\n";
+		$assoc = S46_C15005_Parser_OrgTransform::associate(
+			S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'f.org' ) );
+		$this->assertSame( $src, S46_C15005_Emitter_Org::emit( $assoc ) );
+	}
+
+	public function testGluedDrawerFollowedByTextGainsBlankSeparator() {
+		// pickle round-6 L4, scoped claim: byte-identity holds for the two
+		// drawer placements tested; text IMMEDIATELY after :END: is not
+		// paragraph-continuation-compatible (block join adds the blank) --
+		// fixpoint from the first emit, pinned as accepted normalization
+		$src = "* H\n:PROPERTIES:\n:k: v\n:END:\nbody\n";
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'g.org' );
+		$out = S46_C15005_Emitter_Org::emit( $doc );
+		$this->assertSame( "* H\n:PROPERTIES:\n:k: v\n:END:\n\nbody\n", $out );
+		$this->assertSame( $out, S46_C15005_Emitter_Org::emit(
+			S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $out ), 'g.org' ) ) );
+	}
+
+	public function testIndentedDrawerEmitsMixedIndent() {
+		// pickle round-6 L4: open/close verbatim (indent included), entry
+		// lines canonicalized to column 0 -- stable, zero corpus hits
+		$src = "* H\n  :PROPERTIES:\n  :k: v\n  :END:\n";
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'i.org' );
+		$out = S46_C15005_Emitter_Org::emit( $doc );
+		$this->assertSame( "* H\n  :PROPERTIES:\n:k: v\n  :END:\n", $out );
+		$this->assertSame( $out, S46_C15005_Emitter_Org::emit(
+			S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $out ), 'i.org' ) ) );
 	}
 
 	public function testAssociatedTreeEmitsByteIdentically() {

@@ -93,9 +93,17 @@ class S46_C15005_Parser_OrgTransform
 			}
 			if( self::isKeyword( $node, self::AFFILIATE_AFTER ) ) {
 				$last = $out === [] ? null : $out[count( $out ) - 1];
+				// consecutive TBLFM lines chain onto the run org concatenates
+				// into one formula (pickle round 6 M1): the adjacency anchor
+				// is the last attached line, not the table body's end
+				$anchor = $last;
+				if( $last !== null && !empty( $last['affiliatedAfter'] ) ) {
+					$aa = $last['affiliatedAfter'];
+					$anchor = $aa[count( $aa ) - 1];
+				}
 				if( $pending === [] && $last !== null
 					&& ( $last['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::TABLE
-					&& self::adjacent( $last, $node ) ) {
+					&& self::adjacent( $anchor, $node ) ) {
 					$last['affiliatedAfter'] = array_merge( $last['affiliatedAfter'] ?? [], [ $node ] );
 					$out[count( $out ) - 1] = $last;
 				} else {
@@ -145,7 +153,7 @@ class S46_C15005_Parser_OrgTransform
 		$last = $directives[count( $directives ) - 1]['sourceLocation'] ?? null;
 		$node = [
 			'classRef' => S46_C15005_Common_Nodetypes::METADATA,
-			'flavor' => 'orgHeader',
+			'flavor' => S46_C15005_Common_Nodetypes::FLAVOR_ORG_HEADER,
 			'children' => $directives,
 		];
 		if( $first !== null && $last !== null ) {

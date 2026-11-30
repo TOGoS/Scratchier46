@@ -24,8 +24,9 @@
  *  - "#+begin_X..#+end_X" -> OrgLiteral (verbatim open/interior/close,
  *    case-insensitive); "#+KEY[: value]" (leading whitespace ok) -> OrgDirective
  *    (keyword verbatim;
- *    NAME/TBLNAME/CAPTION/TBLFM association deferred to a transform pass,
- *    see AGENT-DEVLOG); "#..." (not "#+", any indent) -> Comment;
+ *    NAME/TBLNAME/CAPTION/LABEL/ATTR_* affiliation and TBLFM pairing happen
+ *    in Parser_OrgTransform::associate, not here;
+ *    "#..." (not "#+", any indent) -> Comment;
  *    ":PROPERTIES:…:END:" (case-insensitive, blank-free) -> Metadata
  *    flavor 'propertiesDrawer' with Property children, prose fallback if
  *    unterminated or a line isn't ':key: value'.
@@ -67,7 +68,11 @@ class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 			return false;
 		}
 		if( preg_match( self::DRAWER_BEGIN_RE, $text ) ) {
-			$this->flushLineAndItems();
+			// NO flushLineAndItems here (pickle round 6 M2): validity is not
+			// known yet, and a demoted run must fall back into the still-open
+			// paragraph/item verbatim; the success path flushes before
+			// emitting. (Items still lose valid drawers to parent level --
+			// documented debt, pinned in DrawerTest.)
 			$this->drawer = [ 'lines' => [ [ $text, $loc ] ] ];
 			return false;
 		}
@@ -210,9 +215,12 @@ class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 			];
 		}
 		$this->drawer = null;
+		// Validity proven (M2): now it's safe to close the structures the
+		// drawer interrupts — the node lands after them in document order.
+		$this->flushLineAndItems();
 		$this->emitNode( S46_C15005_Common_Events::OPEN_CLOSE, [
 			'classRef' => S46_C15005_Common_Nodetypes::METADATA,
-			'flavor' => 'propertiesDrawer',
+			'flavor' => S46_C15005_Common_Nodetypes::FLAVOR_PROPERTIES_DRAWER,
 			// delimiter spelling (case, indent) survives verbatim, exactly
 			// like OrgDirective keywords: ':eND:' re-emits as ':eND:'.
 			'open' => $lines[0][0], 'close' => $closeText,
@@ -227,6 +235,17 @@ class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 		$this->drawer = null;
 		foreach( array_merge( $lines, $extra ) as $pair ) {
 			if( $this->isBlank( $pair[0] ) ) { $this->finishParagraph(); continue; }
+			// pickle round 6 M3: a demoted run must not swallow structure --
+			// a headline line still opens its section (real org ends the
+			// drawer at the first non-entry line and re-parses in context;
+			// other block kinds remain prose, folding is the drift we admit)
+			if( preg_match( self::HEADLINE_RE, $pair[0], $m, PREG_OFFSET_CAPTURE ) ) {
+				$this->finishLineContent();
+				$this->closeItems();
+				$this->openSection( strlen( $m[1][0] ),
+					$this->part( $m[2][0], $pair[1], $m[2][1] ), $pair[1] );
+				continue;
+			}
 			$this->contentLine( $pair[0], $pair[1] );
 		}
 	}

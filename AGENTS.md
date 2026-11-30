@@ -28,7 +28,10 @@ Project-specific rules:
 - `Parser_OrgTransform::associate` is the only semantic layer: parsers
   emit syntax-honest trees, transforms rewrite them (tree->tree,
   idempotent, information-preserving), emitters render whatever they are
-  given. New association rules belong in the transform, never in a parser.
+  given. New association rules belong in the transform, never in a
+  parser. (Structures whose DELIMITERS define their span -- drawers,
+  literal blocks, fences -- are parsed as blocks: that is syntax, not
+  the semantic layer.)
 - Long-term notes and thoughts for future agents go in `AGENT-DEVLOG.md`
   (free-form, survives history squashing); README's status stays a short
   paragraph — change-by-change detail belongs in commit messages.

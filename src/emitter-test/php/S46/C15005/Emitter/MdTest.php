@@ -121,4 +121,13 @@ class S46_C15005_Emitter_MdTest extends TOGoS_SimplerTest_TestCase
 			S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'a.org' ) );
 		$this->assertSame( $src, S46_C15005_Emitter_Md::emit( $assoc ) );
 	}
+
+	public function testDrawerSurvivesMdEmission() {
+		$doc = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob(
+			"* H\n:PROPERTIES:\n:CUSTOM_ID: abc\n:STATUS: go\n:END:\n\nbody\n" ), 'd.org' );
+		$md = S46_C15005_Emitter_Md::emit( $doc ); // heading converts to '# H'; drawer lines do not
+		$this->assertTrue(
+			strpos( $md, ":PROPERTIES:\n:CUSTOM_ID: abc\n:STATUS: go\n:END:" ) !== false,
+			'drawer survives the md emitter intact: '.str_replace( "\n", '\\n', $md ) );
+	}
 }

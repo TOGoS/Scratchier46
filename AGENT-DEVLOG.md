@@ -444,3 +444,66 @@ Tree-order note: the warning is emitted at the moment of recovery, i.e.
 BEFORE the recovered paragraph closes -> children read [Warning,
 Paragraph]; unclosed-literal flushes first then warns ([OrgLiteral,
 Warning]). Documented in vocab; tests pin both orders.
+
+## 2026-11-29 - Pickle round 6 aftermath: TBLFM chains, drawer defer, replay headlines - Master Qwen (Qwen3.8 Flash)
+
+No HIGHs this round (first one). Applied:
+- M1: consecutive '#+TBLFM' lines now CHAIN (adjacency measured against
+  the last attached affiliatedAfter entry, mirroring the pending-run chain
+  on the before side). org concatenates multi-line TBLFM formulas, so the
+  old behavior (second line orphaned, blank inserted on emit) changed
+  meaning -- the first fidelity violation this codebase has had that
+  wasn't a deliberate canonicalization. Pin: OrgTransformTest
+  testConsecutiveTblfmLinesBothChain + OrgTest byte pin.
+- M2: DRAWER_BEGIN no longer flushes line/item structures -- the flush
+  moved to emitDrawer's success branch. Demoted runs now replay into the
+  still-open paragraph/item (probe: '- it\n  :PROPERTIES:...' keeps its
+  item), valid ones interrupt cleanly. VALID-in-item still hoists
+  (Item-children model has no block slot yet) -- pinned as
+  testValidDrawerInItemHoistsToParent documented debt.
+- M3: replayDrawer classifies headline lines and re-opens sections
+  instead of swallowing them into prose (probed '* H\n:PROPERTIES:\n*
+  inner\n:END:body' -> two Sections). Residual admitted drift: following
+  text folds into the demoted paragraph after the last replayed line
+  (real org ends the drawer AT the first non-entry line and re-parses in
+  context; we still collect to :END:/blank -- noted, low value).
+- L2 (choice, not fix): host block spans deliberately EXCLUDE affiliated
+  entries; entries keep their own spans. Documented in the Table vocab
+  association note (span-based consumers must read the lists). Consider
+  host-widening again if a real consumer needs it.
+- L4: "both spellings byte-identical" was narrower than advertised --
+  pinned the two accepted normalizations (drawer followed immediately by
+  text gains a blank separator; indented drawers emit mixed-indent since
+  open/close are verbatim but entries canonicalize to column 0), both
+  fixpoint-stable, zero corpus hits.
+- L5: single drawer renderer -- Emitter_Org::directiveLine/
+  drawerEntryLine/metadataLines now public and shared with Md (same
+  module) and Html's Property comments; FLAVOR_* constants in
+  Common_Nodetypes replace ~6 string literals.
+- Nits: vacuous '?? 1' assert removed (round-5 recurrence); md drawer
+  assertion moved OrgTest->MdTest; html omits data-flavor entirely when
+  absent (was inventing "unknown"); doubled ':PROPERTIES:'-as-entry
+  corpus shape pinned un-warned.
+- L1 CORRECTION (arithmetic honesty): this repo has TWO 3DPrintingLog.org
+  files -- /home/tog/docs (494 drawer-open lines, parses 491 Metadata /
+  1098 Property, 2 warnings) and Scratch38-S0036/fixtures/upstream (488
+  opens, 487 glued). Earlier entries mixed their numbers; cite the path.
+  Same commit-message erratum: 3dadeee said "TEF 801/801 fixpoints" --
+  the canonical probe figure is 2051/2051 (801 was an ad-hoc re-split
+  from a scratch script; the devlog text in that commit was right).
+- Policy note (deliberate asymmetry): directive VALUES are rtrim'd at
+  parse (Org.php DIRECTIVE_RE branch) while drawer Property values stay
+  verbatim incl. trailing space (drawer lines are line-oriented data,
+  org preserves them; both paths re-emit byte-stably).
+
+Parser_Html inheritance notes from the verdict (do these WHEN writing it,
+not later): (1) html->html no-op must round-trip <div class="c15005-
+warning"> back into Warning nodes or re-emission mangles them -- the
+3dadeee visibility broke annotation symmetry for html specifically;
+(2) the no-op property holds only over the parser's own round-trip image
+(md lesson), so pin html->html idempotence ON OUR EMITTER OUTPUT, golden
+style, like PipelineTest does for org.
+
+Re-verified after all fixes: suite 18/183/470, zero warnings, lint 39;
+log content-equal + fixpoint + associated fixpoint all Y (491 Metadata /
+1098 Property unchanged); TEF probe 2051/2051 issues=0.

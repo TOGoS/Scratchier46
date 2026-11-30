@@ -90,6 +90,47 @@ class S46_C15005_Parser_DrawerTest extends TOGoS_SimplerTest_TestCase
 		$this->assertSame( 1, substr_count( $text, ':CUSTOM_ID: abc' ) );
 	}
 
+	public function testDemotedRunStaysInsideItem() {
+		// pickle round-6 M2: with the flush deferred to validity, a demoted
+		// (bogus) run replays into the still-open item instead of orphaning
+		// it and any continuation
+		$doc = $this->parse( "- it\n  :PROPERTIES:\n  bad line here\n  :END:\n  continued text\n" );
+		$this->assertSame( [ 'Item' ], $this->refs( $doc['children'] ), 'item survived' );
+		$flat = json_encode( S46_C15005_Common_TestSupport::stripLocations( $doc ) );
+		$this->assertTrue( strpos( $flat, 'continued text' ) !== false );
+		$this->assertTrue( strpos( $flat, 'Warning' ) !== false, 'and still warned' );
+	}
+
+	public function testValidDrawerInItemHoistsToParent() {
+		// documented debt (real org keeps drawers inside items; our Item
+		// children model has no slot yet) -- pinned so the behavior cannot
+		// silently change; the continuation folds at parent level too
+		$doc = $this->parse( "- it\n  :PROPERTIES:\n  :k: v\n  :END:\n  continued\n" );
+		$this->assertSame( [ 'Item', 'Metadata', 'Paragraph' ], $this->refs( $doc['children'] ) );
+	}
+
+	public function testReplayRestoresHeadlineStructure() {
+		// pickle round-6 M3: a demoted run must not swallow a headline
+		$doc = $this->parse( "* H\n:PROPERTIES:\n* inner\n:END:\nbody\n" );
+		$this->assertSame( [ 'Section', 'Section' ], $this->refs( $doc['children'] ),
+			'the inner headline still opens its section' );
+		$inner = $doc['children'][1];
+		$this->assertSame( 'inner', $inner['children'][0]['children'][0]['text'] ?? '' );
+		$flat = json_encode( S46_C15005_Common_TestSupport::stripLocations( $inner ) );
+		$this->assertTrue( strpos( $flat, ':END:' ) !== false, 'text survives' );
+	}
+
+	public function testDoubledPropertiesLineBecomesEntry() {
+		// corpus shape (3DPrintingLog L12541 / fixture copy L12320): a second
+		// ':PROPERTIES:' inside the run reads as an entry -- as org's own
+		// drawer lexer does it -- and stays un-warned; pinned per pickle N5
+		$doc = $this->parse( ":PROPERTIES:\n:a: 1\n:PROPERTIES:\n:b: 2\n:END:\n" );
+		$meta = $doc['children'][0];
+		$this->assertSame( 'propertiesDrawer', $meta['flavor'] );
+		$keys = array_map( function ( $p ) { return $p['key']; }, $meta['children'] );
+		$this->assertSame( [ 'a', 'PROPERTIES', 'b' ], $keys );
+	}
+
 	public function testTransformDoesNotTouchPropertyMetadata() {
 		// a drawer-sourced Metadata node is opaque to the association pass
 		$raw = $this->parse( ":PROPERTIES:\n:k: v\n:END:\n" );

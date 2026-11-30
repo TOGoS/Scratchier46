@@ -125,6 +125,17 @@ class S46_C15005_Parser_OrgTransformTest extends TOGoS_SimplerTest_TestCase
 		$this->assertSame( 'ATTR_HTML', $tree['children'][0]['affiliated'][0]['keyword'] );
 	}
 
+	public function testConsecutiveTblfmLinesBothChain() {
+		// pickle round-6 M1: org concatenates multi-line TBLFM formulas;
+		// adjacency must chain off the last attached line, not the table
+		$tree = S46_C15005_Parser_OrgTransform::associate(
+			$this->parse( "| a |\n#+TBLFM: $1=1\n#+TBLFM: $2=2\n" ) );
+		$this->assertSame( [ 'Table' ], $this->refs( $tree['children'] ) );
+		$after = $tree['children'][0]['affiliatedAfter'] ?? [];
+		$this->assertSame( 2, count( $after ), 'both TBLFM lines attach' );
+		$this->assertSame( [ '$1=1', '$2=2' ], [ $after[0]['value'], $after[1]['value'] ] );
+	}
+
 	public function testTransformIsIdempotent() {
 		$once = S46_C15005_Parser_OrgTransform::associate(
 			$this->parse( "#+TITLE: Doc\n\n#+NAME: t\n| a |\n| 1 |\n#+TBLFM: x\n" ) );
@@ -136,6 +147,8 @@ class S46_C15005_Parser_OrgTransformTest extends TOGoS_SimplerTest_TestCase
 		$src = "#+CAPTION: c\n| a |\n\n* H\nbody\n";
 		$tree = S46_C15005_Parser_OrgTransform::associate( $this->parse( $src ) );
 		$this->assertSame( [ 'Table', 'Section' ], $this->refs( $tree['children'] ) );
-		$this->assertSame( 1, $tree['children'][1]['children'][0]['level'] ?? 1 );
+		$headline = $tree['children'][1]['children'][0];
+		$this->assertSame( 'Headline', str_replace( S46_C15005_Common_Nodetypes::SPACE.'NodeType:', '', $headline['classRef'] ) );
+		$this->assertSame( 1, $headline['level'], 'level pinned without a vacuous default' );
 	}
 }

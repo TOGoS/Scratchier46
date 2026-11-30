@@ -40,12 +40,6 @@ class TOGoS_TS1009_Parser_TEF
 	private $contentStart = null;
 	/** @var array|null sourceLocation of the last content line */
 	private $contentEnd = null;
-	/** @var bool content region was entered without consuming a blank line (demotion) */
-	private $impliedBlank = false;
-	/** @var bool the content region was entered via its blank terminator line */
-	private $blankTerm = false;
-	/** @var array|null sourceLocation of that blank terminator line */
-	private $blankLoc = null;
 	/** @var bool whether the source ended with a newline */
 	private $eofNewline = true;
 	/** @var string label stamped into every sourceLocation */
@@ -106,8 +100,6 @@ class TOGoS_TS1009_Parser_TEF
 		}
 		if( $text === '' ) {
 			$this->region = 'content';
-			$this->blankTerm = true;
-			$this->blankLoc = $loc; // the flip blank: span anchor for 'empty' nodes (L2)
 			return;
 		}
 		if( substr( $text, 0, 1 ) === '#' ) {
@@ -187,17 +179,17 @@ class TOGoS_TS1009_Parser_TEF
 				return;
 			}
 		}
-		// unusable header line: recovery per S0036 doctrine -- warn, and
-		// treat this line and the rest as content (spec says content must
-		// follow a blank line, so this input is malformed anyway). The
-		// blank line stays IMPLIED so emission does not invent one and
-		// the warning reproduces stably on reparse.
+		// unusable header line: warn and treat this line and the rest as
+		// content. The line's DATA survives (the warning alone would be
+		// data loss); the missing blank separator is irregular FORMATTING
+		// and gets normalized at emit (tef is a data language -- per the
+		// architect, byte-exact re-emission of malformed input is not a goal)
 		$this->warn( "header line has no 'key: value' colon; treating as content: ".$line, $loc );
 		$this->region = 'content';
-		$this->impliedBlank = true;
 		$this->contentStart = $loc;
 		$this->contentLines[] = $line;
 		$this->contentEnd = $loc;
+		$this->remember( $loc );
 	}
 
 	private function addHeader( $key, $value, array $loc ) {
@@ -224,12 +216,10 @@ class TOGoS_TS1009_Parser_TEF
 				return;
 			}
 		}
-		// Orphan continuation (pickle round 8 M1): warnings are invisible in
-		// text emitters, so the line must ALSO survive as content -- same
-		// demotion as a colonless header line, or we'd silently eat bytes.
+		// Orphan continuation: the line must survive as content (a warning
+		// message alone would eat data); indentation normalizes at emit.
 		$this->warn( 'indented continuation line with no preceding header: '.$text, $loc );
 		$this->region = 'content';
-		$this->impliedBlank = true;
 		$this->contentStart = $loc;
 		$this->contentLines[] = $text;
 		$this->contentEnd = $loc;
@@ -276,47 +266,32 @@ class TOGoS_TS1009_Parser_TEF
 		$this->cur['endCol'] = $loc['endCol'];
 	}
 
+	/**
+	 * Commit the content region: a node exists iff it has lines (an empty
+	 * region is formatting noise, dropped -- emit re-inserts the blank
+	 * separator canonically). Text value follows the v0.3.0 rules: the LF
+	 * before the next '=' is boundary (excluded); a final LF at EOF is
+	 * content (included).
+	 */
 	private function closeContent( $atEof ) {
-		$hasLines = $this->contentLines !== [];
-		if( $this->cur === null || ( !$hasLines && !$this->blankTerm && !$this->impliedBlank ) ) {
+		if( $this->cur === null || $this->contentLines === [] ) {
 			$this->resetContent();
 			return;
 		}
-		// 'empty' marks the case where the blank terminator line's own LF
-		// doubles as the next entry's boundary LF: the emitter must not add
-		// a second one (byte-fidelity on "header\n\n=next" files)
-		$text = $hasLines
-			? implode( "\n", $this->contentLines ) . ( $atEof && $this->eofNewline ? "\n" : '' )
-			: '';
+		$trailing = $atEof && $this->eofNewline;
+		$text = implode( "\n", $this->contentLines ).( $trailing ? "\n" : '' );
 		$end = $this->contentEnd;
-		$endByte = $end === null ? $this->cur['endByte'] + 1
-			: ( $hasLines && $atEof && $this->eofNewline ? $end['endByte'] + 1 : $end['endByte'] );
+		$endByte = $trailing ? $end['endByte'] + 1 : $end['endByte'];
 		$this->cur['children'][] = [
 			'classRef' => TOGoS_TS1009_Common_Nodetypes::TEF_CONTENT,
 			'text' => $text,
-			'boundary' => $this->impliedBlank ? 'implied' : 'blank-line',
-			'empty' => !$hasLines,
-			'sourceLocation' => $end === null && $this->blankLoc !== null ? TOGoS_TS1009_Common_SourceLocation::create(
-					$this->sourceRef, $this->blankLoc['startByte'], $this->blankLoc['startLine'], $this->blankLoc['startCol'],
-					$this->blankLoc['endByte'] + 1, $this->blankLoc['endLine'], $this->blankLoc['endCol'] + 1 )
-				: ( $end === null ? TOGoS_TS1009_Common_SourceLocation::create(
-					$this->sourceRef, $this->cur['endByte'], $this->cur['endLine'], $this->cur['endCol'],
-					$this->cur['endByte'] + 1, $this->cur['endLine'], $this->cur['endCol'] )
-				: TOGoS_TS1009_Common_SourceLocation::create(
-					$end['source'], $this->contentStart['startByte'], $this->contentStart['startLine'], $this->contentStart['startCol'],
-					$endByte, $end['endLine'], $end['endCol'] ) ),
+			'sourceLocation' => TOGoS_TS1009_Common_SourceLocation::create(
+				$this->sourceRef, $this->contentStart['startByte'], $this->contentStart['startLine'], $this->contentStart['startCol'],
+				$endByte, $end['endLine'], $end['endCol'] ),
 		];
-		if( $end !== null ) {
-			$this->cur['endByte'] = $endByte;
-			$this->cur['endLine'] = $end['endLine'];
-			$this->cur['endCol'] = $end['endCol'];
-		} elseif( $this->blankLoc !== null ) {
-			$this->cur['endByte'] = $this->blankLoc['endByte'] + 1;
-			$this->cur['endLine'] = $this->blankLoc['endLine'];
-			$this->cur['endCol'] = $this->blankLoc['endCol'] + 1;
-		} else {
-			$this->cur['endByte']++; // the terminator blank's LF
-		}
+		$this->cur['endByte'] = $endByte;
+		$this->cur['endLine'] = $end['endLine'];
+		$this->cur['endCol'] = $end['endCol'];
 		$this->resetContent();
 	}
 
@@ -324,9 +299,6 @@ class TOGoS_TS1009_Parser_TEF
 		$this->contentLines = [];
 		$this->contentStart = null;
 		$this->contentEnd = null;
-		$this->impliedBlank = false;
-		$this->blankTerm = false;
-		$this->blankLoc = null;
 	}
 
 	private function closeEntry() {

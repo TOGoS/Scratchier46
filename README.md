@@ -148,7 +148,12 @@ file-keyword preambles in Metadata nodes. Recoverable malformed input
 (bogus drawer lines, unclosed blocks) demotes to verbatim prose and leaves
 a Warning annotation node — invisible in org/md text, visible in html,
 reportable or escalatable via `Common_Diagnostics`. TEF v0.3.0 files
-(`.tef`) parse to `TEFEntry`/`TEFHeader`/`TEFContent` trees and re-emit —
+(`.tef`) parse to `TEFEntry`/`TEFHeader`/`TEFContent` trees — as a *data*
+language, TEF round-trips target spec-useful **values** (split headers,
+boundary rules, escapes), not byte-identical re-emission of arbitrary
+input: irregular formatting (demoted content, compact headers, space
+continuation) normalizes on first emit, with a one-shot Warning naming
+it; emitted text is then byte-stable.
 entry bodies (`TEFContent.text`) are the expected feed for the org parser,
 which round-trips all 4046 ProjectNotes2 entry bodies it produces.
 Remaining gaps: the HTML parser,

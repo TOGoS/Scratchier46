@@ -67,15 +67,19 @@ class TOGoS_TS1009_Emitter_TEFTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testWarningsInvisibleInTefText() {
+		// TEF is a data language (architect ruling): demotion keeps the
+		// DATA as content, and the emitted canonical form fixes the
+		// FORMATTING -- the separator blank is invented, the one-shot
+		// warning will not reappear. Byte-reproducing malformed input is
+		// explicitly NOT a goal (unlike org/md document markup).
 		$src = "just prose, not a header\n";
 		$t = TOGoS_TS1009_Parser_TEF::parse( $src, 'w.tef' );
 		$this->assertSame( 1, count( TOGoS_TS1009_Common_Diagnostics::collect( $t ) ), 'bad header line warns' );
 		$e = TOGoS_TS1009_Emitter_TEF::emit( $t );
-		$this->assertSame( "just prose, not a header\n", $e, 'text round-trips byte-identically' );
+		$this->assertSame( "\njust prose, not a header\n", $e, 'canonical form: separator blank added' );
 		$t2 = TOGoS_TS1009_Parser_TEF::parse( $e, 'w.tef' );
-		$this->assertSame( 1, count( TOGoS_TS1009_Common_Diagnostics::collect( $t2 ) ),
-			'demoted content has an IMPLIED blank boundary: warning reproduces stably' );
-		$this->assertSame( $e, TOGoS_TS1009_Emitter_TEF::emit( $t2 ) );
+		$this->assertSame( [], TOGoS_TS1009_Common_Diagnostics::collect( $t2 ), 'warning is one-shot on irregular input' );
+		$this->assertSame( $e, TOGoS_TS1009_Emitter_TEF::emit( $t2 ), 'output byte-stable from there' );
 	}
 
 	public function testJsonTransportLosslessForTefTrees() {

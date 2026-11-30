@@ -719,3 +719,42 @@ should become ts1009 too.
 Lesson logged for future subprojects: pick the package name BEFORE the
 class prefix, or accept the rename sed. (Architect: "maybe next time I
 will do it differently".)
+
+## 2026-11-29 - TEF fidelity demoted to value fidelity (architect ruling) - Master Qwen (Qwen3.8 Flash)
+
+Architect answered the round-trip complexity question per-format:
+- Org/Markdown are DOCUMENT MARKUP: byte-fidelity machinery stays (the
+  LineBreak/adjacency/drawer glue complexity earns its keep there);
+- TEF is a DATA LANGUAGE (like JSON's decoder discarding formatting):
+  "byte-for-byte identical after round trip even if input has SYNTAX
+  ERRORS is not a compelling reason";
+- and the honest answer to "more or less complex?": less for the fixpoint
+  invariant itself (caught ~8 real bugs: TEF region-clobber, BinTypes tab
+  drop, drawer double-replay, ...), MORE for the byte-fidelity extras --
+  and my own audit found the Tef 'empty'/'implied' content-node machinery
+  bought precisely NOTHING the fixpoint didn't already give: the fixed
+  point holds without it because the flags only existed to reproduce
+  *malformed input's* whitespace.
+
+Deleted (net -60 lines, TEF.php): impliedBlank, blankTerm, blankLoc, the
+'empty' content node (regions with no lines -> no node), and the
+'boundary' attr; Emitter_TEF::entry's boundary/empty conditionals ->
+canonical "\n" + text + one boundary LF when a next entry follows.
+Data-loss protection (the M1 fix: demoted lines survive as CONTENT,
+warnings alone never being enough) is KEPT -- that was never about bytes.
+
+New doctrine, in both class docblocks + README status + vocab TEFContent
+entry: emitted text is canonical (byte-stable from first emit);
+malformed input normalizes once, marked by a ONE-SHOT warning.
+Consequences pinned: testWarningsInvisibleInTefText rewritten (emit adds
+the separator blank; reparse warning-free).
+
+Spec conformance: /tmp probe promoted into Parser/TEFTest::testSpecExampleValues
+-- the README spec example's every documented value claim verified
+(==note -> key '=note', split-value LF+strip-one-ws, same-name headers,
+#-as-content in bodies, EOF-LF-in-content, boundary-LF-excluded, zero
+warnings on canonical input, JSON tree-equality). Probe result: 13/13.
+Corpus after: fixpoint 17/17; whitespace-only drift proof: stripping ALL
+whitespace, src == emitted for 17/17 (zero data drift) -- 15 files now
+differ from source ONLY by blank-line/tab formatting, which is exactly
+what the ruling sanctions. Suite 20/208/554; lint 41.

@@ -203,15 +203,12 @@ from Comment, which is the '#', '# '+ws, or '#!' form (shebang allowed).
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TEFContent
 short-description: the verbatim content region of a TEF entry
 Carries Attr:text: content lines with '==' line-start escapes decoded to
-'='. Attr:empty (always present: true when the region holds no lines --
-the terminator blank's own LF then doubles as the next entry's boundary)
-and Attr:boundary ('blank-line' | 'implied'): 'implied' marks parser
-recovery (malformed header line demoted to content, which also carries
-a Warning) and keeps emission from inventing a blank line, so the
-warning and the bytes both reproduce stably on reparse. Boundary rule
-(v0.3.0): the LF before the next '=' line is NOT part of the text; a
-final LF at EOF IS -- boundary LFs thus belong to no node's span (a
-file starting with blank lines has its Document begin after them).
+'='. Value rules (v0.3.0): the LF before the next '=' line is NOT part
+of the text; a final LF at EOF IS. An empty content region produces no
+node at all -- TEF is a data language, so irregular FORMATTING (a
+missing separator blank, demoted content) normalizes at emit rather
+than being reproduced byte-for-byte; Warning nodes mark what was
+irregular, one-shot.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:OrgLiteral
 short-description: unparsed '#+BEGIN_X … #+END_X' block, verbatim

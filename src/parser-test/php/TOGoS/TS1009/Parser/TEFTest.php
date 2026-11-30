@@ -135,6 +135,38 @@ class TOGoS_TS1009_Parser_TEFTest extends TOGoS_SimplerTest_TestCase
 		$this->assertSame( [ 5, 9 ], [ $h['sourceLocation']['startByte'], $h['sourceLocation']['endByte'] ] );
 	}
 
+	public function testSpecExampleValues() {
+		// the TOGoS/TEF README's own example, checked against every value
+		// claim the spec makes about it (architect: spec-useful values are
+		// the goal; byte re-emission of TEF is not)
+		$src = "#!/usr/bin/env some-tef-processor\n# ignored\ntitle: An example TEF file\n\n"
+			."file-level content\n\n=journal-entry 2021-11-04\ntitle: Feeling gr8!\n"
+			."# ignored header comment\ntef:content-type: text/plain\n\nWow today is amazing.\n\n\n"
+			."=journal-entry 2021-11-11\nnote: You can split header values\n"
+			."  across multiple lines\nnote: multiple same-name headers\n"
+			."==note: escapes put = in the key\n\ncontent:\n== <- an equal sign.\n"
+			."# still content\n";
+		$d = $this->parse( $src );
+		$this->assertSame( 3, count( $d['children'] ) );
+		$this->assertSame( 'fileHeader', $d['children'][0]['scope'] );
+		$this->assertSame( 'journal-entry', $d['children'][1]['type'] );
+		$this->assertSame( '2021-11-04', $d['children'][1]['id'] );
+		$heads = []; $content = null;
+		foreach( $d['children'][2]['children'] as $c ) {
+			$k = str_replace( TOGoS_TS1009_Common_Nodetypes::SPACE.'NodeType:', '', $c['classRef'] );
+			if( $k === 'TEFHeader' ) $heads[] = $c;
+			if( $k === 'TEFContent' ) $content = $c;
+		}
+		$this->assertSame( "You can split header values\n across multiple lines", $heads[0]['value'],
+			'split values keep LF + all-but-first-whitespace (spec)' );
+		$this->assertSame( 'note', $heads[1]['key'], 'same-name headers coexist' );
+		$this->assertSame( '=note', $heads[2]['key'], '==note key is =note (spec)' );
+		$this->assertTrue( strpos( $content['text'], "\n= <- an equal sign.\n" ) !== false, '== unescapes in content' );
+		$this->assertTrue( strpos( $content['text'], '# still content' ) !== false, '# inside content is content' );
+		$this->assertSame( "\n", substr( $content['text'], -1 ), 'final LF at EOF is content (v0.3.0)' );
+		$this->assertSame( [], TOGoS_TS1009_Common_Diagnostics::collect( $d ), 'canonical input: no warnings' );
+	}
+
 	public function testEmptyInputYieldsEmptyDocument() {
 		$doc = $this->parse( '' );
 		$this->assertSame( [], $doc['children'] );

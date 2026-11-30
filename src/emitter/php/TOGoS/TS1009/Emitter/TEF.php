@@ -1,24 +1,28 @@
 <?php
 
 /**
- * TEF tree -> canonical TEF text (the exact inverse of Parser_TEF's
- * model; Warning nodes render as nothing, per the annotation rule).
+ * TEF tree -> canonical TEF text (inverse of Parser_TEF's value model;
+ * Warning nodes render as nothing, per the annotation rule).
  *
- * Canonicalization applied at emit (all fixpoint-stable; documented per
- * pickle round 8 L4): header values always carry exactly one space after
- * the delimiter colon (compact and 'key:  ' inputs normalize, having
- * warned at parse); continuation lines are prefixed with one TAB; entry
- * openers emit '=' + type + ' ' + id (multi-space/tab runs collapse);
- * every header/comment/directive line is LF-terminated (a source whose
- * final such line lacks its LF gains one -- documented drift, stable
- * thereafter; content lacking a final LF is preserved exactly); '=='
- * line-start escaping is re-applied.
+ * TEF is a DATA language: this emitter targets spec-useful VALUES, not
+ * byte-identical re-emission of arbitrary input (unlike the org/md
+ * document-markup emitters). Malformed input normalizes on first emit
+ * (demoted content gains its blank separator; compact headers gain the
+ * space; space-indented continuations become tab-indented); output is
+ * then byte-stable under further round-trips.
  *
- * Well-formedness precondition for hand-built trees (L5): header keys
- * must not contain ': ', start with '#'/' ', and values/contents must be
- * single logical lines-per-\n (no raw '=' openers or embedded blank-line
- * tricks); parser-produced trees satisfy this by construction, and the
- * '='-key escaping shows the pattern for extensions.
+ * Value canonicalization: header values always carry exactly one space
+ * after the delimiter colon (empty values emit 'key:' with none);
+ * continuation lines are prefixed with one TAB; entry openers emit
+ * '=' + type + ' ' + id (whitespace runs collapse); structural lines are
+ * LF-terminated (a source's final line lacking its LF gains one;
+ * content lacking a final LF is preserved exactly); '==' line-start
+ * escaping is re-applied.
+ *
+ * Well-formedness precondition for hand-built trees: header keys must
+ * not contain ': ' or start with '#'/' '; content relies on the '=='
+ * escape for line-initial '='; parser-produced trees satisfy this by
+ * construction.
  */
 class TOGoS_TS1009_Emitter_TEF
 {
@@ -74,13 +78,10 @@ class TOGoS_TS1009_Emitter_TEF
 			}
 		}
 		if( $content !== null ) {
-			// 'blank-line' boundaries are canonical; 'implied' ones came from
-			// demotion and must not gain a blank line the source lacked
-			if( ( $content['boundary'] ?? 'blank-line' ) === 'blank-line' ) $out .= "\n";
-			$out .= self::escapeContent( $content['text'] ?? '' );
-			// an 'empty' content node means the terminator blank's own LF
-			// doubles as the boundary before the next entry: emit no second one
-			if( $moreFollows && empty( $content['empty'] ) ) $out .= "\n";
+			// canonical blank-line separator before content; the boundary LF
+			// before a following entry is emitted (never stored in the text)
+			$out .= "\n".self::escapeContent( $content['text'] ?? '' );
+			if( $moreFollows ) $out .= "\n";
 		}
 		return $out;
 	}

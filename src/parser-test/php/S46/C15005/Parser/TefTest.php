@@ -79,16 +79,26 @@ class S46_C15005_Parser_TefTest extends TOGoS_SimplerTest_TestCase
 		$this->assertSame( "equals galore:\n= <- an equal sign.\nlast\n", $content['text'] );
 	}
 
+	public function testOrphanContinuationBecomesContentNotJustWarningText() {
+		// pickle round-8 M1: an indented line with no header to continue
+		// must survive as content (Warnings are invisible in text emitters;
+		// warning-only storage would silently eat bytes)
+		$doc = $this->parse( "=e\n\tfoo\nk: v\n" );
+		$e = $doc['children'][0];
+		$this->assertSame( [ 'Warning', 'TefContent' ], $this->refs( $e['children'] ) );
+		$this->assertSame( "\tfoo\nk: v\n", $this->child( $e, 1 )['text'] );
+	}
+
 	public function testContentBoundaryRules() {
 		// LF before the next unescaped '=' is boundary (not content);
 		// trailing LF at EOF IS content
 		$doc = $this->parse( "=a\n\none\n\n\n=b\ntwo\n" );
 		$this->assertSame( "one\n\n", $this->child( $doc['children'][0], 0 )['text'] );
 		// entry b: 'two' line, then EOF without blank line: header region
-		// never terminated -> 'two' is not valid header: recovery warns
-		$refsB = $this->refs( $doc['children'][1]['children'] );
-		$this->assertTrue( in_array( 'Warning', $refsB, true ) || in_array( 'TefContent', $refsB, true ),
-			'loose header or content, with or without warning: '.implode( ',', $refsB ) );
+		// never terminated -> 'two' is not valid header: demotion warns and
+		// keeps the line as content (both shapes deterministic now)
+		$this->assertSame( [ 'Warning', 'TefContent' ], $this->refs( $doc['children'][1]['children'] ) );
+		$this->assertSame( "two\n", $this->child( $doc['children'][1], 1 )['text'] );
 	}
 
 	public function testCompactHeaderWarns() {

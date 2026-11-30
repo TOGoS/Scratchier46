@@ -9,8 +9,9 @@
  * byte-equal post-normalization) into something that runs anywhere, so the
  * guarantee cannot rot with an inaccessible private corpus.
  *
- * Known accepted loss: a hard line break (line-final '\') folds to a space
- * (v1 has no LineBreak node); recorded in AGENT-DEVLOG.
+ * (An earlier note here claimed hard line breaks folded to spaces; the
+ * LineBreak node has existed since c289119 — pickle round 8 L7 caught the
+ * stale comment.)
  */
 class S46_C15005_Emitter_FidelityTest extends TOGoS_SimplerTest_TestCase
 {

@@ -44,6 +44,8 @@ class S46_C15005_Parser_Tef
 	private $impliedBlank = false;
 	/** @var bool the content region was entered via its blank terminator line */
 	private $blankTerm = false;
+	/** @var array|null sourceLocation of that blank terminator line */
+	private $blankLoc = null;
 	/** @var bool whether the source ended with a newline */
 	private $eofNewline = true;
 	/** @var string label stamped into every sourceLocation */
@@ -105,6 +107,7 @@ class S46_C15005_Parser_Tef
 		if( $text === '' ) {
 			$this->region = 'content';
 			$this->blankTerm = true;
+			$this->blankLoc = $loc; // the flip blank: span anchor for 'empty' nodes (L2)
 			return;
 		}
 		if( substr( $text, 0, 1 ) === '#' ) {
@@ -221,7 +224,15 @@ class S46_C15005_Parser_Tef
 				return;
 			}
 		}
+		// Orphan continuation (pickle round 8 M1): warnings are invisible in
+		// text emitters, so the line must ALSO survive as content -- same
+		// demotion as a colonless header line, or we'd silently eat bytes.
 		$this->warn( 'indented continuation line with no preceding header: '.$text, $loc );
+		$this->region = 'content';
+		$this->impliedBlank = true;
+		$this->contentStart = $loc;
+		$this->contentLines[] = $text;
+		$this->contentEnd = $loc;
 		$this->remember( $loc );
 	}
 
@@ -285,17 +296,24 @@ class S46_C15005_Parser_Tef
 			'text' => $text,
 			'boundary' => $this->impliedBlank ? 'implied' : 'blank-line',
 			'empty' => !$hasLines,
-			'sourceLocation' => $end === null ? S46_C15005_Common_SourceLocation::create(
+			'sourceLocation' => $end === null && $this->blankLoc !== null ? S46_C15005_Common_SourceLocation::create(
+					$this->sourceRef, $this->blankLoc['startByte'], $this->blankLoc['startLine'], $this->blankLoc['startCol'],
+					$this->blankLoc['endByte'] + 1, $this->blankLoc['endLine'], $this->blankLoc['endCol'] + 1 )
+				: ( $end === null ? S46_C15005_Common_SourceLocation::create(
 					$this->sourceRef, $this->cur['endByte'], $this->cur['endLine'], $this->cur['endCol'],
 					$this->cur['endByte'] + 1, $this->cur['endLine'], $this->cur['endCol'] )
 				: S46_C15005_Common_SourceLocation::create(
 					$end['source'], $this->contentStart['startByte'], $this->contentStart['startLine'], $this->contentStart['startCol'],
-					$endByte, $end['endLine'], $end['endCol'] ),
+					$endByte, $end['endLine'], $end['endCol'] ) ),
 		];
 		if( $end !== null ) {
 			$this->cur['endByte'] = $endByte;
 			$this->cur['endLine'] = $end['endLine'];
 			$this->cur['endCol'] = $end['endCol'];
+		} elseif( $this->blankLoc !== null ) {
+			$this->cur['endByte'] = $this->blankLoc['endByte'] + 1;
+			$this->cur['endLine'] = $this->blankLoc['endLine'];
+			$this->cur['endCol'] = $this->blankLoc['endCol'] + 1;
 		} else {
 			$this->cur['endByte']++; // the terminator blank's LF
 		}
@@ -308,6 +326,7 @@ class S46_C15005_Parser_Tef
 		$this->contentEnd = null;
 		$this->impliedBlank = false;
 		$this->blankTerm = false;
+		$this->blankLoc = null;
 	}
 
 	private function closeEntry() {

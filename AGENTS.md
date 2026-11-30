@@ -6,7 +6,8 @@ For general instructions
 
 ## This project
 
-Structured document model + Org/Markdown/HTML parsers and emitters. See
+Structured document model: Org/Markdown/TEF parsers, Org/Markdown/HTML/TEF
+emitters + JSON tree transport. See
 [README.md](./README.md) for the design conventions; they were agreed with
 the architect, so treat deviations as questions, not refactors.
 

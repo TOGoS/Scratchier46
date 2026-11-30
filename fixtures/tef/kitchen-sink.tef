@@ -19,6 +19,7 @@ plain paragraph continues.
 =bare-entry
 multi: value1
 multi: value2
+flag:
 
 content with a blank line inside:
 

@@ -4,10 +4,21 @@
  * TEF tree -> canonical TEF text (the exact inverse of Parser_Tef's
  * model; Warning nodes render as nothing, per the annotation rule).
  *
- * Canonicalization: header values always emit with a space after the
- * colon (compact inputs normalize, having warned at parse); lines that
- * begin '=' get the '==' escape in both header and content regions;
- * multi-line values put each subsequent line behind one space.
+ * Canonicalization applied at emit (all fixpoint-stable; documented per
+ * pickle round 8 L4): header values always carry exactly one space after
+ * the delimiter colon (compact and 'key:  ' inputs normalize, having
+ * warned at parse); continuation lines are prefixed with one TAB; entry
+ * openers emit '=' + type + ' ' + id (multi-space/tab runs collapse);
+ * every header/comment/directive line is LF-terminated (a source whose
+ * final such line lacks its LF gains one -- documented drift, stable
+ * thereafter; content lacking a final LF is preserved exactly); '=='
+ * line-start escaping is re-applied.
+ *
+ * Well-formedness precondition for hand-built trees (L5): header keys
+ * must not contain ': ', start with '#'/' ', and values/contents must be
+ * single logical lines-per-\n (no raw '=' openers or embedded blank-line
+ * tricks); parser-produced trees satisfy this by construction, and the
+ * '='-key escaping shows the pattern for extensions.
  */
 class S46_C15005_Emitter_Tef
 {

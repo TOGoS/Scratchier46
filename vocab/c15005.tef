@@ -170,10 +170,13 @@ recover (the surrounding content stays verbatim and lossless); the
 Warning records the oddity so consumers can report or escalate it
 (S46_C15005_Common_Diagnostics::collect / summarize; throwing on a
 non-empty collect() is a caller-side one-liner).
-Emission: org and md render nothing (annotations must not move bytes);
+Emission: org, md, and tef render nothing (annotations must not move
+bytes);
 html renders a visible <div class="c15005-warning">. Sites so far:
 property-drawer demotions (bogus entry line, missing :END:, EOF),
-unclosed #+begin_X at EOF, stray #+end_X with no open block.
+unclosed #+begin_X at EOF, stray #+end_X with no open block, and in
+TEF: compact 'key:value' headers, colonless header lines demoted to
+content, orphaned continuation lines.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TefEntry
 short-description: one TEF entry (record) of a parsed .tef document
@@ -200,12 +203,15 @@ from Comment, which is the '#', '# '+ws, or '#!' form (shebang allowed).
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TefContent
 short-description: the verbatim content region of a TEF entry
 Carries Attr:text: content lines with '==' line-start escapes decoded to
-'='. Boundary rule (v0.3.0): the LF before the next '=' line is NOT part
-of the text; a final LF at EOF IS. Attr:boundary ('blank-line' |
-'implied') records how the region began -- 'implied' marks parser
+'='. Attr:empty (always present: true when the region holds no lines --
+the terminator blank's own LF then doubles as the next entry's boundary)
+and Attr:boundary ('blank-line' | 'implied'): 'implied' marks parser
 recovery (malformed header line demoted to content, which also carries
 a Warning) and keeps emission from inventing a blank line, so the
-warning and the bytes both reproduce stably on reparse.
+warning and the bytes both reproduce stably on reparse. Boundary rule
+(v0.3.0): the LF before the next '=' line is NOT part of the text; a
+final LF at EOF IS -- boundary LFs thus belong to no node's span (a
+file starting with blank lines has its Document begin after them).
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:OrgLiteral
 short-description: unparsed '#+BEGIN_X … #+END_X' block, verbatim

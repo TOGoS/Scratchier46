@@ -1,8 +1,9 @@
-# Scratchier46-C15005: Structured Document Library (Org/Markdown/HTML)
+# Scratchier46-C15005: Structured Document Library (Org/Markdown/TEF)
 
 A PHP library representing structured documents in a common in-memory
-format, with parsers that ingest `.org`, `.md`, and `.html`, and emitters
-that write those three formats back out.
+format, with parsers that ingest `.org`, `.md`, and `.tef`, and emitters
+that write those three back out — plus `.html` and JSON tree transport.
+(The HTML parser is the remaining named gap; HTML emission exists.)
 
 Round-tripping aims to preserve *meaning* rather than bytes; re-emitting a
 document we generated should be stable (parse → emit → parse is a fixpoint).
@@ -66,7 +67,7 @@ autoloaded per module). The entry points, in brief:
 
 - `S46_C15005_Parser_Org::parse($text, $ref)` / `::parseBlob($nifeBlob, $ref)`
 - `S46_C15005_Parser_Md::parse($text, $ref)` (same pair on both)
-- `S46_C15005_Parser_Tef::parse($text, $ref)` — TEF v0.3.0 structure
+- `S46_C15005_Parser_Tef::parse($text, $ref)` / `::parseBlob($nifeBlob, $ref)` — TEF v0.3.0 structure
 - `S46_C15005_Parser_OrgTransform::associate($tree)` — the semantic pass
 - `S46_C15005_Emitter_Org::emit($tree)` / `Emitter_Md::emit` / `Emitter_Html::emit` / `Emitter_Tef::emit` → string
 - `S46_C15005_Common_JSON::blob($tree)` / `::parse($jsonStringOrBlob)`

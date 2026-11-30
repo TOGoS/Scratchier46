@@ -642,3 +642,49 @@ TefContent); composer description now lists real formats. README status
 Suite 20 cases / 205 sub-cases / 530 assertions; lint 41.
 Unreviewed-by-pickle stack since round 6: 3dadeee (warnings), 4525331
 (facade nuke), this -- round 7 launched right after commit.
+
+## 2026-11-29 - Pickle round 8 aftermath: orphan continuations demote, fixture pinned - Master Qwen (Qwen3.8 Flash)
+
+(That was round 7's report, reviewed against the tree including the
+facade-nuke commit; numbered 8 here as it postdates the TEF commit. No
+HIGHs again.)
+
+M1 (the doctrine violation): Tef continuation() with no preceding header
+warned but stored the line ONLY in the warning message -- text emitters
+render Warnings as nothing, so orphan-indented lines were SILENTLY EATEN
+on emit ('=e\n\tfoo\nk: v' lost "foo"), and the warning vanished on
+reparse (warn1=1 warn2=0). Fix mirrors header()'s colonless-demotion:
+warn + demote the line into content with boundary='implied'. Repro'd
+against pickle's exact input: bytes kept, warnings reproduce 1->1,
+fixpoint Y. Lesson generalized: any recovery branch must ask "does the
+text emitter reproduce these bytes AND this warning?" -- message-only
+recovery is data loss.
+
+M2: fixtures/tef/kitchen-sink.tef was claimed pinned but no test loaded
+it (devlog overclaim caught by probe). testKitchenSinkFixtureRoundTrips
+now reads the file: byte-identity, fixpoint, zero warnings, structure
+counts (5 entries/4 contents/1 directive/1 comment), valueless 'flag:'
+header added to the fixture (the emit path it pins was also unpinned),
+and one org-body feed spot-check. Fixture comment-count assert I wrote
+initially said 2 -- miscounted '#format' (directive); TefTest caught it,
+good suite reflexes both ways.
+
+L1: Emitter_Tef docblock said continuation prefix "space" (stale from
+pre-tab-ruling); corrected and expanded with the full documented
+canonicalization set (L4: opener whitespace collapse, structural-line LF
+forcing with the content-no-final-LF exception, compact/one-space colon
+normalization) plus the hand-built-tree well-formedness precondition
+(L5: keys without ': ', '#', leading space; values single-logical-line).
+L2/L3: empty-content nodes now span the actual flip blank line (the
+blankLoc I used to discard) and the "boundary LFs belong to no node"
+convention documented in vocab (TefContent entry gained Attr:empty,
+which was always in JSON but unnamed).
+L6/L7: README lists Parser_Tef::parseBlob; stale "v1 has no LineBreak"
+FidelityTest comment replaced with a tombstone note.
+Nit: assertTrue(A||B) boundary test pinned to exact refs.
+Nits not taken: eofNewline (string)$source blob read -- honest for now,
+file sizes are MBs, recorded; bare-TefEntry-root emit returning '' --
+matches Fragment semantics, left.
+
+Corpus unchanged after fixes: 16/17 byte, 17/17 fixpoint, 2 warnings.
+Suite 20 cases / 207 sub-cases / 543 assertions; lint 41.

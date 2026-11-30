@@ -84,4 +84,43 @@ class S46_C15005_Emitter_TefTest extends TOGoS_SimplerTest_TestCase
 		$back = S46_C15005_Common_JSON::parse( (string)S46_C15005_Common_JSON::blob( $t ) );
 		$this->assertSame( S46_C15005_Emitter_Tef::emit( $t ), S46_C15005_Emitter_Tef::emit( $back ) );
 	}
+
+	public function testKitchenSinkFixtureRoundTrips() {
+		// pickle round-8 M2: the fixture must be LOADED by the suite, not
+		// just exist -- claims about it cannot rot unpinned
+		$src = file_get_contents( dirname( __DIR__, 6 ) . '/fixtures/tef/kitchen-sink.tef' );
+		$t1 = S46_C15005_Parser_Tef::parse( $src, 'ks.tef' );
+		$e1 = S46_C15005_Emitter_Tef::emit( $t1 );
+		$this->assertSame( $src, $e1, 'fixture re-emits byte-identically' );
+		$t2 = S46_C15005_Parser_Tef::parse( $e1, 'ks.tef' );
+		$this->assertSame( $e1, S46_C15005_Emitter_Tef::emit( $t2 ), 'and is a fixpoint' );
+		$this->assertSame( [], S46_C15005_Common_Diagnostics::collect( $t1 ), 'zero warnings' );
+		$kinds = [];
+		$tally = function ( $n ) use ( &$tally, &$kinds ) {
+			$k = str_replace( 'tag:nuke24.net,2026-11:s46c15005:NodeType:', '', $n['classRef'] );
+			$kinds[$k] = ( $kinds[$k] ?? 0 ) + 1;
+			foreach( $n['children'] ?? [] as $c ) $tally( $c );
+		};
+		$tally( $t1 );
+		$this->assertSame( 5, $kinds['TefEntry'] ?? 0, 'fileHeader + 4 entries' );
+		$this->assertSame( 4, $kinds['TefContent'] ?? 0 );
+		$this->assertSame( 1, $kinds['TefDirective'] ?? 0, '#format line' );
+		$this->assertSame( 1, $kinds['Comment'] ?? 0, 'shebang comment' );
+		// valueless 'key:' header present and byte-exact (pickle M2 gap)
+		$this->assertTrue( strpos( $src, "\nflag:\n" ) !== false, 'fixture contains a valueless header' );
+		// entry bodies are the org-parser feed: spot-check one fixes there
+		foreach( $t1['children'] as $e ) {
+			foreach( $e['children'] ?? [] as $c ) {
+				if( ( $c['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::TEF_CONTENT
+					&& strpos( $c['text'], 'Wow today' ) !== false ) {
+					$o = S46_C15005_Parser_Org::parse( $c['text'], 'ks.tef#body' );
+					$x = S46_C15005_Emitter_Org::emit( $o );
+					$this->assertSame( $x, S46_C15005_Emitter_Org::emit(
+						S46_C15005_Parser_Org::parse( $x, 'ks.tef#body' ) ), 'body feed fixpoints' );
+					$this->assertTrue( strpos( $x, '= <- an equal sign' ) !== false,
+						'decoded content survives the org round-trip (re-escaping is Emitter_Tef\'s job, proven by the byte-identity above)' );
+				}
+			}
+		}
+	}
 }

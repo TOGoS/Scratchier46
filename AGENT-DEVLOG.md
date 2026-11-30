@@ -701,3 +701,21 @@ project-local namespace note).
 
 Suite 20/207/543 unchanged; Parts.tef still byte-exact via the renamed
 classes; classRef dumps show NodeType:TEFEntry.
+
+## 2026-11-29 - S46_C15005_ -> TOGoS_TS1009_ (class namespace follows the package) - Master Qwen (Qwen3.8 Flash)
+
+Architect renamed the composer package (togos/tsoft1009) after the class
+prefix was fixed; PHP/Java bake the package into every identifier, so the
+classes follow: TOGoS_TS1009_{Common,Parser,Emitter}_*, directories
+src/*/php/TOGoS/TS1009/{Common,Parser,Emitter}/ (PSR-0 keys updated in
+composer.json). The whole-class-name convention made this a find+sed+git-mv.
+
+NOT changed (deliberate, flagged to architect): the tag-URI vocabulary
+namespace stays tag:nuke24.net,2026-11:s46c15005: -- project ID in an
+identifier vs the package alias is a separate decision; and the Scratchier46-C15005
+project name still heads README/AGENTS prose. Say the word if either
+should become ts1009 too.
+
+Lesson logged for future subprojects: pick the package name BEFORE the
+class prefix, or accept the rename sed. (Architect: "maybe next time I
+will do it differently".)

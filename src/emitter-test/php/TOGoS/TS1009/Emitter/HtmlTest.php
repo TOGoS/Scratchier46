@@ -1,0 +1,231 @@
+<?php
+
+/**
+ * Tests for the org-tree -> HTML emitter.
+ *
+ * Format decisions pinned here: block-per-line layout joined by newlines,
+ * consecutive sibling Items grouped into <ul> (v1: all lists are bullets),
+ * nested content rides inside its <li>, unknown node types degrade to
+ * <div data-classref="...">, headline levels clamp to h1..h6, and the
+ * Document-vs-Fragment root decides whether document chrome appears.
+ *
+ * @see TOGoS_TS1009_Emitter_Html
+ */
+class TOGoS_TS1009_Emitter_HtmlTest extends TOGoS_SimplerTest_TestCase
+{
+	private const T = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
+
+	public function testLineBreakRendersAsBr() {
+		// Relocated from LineBreakTest (parser tests stay parser-only).
+		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( "first\\\nsecond\n" ), 'b.org' );
+		$html = TOGoS_TS1009_Emitter_Html::emit( $doc );
+		$this->assertTrue( strpos( $html, "<p>first<br>\nsecond</p>" ) !== false,
+			'hard break becomes <br> inside the paragraph: '.str_replace( "\n", '\\n', $html ) );
+	}
+
+	public function testWarningRendersVisiblyInHtml() {
+		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob(
+			":PROPERTIES:\nbad line\n:END:\n" ), 'w.org' );
+		$html = TOGoS_TS1009_Emitter_Html::emit( $doc );
+		$this->assertTrue( strpos( $html, '<div class="c15005-warning"' ) !== false,
+			'warning visible: '.str_replace( "\n", '\\n', $html ) );
+		$this->assertTrue( strpos( $html, 'data-location="L2C1...L2C9"' ) !== false, 'span shown' );
+		$this->assertTrue( strpos( $html, 'bad line' ) !== false, 'message shown' );
+	}
+
+	public function testDrawerRendersAsPropertyComments() {
+		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob(
+			":PROPERTIES:\n:CUSTOM_ID: abc\n:STATUS:\n:END:\n" ), 'd.org' );
+		$html = TOGoS_TS1009_Emitter_Html::emit( $doc );
+		$this->assertTrue( strpos( $html,
+			'<header class="metadata" data-flavor="propertiesDrawer"><!-- :CUSTOM_ID: abc -->' ) !== false,
+			'drawer opens the metadata header: '.str_replace( "\n", '\\n', $html ) );
+		$this->assertTrue( strpos( $html, '<!-- :STATUS: -->' ) !== false, 'valueless key kept' );
+	}
+
+	public function testAssociatedDirectivesRenderAsGluedComments() {
+		$assoc = TOGoS_TS1009_Parser_OrgTransform::associate( TOGoS_TS1009_Parser_Org::parseBlob(
+			new Nife_StringBlob( "#+TITLE: Doc\n\n#+NAME: t1\n| a |\n#+TBLFM: x\n" ), 'h.org' ) );
+		$html = TOGoS_TS1009_Emitter_Html::emit( $assoc );
+		$this->assertTrue( strpos( $html, '<header class="metadata" data-flavor="orgHeader"><!-- #+TITLE: Doc -->' ) !== false,
+			'wrapper becomes metadata header: '.str_replace( "\n", '\\n', $html ) );
+		$this->assertTrue( strpos( $html, "<!-- #+NAME: t1 -->\n<table" ) !== false, 'before-run glues' );
+		$this->assertTrue( strpos( $html, "</table>\n<!-- #+TBLFM: x -->" ) !== false, 'after-run glues' );
+	}
+
+	public function testGoldenFromParsedOrg() {
+		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob(
+			"* Top\n\nBody.\n\n- one\n  * two\n- three\n\n** Sub\n\nx\n" ), 'g.org' );
+		$this->assertSame(
+			"<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n</head>\n<body>\n"
+			."<section>\n"
+			."<h1>Top</h1>\n"
+			."<p>Body.</p>\n"
+			."<ul>\n"
+			."<li>one\n<ul>\n<li>two</li>\n</ul>\n</li>\n"
+			."<li>three</li>\n"
+			."</ul>\n"
+			."<section>\n<h2>Sub</h2>\n<p>x</p>\n</section>\n"
+			."</section>\n"
+			."</body>\n</html>",
+			TOGoS_TS1009_Emitter_Html::emit( $doc ) );
+	}
+
+	public function testDocumentRootAddsChrome() {
+		$html = TOGoS_TS1009_Emitter_Html::emit( [
+			'classRef' => self::T.'Document',
+			'children' => [ [ 'classRef' => self::T.'Paragraph', 'children' => [
+				[ 'classRef' => self::T.'Text', 'text' => 'hi' ] ] ] ],
+		] );
+		$this->assertTrue( strpos( $html, '<!DOCTYPE html>' ) === 0, 'doctype first' );
+		$this->assertTrue( strpos( $html, '<meta charset="utf-8">' ) !== false, 'charset' );
+		$this->assertTrue( strpos( $html, "<body>\n<p>hi</p>\n</body>" ) !== false, 'body wrap' );
+		$this->assertTrue( strpos( $html, '</html>' ) !== false );
+	}
+
+	public function testFragmentRootHasNoChrome() {
+		$html = TOGoS_TS1009_Emitter_Html::emit( [
+			'classRef' => self::T.'Fragment',
+			'children' => [ [ 'classRef' => self::T.'Paragraph', 'children' => [
+				[ 'classRef' => self::T.'Text', 'text' => 'frag' ] ] ] ],
+		] );
+		$this->assertSame( '<p>frag</p>', $html );
+		$this->assertFalse( strpos( $html, '<html' ) !== false, 'no document chrome' );
+	}
+
+	public function testEscaping() {
+		$html = TOGoS_TS1009_Emitter_Html::emit( [
+			'classRef' => self::T.'Fragment',
+			'children' => [ [ 'classRef' => self::T.'Paragraph', 'children' => [
+				[ 'classRef' => self::T.'Text', 'text' => '<script> & "q"' ] ] ] ],
+		] );
+		$this->assertSame( '<p>&lt;script&gt; &amp; &quot;q&quot;</p>', $html );
+	}
+
+	public function testUnknownTypeDegradesToDiv() {
+		$html = TOGoS_TS1009_Emitter_Html::emit( [
+			'classRef' => self::T.'Widget',
+			'children' => [ [ 'classRef' => self::T.'Text', 'text' => 'stuff' ] ],
+		] );
+		$this->assertSame( '<div data-classref="'.self::T.'Widget">stuff</div>', $html,
+			'lossy but visible and debuggable' );
+	}
+
+	public function testHeadlineLevelClamps() {
+		$sect = function( $level ) {
+			return [ 'classRef' => self::T.'Section', 'children' => [
+				[ 'classRef' => self::T.'Headline', 'level' => $level, 'children' => [] ] ] ];
+		};
+		$frag = function( $kids ) { return [ 'classRef' => self::T.'Fragment', 'children' => $kids ]; };
+		$html = TOGoS_TS1009_Emitter_Html::emit( $frag( [ $sect( 9 ), $sect( 0 ) ] ) );
+		$this->assertTrue( strpos( $html, '<h6></h6>' ) !== false, '9 clamps to h6' );
+		$this->assertTrue( strpos( $html, '<h1></h1>' ) !== false, '0 floors to h1' );
+	}
+
+	public function testHtmlInlineRendering() {
+		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob(
+			"* A *bold* title\n\nx [[http://u1][one]] & <i>y</i>\n" ), 'h.org' );
+		$html = TOGoS_TS1009_Emitter_Html::emit( $doc );
+		$this->assertTrue( strpos( $html, '<h1>A <strong>bold</strong> title</h1>' ) !== false,
+			'headline inline' );
+		$this->assertTrue( strpos( $html,
+			'<p>x <a href="http://u1">one</a> &amp; &lt;i&gt;y&lt;/i&gt;</p>' ) !== false,
+			'link plus escaping of surrounding text' );
+	}
+
+	public function testTableRendersAsTbodyGroupedTable() {
+		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob(
+			"| h | k |\n|---|---|\n| 1 | x y |\n" ), 't.org' );
+		$this->assertSame(
+			"<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n</head>\n<body>\n"
+			."<table>\n<tbody>\n<tr><td>h</td><td>k</td></tr>\n</tbody>\n"
+			."<tbody>\n<tr><td>1</td><td>x y</td></tr>\n</tbody>\n</table>\n"
+			."</body>\n</html>",
+			TOGoS_TS1009_Emitter_Html::emit( $doc ) );
+	}
+
+	public function testOrgExtrasRenderAsCommentsAndPre() {
+		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob(
+			"# hi\n#+NAME: t1\n\n#+begin_example\n<raw>\n#+end_example\n" ), 'e.org' );
+		$html = TOGoS_TS1009_Emitter_Html::emit( $doc );
+		$this->assertTrue( strpos( $html, '<!-- hi -->' ) !== false, 'comment' );
+		$this->assertTrue( strpos( $html, '<!-- #+NAME: t1 -->' ) !== false, 'directive as comment' );
+		$this->assertTrue( strpos( $html, "<div data-classref=\"tag:nuke24.net,2026-11:s46c15005:NodeType:OrgLiteral\"><!-- #+begin_example -->\n<pre>&lt;raw&gt;</pre><!-- #+end_example --></div>" ) !== false,
+			'literal block as annotated pre' );
+	}
+
+	public function testDirectiveValueCannotEscapeItsComment() {
+		// Pickle round-4 H1: '#+NAME: a-->b' must not close its own comment.
+		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( "#+NAME: a-->b\n" ), 'd.org' );
+		$html = TOGoS_TS1009_Emitter_Html::emit( $doc );
+		$this->assertTrue( strpos( $html, 'a-->b' ) === false, 'no raw escape string' );
+		$this->assertTrue( strpos( $html, '<!-- #+NAME: a- ->b -->' ) !== false, 'sanitized body' );
+		$this->assertSame( substr_count( $html, '<!--' ), substr_count( $html, '-->' ), 'balanced comments' );
+	}
+
+	public function testTableWithoutSeparatorIsSingleTbody() {
+		// Pickle round-4 L1: the no-separator shape had no golden.
+		$type = self::T;
+		$row = function ( $a, $b ) use ( $type ) {
+			return [ 'classRef' => $type.'TableRow', 'children' => [
+				[ 'classRef' => $type.'TableCell', 'text' => $a ],
+				[ 'classRef' => $type.'TableCell', 'text' => $b ] ] ];
+		};
+		$html = TOGoS_TS1009_Emitter_Html::emit( [
+			'classRef' => $type.'Fragment',
+			'children' => [ [ 'classRef' => $type.'Table', 'children' => [ $row( 'h', 'k' ), $row( '1', '2' ) ] ] ],
+		] );
+		$this->assertSame( "<table>\n<tbody>\n<tr><td>h</td><td>k</td></tr>\n<tr><td>1</td><td>2</td></tr>\n</tbody>\n</table>", $html );
+		$this->assertSame( 1, substr_count( $html, '<tbody>' ) );
+		// leading separator must not mint an empty tbody either
+		$leadSep = [ 'classRef' => $type.'Table', 'children' => [
+			[ 'classRef' => $type.'TableSeparator', 'text' => '|---|' ], $row( 'x', 'y' ) ] ];
+		$html2 = TOGoS_TS1009_Emitter_Html::emit( [ 'classRef' => $type.'Fragment', 'children' => [ $leadSep ] ] );
+		$this->assertSame( 1, substr_count( $html2, '<tbody>' ), 'no empty leading group' );
+	}
+
+	public function testStrayBlockLevelTextNotSwallowedByDiv() {
+		// Review M5: a bare Text child of the root must render its own text,
+		// not an empty data-classref shell.
+		$html = TOGoS_TS1009_Emitter_Html::emit( [
+			'classRef' => self::T.'Fragment',
+			'children' => [ [ 'classRef' => self::T.'Text', 'text' => 'loose <&>' ] ],
+		] );
+		$this->assertSame( 'loose &lt;&amp;&gt;', $html );
+	}
+
+	public function testCodeBlockRendersAsPre() {
+		$type = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
+		$html = TOGoS_TS1009_Emitter_Html::emit( [
+			'classRef' => $type.'Fragment', 'children' => [
+				[ 'classRef' => $type.'CodeBlock', 'language' => 'php', 'children' => [
+					[ 'classRef' => $type.'Text', 'text' => "echo '<x>';" ] ] ] ],
+		] );
+		$this->assertSame( '<pre><code class="language-php">echo &#039;&lt;x&gt;&#039;;</code></pre>', $html );
+	}
+
+	public function testItemCodeBlockRendersOnceAsPre() {
+		// Pickle 3 H2: Item > CodeBlock must not appear both glued into the
+		// marker line AND as <pre> (third sighting of the blacklist bug).
+		$doc = TOGoS_TS1009_Parser_Md::parseBlob( new Nife_StringBlob(
+			"- item\n  ```\ncode\n  ```\n" ), 'g.md' );
+		$html = TOGoS_TS1009_Emitter_Html::emit( $doc );
+		$this->assertFalse( strpos( $html, 'itemcode' ) !== false, 'no glued code text' );
+		$this->assertSame( 1, substr_count( $html, '<pre>' ), 'exactly one pre block' );
+		$this->assertTrue( strpos( $html, "<li>item\n<pre><code>code</code></pre>\n</li>" ) !== false,
+			'structure: text then pre inside li' );
+	}
+
+	public function testItemInlineRendersOnce() {
+		// Pickle 2 H1: inline children of Items used to render twice (once
+		// via inline(), once as div shells) because the block filter only
+		// knew Text.
+		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob(
+			"- a *b* and [[u1]]\n" ), 'i.org' );
+		$this->assertSame(
+			"<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n</head>\n<body>\n"
+			."<ul>\n<li>a <strong>b</strong> and <a href=\"u1\">u1</a></li>\n</ul>\n"
+			."</body>\n</html>",
+			TOGoS_TS1009_Emitter_Html::emit( $doc ) );
+	}
+}

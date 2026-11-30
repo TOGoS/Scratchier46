@@ -7,7 +7,7 @@ translation, e.g. node-type becomes NodeType. Node types are therefore
 `tag:nuke24.net,2026-11:s46c15005:NodeType:<Name>`, written as the node's
 `classRef` key. Understood properties are bare lowerCamelCase sibling keys
 on the node; their canonical URIs are `...:s46c15005:Attr:<name>`. Nodes may
-also carry `sourceLocation` (see S46_C15005_Common_SourceLocation) and
+also carry `sourceLocation` (see TOGoS_TS1009_Common_SourceLocation) and
 `xmlAttrs` (attributes found verbatim in markup input, keyed
 "namespace␠localName" with "-" standing for "no namespace").
 After the org transform pass, block nodes may additionally carry
@@ -117,7 +117,7 @@ Association note (verified against the Org manual, 2026-11-29):
 #+NAME:/#+TBLNAME:/#+CAPTION:/#+LABEL: are AFFILIATED keywords preceding
 the element; #+TBLFM: FOLLOWS its table. We do not model association in
 the parser: those lines are OrgDirective nodes, and
-S46_C15005_Parser_OrgTransform::associate pairs them after parsing (NAME/
+TOGoS_TS1009_Parser_OrgTransform::associate pairs them after parsing (NAME/
 TBLNAME = table synonyms; TBLNAME is pre-8.0 legacy spelling, kept in the
 directive keyword for exact re-emission). Affiliated entries live in the
 host's Attr:affiliated / Attr:affiliatedAfter lists and keep THEIR OWN
@@ -168,7 +168,7 @@ Carries Attr:message (human-readable, names the offending text); its
 sourceLocation spans what the parser recovered from. The parser DID
 recover (the surrounding content stays verbatim and lossless); the
 Warning records the oddity so consumers can report or escalate it
-(S46_C15005_Common_Diagnostics::collect / summarize; throwing on a
+(TOGoS_TS1009_Common_Diagnostics::collect / summarize; throwing on a
 non-empty collect() is a caller-side one-liner).
 Emission: org, md, and tef render nothing (annotations must not move
 bytes);

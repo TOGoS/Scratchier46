@@ -1,0 +1,35 @@
+<?php
+
+/**
+ * Org inline-markup tokenizer (v1: no nesting inside spans).
+ *
+ * Format-agnostic scanning, region mapping, and node building live in
+ * TOGoS_TS1009_Parser_Inline; this class supplies the org pattern and
+ * delimiter mapping. Consumes FOLDED text (paragraph/item/title lines
+ * joined with single spaces) plus the region map tying folded offsets back
+ * to absolute source positions.
+ *
+ * Flanking is regex-enforced: an opening marker may not follow an ASCII
+ * word character and a closing marker may not precede one -- "2 * 3 = 6"
+ * and "a*b*c" therefore stay plain text, while "see *five*." matches.
+ * (Byte-wise classes: non-ASCII word characters do not flank in v1,
+ * consistent with the project's byte-column convention.)
+ */
+class TOGoS_TS1009_Parser_OrgInline extends TOGoS_TS1009_Parser_Inline
+{
+	/** First-match-wins alternatives; \k backrefs pair emphasis delimiters. */
+	protected const RE =
+		'/(?<IMAGE>!\[\[(?<IURL>[^\]\[]+)\](?:\[(?<IDESC>[^\]\[]*)\])?\])'
+		.'|(?<LINK>\[\[(?<LURL>[^\]\[]+)\](?:\[(?<LDESC>[^\]\[]*)\])?\])'
+		.'|(?<!\w)(?<CODE>(?<CD>[~=])(?<CBODY>\S(?:.*?\S)?)\k<CD>)(?!\w)'
+		.'|(?<!\w)(?<EM>(?<ED>[*+\/_])(?<EBODY>\S(?:.*?\S)?)\k<ED>)(?!\w)/';
+
+	protected static function emType( $delim ) {
+		return [
+			'*' => TOGoS_TS1009_Common_Nodetypes::STRONG,
+			'/' => TOGoS_TS1009_Common_Nodetypes::EMPHASIS,
+			'_' => TOGoS_TS1009_Common_Nodetypes::UNDERLINE,
+			'+' => TOGoS_TS1009_Common_Nodetypes::STRIKE_THROUGH,
+		][$delim];
+	}
+}

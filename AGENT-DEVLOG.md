@@ -688,3 +688,16 @@ matches Fragment semantics, left.
 
 Corpus unchanged after fixes: 16/17 byte, 17/17 fixpoint, 2 warnings.
 Suite 20 cases / 207 sub-cases / 543 assertions; lint 41.
+
+## 2026-11-29 - Tef -> TEF in type names (architect style ruling) - Master Qwen (Qwen3.8 Flash)
+
+Acronyms stay uppercase in type names: Parser_TEF, Emitter_TEF (files too),
+NodeType:TEFEntry/TEFHeader/TEFDirective/TEFContent; Nodetypes constant
+values and vocab entry ids updated to match. Precedent: Common_JSON.
+The TEF constant NAMES (TEF_ENTRY etc.) already complied. Historical
+devlog entries keep their original spelling (records are append-only
+regarding prose; the vocab file remains the canonical source, per the
+project-local namespace note).
+
+Suite 20/207/543 unchanged; Parts.tef still byte-exact via the renamed
+classes; classRef dumps show NodeType:TEFEntry.

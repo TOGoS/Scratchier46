@@ -29,10 +29,10 @@ class S46_C15005_Common_Nodetypes
 	public const PROPERTY = self::SPACE.'NodeType:Property';
 	public const WARNING = self::SPACE.'NodeType:Warning';
 	public const HORIZONTAL_RULE = self::SPACE.'NodeType:HorizontalRule';
-	public const TEF_ENTRY = self::SPACE.'NodeType:TefEntry';
-	public const TEF_HEADER = self::SPACE.'NodeType:TefHeader';
-	public const TEF_DIRECTIVE = self::SPACE.'NodeType:TefDirective';
-	public const TEF_CONTENT = self::SPACE.'NodeType:TefContent';
+	public const TEF_ENTRY = self::SPACE.'NodeType:TEFEntry';
+	public const TEF_HEADER = self::SPACE.'NodeType:TEFHeader';
+	public const TEF_DIRECTIVE = self::SPACE.'NodeType:TEFDirective';
+	public const TEF_CONTENT = self::SPACE.'NodeType:TEFContent';
 
 	// Metadata wrapper flavors (which source syntax the wrapper came from).
 	public const FLAVOR_ORG_HEADER = 'orgHeader';

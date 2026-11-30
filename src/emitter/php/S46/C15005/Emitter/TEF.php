@@ -1,7 +1,7 @@
 <?php
 
 /**
- * TEF tree -> canonical TEF text (the exact inverse of Parser_Tef's
+ * TEF tree -> canonical TEF text (the exact inverse of Parser_TEF's
  * model; Warning nodes render as nothing, per the annotation rule).
  *
  * Canonicalization applied at emit (all fixpoint-stable; documented per
@@ -20,7 +20,7 @@
  * tricks); parser-produced trees satisfy this by construction, and the
  * '='-key escaping shows the pattern for extensions.
  */
-class S46_C15005_Emitter_Tef
+class S46_C15005_Emitter_TEF
 {
 	/** @return string TEF text for a Document (or Fragment of entries). */
 	public static function emit( array $document ) {

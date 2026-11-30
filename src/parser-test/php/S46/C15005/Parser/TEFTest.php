@@ -7,12 +7,12 @@
  *
  * Grammar ground truth: https://github.com/TOGoS/TEF README (v0.3.0).
  *
- * @see S46_C15005_Parser_Tef
+ * @see S46_C15005_Parser_TEF
  */
-class S46_C15005_Parser_TefTest extends TOGoS_SimplerTest_TestCase
+class S46_C15005_Parser_TEFTest extends TOGoS_SimplerTest_TestCase
 {
 	private function parse( $tef ) {
-		return S46_C15005_Parser_Tef::parse( $tef, 't.tef' );
+		return S46_C15005_Parser_TEF::parse( $tef, 't.tef' );
 	}
 
 	private function refs( $nodes ) {
@@ -27,28 +27,28 @@ class S46_C15005_Parser_TefTest extends TOGoS_SimplerTest_TestCase
 
 	public function testPlainEntryWithHeadersAndContent() {
 		$doc = $this->parse( "=journal-entry 2021-11-04\ntitle: Feeling gr8!\ntef:content-type: text/plain\n\nWow today is amazing.\n" );
-		$this->assertSame( [ 'TefEntry' ], $this->refs( $doc['children'] ) );
+		$this->assertSame( [ 'TEFEntry' ], $this->refs( $doc['children'] ) );
 		$e = $doc['children'][0];
 		$this->assertSame( 'journal-entry', $e['type'] );
 		$this->assertSame( '2021-11-04', $e['id'] );
-		$this->assertSame( [ 'TefHeader', 'TefHeader', 'TefContent' ], $this->refs( $e['children'] ) );
+		$this->assertSame( [ 'TEFHeader', 'TEFHeader', 'TEFContent' ], $this->refs( $e['children'] ) );
 		$this->assertSame( 'Feeling gr8!', $this->child( $e, 0 )['value'] );
 		$this->assertSame( 'Wow today is amazing.', rtrim( $this->child( $e, 2 )['text'] ) );
 	}
 
 	public function testFileHeaderEntryBeforeFirstEquals() {
 		$doc = $this->parse( "#!usr/bin/env tef\n# a comment\ntitle: An example TEF file\n\nfile-level content\n\n=note x\nhi\n" );
-		$this->assertSame( [ 'TefEntry', 'TefEntry' ], $this->refs( $doc['children'] ) );
+		$this->assertSame( [ 'TEFEntry', 'TEFEntry' ], $this->refs( $doc['children'] ) );
 		$fh = $doc['children'][0];
 		$this->assertSame( 'fileHeader', $fh['scope'] );
-		$this->assertSame( [ 'Comment', 'Comment', 'TefHeader', 'TefContent' ], $this->refs( $fh['children'] ) );
+		$this->assertSame( [ 'Comment', 'Comment', 'TEFHeader', 'TEFContent' ], $this->refs( $fh['children'] ) );
 		$this->assertFalse( isset( $fh['type'] ), 'implicit entry has no type' );
 	}
 
 	public function testSharpDirectiveVersusComment() {
 		$doc = $this->parse( "#format http://ns.nuke24.net/TEF/Formats/SyntaxV0.3\n# plain comment\n#!shebang\n" );
 		$e = $doc['children'][0];
-		$this->assertSame( [ 'TefDirective', 'Comment', 'Comment' ], $this->refs( $e['children'] ) );
+		$this->assertSame( [ 'TEFDirective', 'Comment', 'Comment' ], $this->refs( $e['children'] ) );
 		$this->assertSame( 'format', $this->child( $e, 0 )['name'] );
 		$this->assertSame( 'http://ns.nuke24.net/TEF/Formats/SyntaxV0.3', $this->child( $e, 0 )['value'] );
 		$this->assertSame( ' plain comment', $this->child( $e, 1 )['text'] );
@@ -85,7 +85,7 @@ class S46_C15005_Parser_TefTest extends TOGoS_SimplerTest_TestCase
 		// warning-only storage would silently eat bytes)
 		$doc = $this->parse( "=e\n\tfoo\nk: v\n" );
 		$e = $doc['children'][0];
-		$this->assertSame( [ 'Warning', 'TefContent' ], $this->refs( $e['children'] ) );
+		$this->assertSame( [ 'Warning', 'TEFContent' ], $this->refs( $e['children'] ) );
 		$this->assertSame( "\tfoo\nk: v\n", $this->child( $e, 1 )['text'] );
 	}
 
@@ -97,7 +97,7 @@ class S46_C15005_Parser_TefTest extends TOGoS_SimplerTest_TestCase
 		// entry b: 'two' line, then EOF without blank line: header region
 		// never terminated -> 'two' is not valid header: demotion warns and
 		// keeps the line as content (both shapes deterministic now)
-		$this->assertSame( [ 'Warning', 'TefContent' ], $this->refs( $doc['children'][1]['children'] ) );
+		$this->assertSame( [ 'Warning', 'TEFContent' ], $this->refs( $doc['children'][1]['children'] ) );
 		$this->assertSame( "two\n", $this->child( $doc['children'][1], 1 )['text'] );
 	}
 

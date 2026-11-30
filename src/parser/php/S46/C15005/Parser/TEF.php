@@ -3,11 +3,11 @@
 /**
  * TEF (TOGoS's Entry Format) v0.3.0 parser -> the common array-node model.
  *
- * A Document whose children are TefEntry nodes: {type, id?, scope,
+ * A Document whose children are TEFEntry nodes: {type, id?, scope,
  * children}. An implicit leading entry (scope 'fileHeader') covers content
  * before the first '=' line. Each entry's children are, in source order,
- * TefHeader/Comment/TefDirective nodes (header block) and at most one
- * trailing TefContent node (the verbatim content region).
+ * TEFHeader/Comment/TEFDirective nodes (header block) and at most one
+ * trailing TEFContent node (the verbatim content region).
  *
  * Grammar notes (spec: https://github.com/TOGoS/TEF README):
  *  - a blank line ends the header block; content runs to the next
@@ -26,7 +26,7 @@
  * Deviations: CRLF is normalized (LineSplitter drops CR before LF; the
  * spec treats such a CR as value content) -- canonical output is LF.
  */
-class S46_C15005_Parser_Tef
+class S46_C15005_Parser_TEF
 {
 	/** @var array completed entries */
 	private $entries = [];

@@ -178,15 +178,15 @@ unclosed #+begin_X at EOF, stray #+end_X with no open block, and in
 TEF: compact 'key:value' headers, colonless header lines demoted to
 content, orphaned continuation lines.
 
-=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TefEntry
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TEFEntry
 short-description: one TEF entry (record) of a parsed .tef document
 Carries Attr:type (token after '=', may be ''), optionally Attr:id
 (everything after the first whitespace run), and Attr:scope ('item' for
 '='-opened entries, 'fileHeader' for the implicit leading entry).
-Children: TefHeader/Comment/TefDirective nodes in source order, then at
-most one trailing TefContent.
+Children: TEFHeader/Comment/TEFDirective nodes in source order, then at
+most one trailing TEFContent.
 
-=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TefHeader
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TEFHeader
 short-description: one 'key: value' header line of a TEF entry
 Carries Attr:key (raw, before the delimiter colon+space; '==' escapes put
 a literal '=' in front, which the model stores decoded) and Attr:value.
@@ -195,12 +195,12 @@ whitespace char), v0.3.0 semantics; emission re-prefixes them with a
 canonical TAB, so space-indented sources normalize on first emit
 (accepted drift, fixpoint thereafter; the span covers all physical lines).
 
-=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TefDirective
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TEFDirective
 short-description: a sharp-format '#name value' line in the header block
 Carries Attr:name and Attr:value (trailing whitespace trimmed). Distinct
 from Comment, which is the '#', '# '+ws, or '#!' form (shebang allowed).
 
-=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TefContent
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:TEFContent
 short-description: the verbatim content region of a TEF entry
 Carries Attr:text: content lines with '==' line-start escapes decoded to
 '='. Attr:empty (always present: true when the region holds no lines --

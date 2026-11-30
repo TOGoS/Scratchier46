@@ -21,9 +21,10 @@ Project-specific rules:
 - Node data is plain PHP arrays; do not introduce per-node-type classes.
   Behavior lives in static helper classes (all in `Common_*` now — the former
   `doc` module was folded into `common` once the data model went array-first).
-- Three source modules: `common`, `parser`, `emitter`. `parser` and `emitter`
-  may reference `common`; `common` must stay self-contained (dependencies on
-  boring libraries like Nife aside) and knows nothing about specific formats.
+- Three format-agnostic source modules plus one facade: `common`, `parser`,
+  `emitter`, `pipeline`. `parser` and `emitter` may reference `common` but
+  never each other; only `pipeline` composes them. `common` must stay
+  self-contained (dependencies on boring libraries like Nife aside).
 - Long-term notes and thoughts for future agents go in `AGENT-DEVLOG.md`
   (free-form, survives history squashing); README's status stays a short
   paragraph — change-by-change detail belongs in commit messages.

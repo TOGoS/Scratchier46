@@ -235,3 +235,31 @@ later write() threw, Parser/Md.php was left EMPTY and `php -l` happily
 passed it (empty file = valid PHP). Lint green on a wiped file. Rule:
 never mass-patch sources with open-for-write scripts; use the edit tool,
 or write temp+rename, and `git status` after any scripted rewrite.
+
+## 2026-11-29 - TEF grammar + end-goal corpus + Pipeline module - Master Qwen (Qwen3.8 Flash)
+
+Read S0036's TEFParser.java (state machine) instead of guessing: TEF '#'
+comments exist ONLY in the header region (bodies are pure content — our
+org-side Comment handling is still right, because '#' inside a TEF body
+is an org comment). Content begins at the first blank line after headers
+and runs to the next column-0 '=' (or '==' = literal '='). Header values
+can continue on indented lines; "key:value" without space is accepted
+only when URI-ish (music.txt compat). S0036 owns the real splitting;
+our library just receives body blobs.
+
+End-goal stress run (script at /tmp/opencode/tef_probe.php, private
+corpus so not a CI test): 17 .tef files in ProjectNotes2 -> 2051 entry
+bodies -> Parser_Org: 0 exceptions, 2051/2051 emit fixpoints, ~2000
+non-trivial trees (103 tables, 2938 items, links, literals...). The
+stated near-term goal ("parse bodies of TEF entries") is effectively met
+today for org-syntax bodies; leftover syntax errors in the corpus did
+not crash us on this pass.
+
+New top-level module `pipeline` (S46_C15005_Pipeline_Pipeline): format
+registry (org/md emit+parse; html emit-only until Parser_Html; json =
+LOSSLESS tree transport, so org->json->md == org->md), tree()/text()/
+convert() entry points, and blob() returning a lazy Nife_OutputBlob
+(echo-aware, unbuffered on the echo path — the pipeline IS push-sinks
+all the way down). Same-format convert() is the canonicalizing no-op
+(idempotence + org->org fixture byte-equality pinned in tests). Adding a
+format later = one registry entry.

@@ -17,6 +17,10 @@ extracted into its own project later with minimal surgery:
 | common    | `src/common/php`    | `src/common-test`   | `S46_C15005_Common_`   |
 | parser    | `src/parser/php`    | `src/parser-test`   | `S46_C15005_Parser_`   |
 | emitter   | `src/emitter/php`   | `src/emitter-test`  | `S46_C15005_Emitter_`  |
+| pipeline  | `src/pipeline/php`  | `src/pipeline-test` | `S46_C15005_Pipeline_` |
+
+`pipeline` is the only module allowed to know both parsers and emitters;
+parser and emitter reference only common (and never each other).
 
 ## Design conventions (agreed with the architect)
 

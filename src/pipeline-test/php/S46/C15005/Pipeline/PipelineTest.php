@@ -1,0 +1,84 @@
+<?php
+
+/**
+ * Tests for the conversion pipeline facade: one registry of formats,
+ * tree/text/blob entry points, and same-format "no-op" semantics
+ * (parse+emit = projection onto canonical form, idempotent thereafter).
+ *
+ * @see S46_C15005_Pipeline_Pipeline
+ */
+class S46_C15005_Pipeline_PipelineTest extends TOGoS_SimplerTest_TestCase
+{
+	private function canon( $format, $text ) {
+		return S46_C15005_Pipeline_Pipeline::convert(
+			new Nife_StringBlob( $text ), 'x', $format, $format );
+	}
+
+	public function testRegistryHonesty() {
+		$this->assertTrue( S46_C15005_Pipeline_Pipeline::canParse( 'org' ) );
+		$this->assertTrue( S46_C15005_Pipeline_Pipeline::canParse( 'md' ) );
+		$this->assertTrue( S46_C15005_Pipeline_Pipeline::canParse( 'json' ) );
+		$this->assertFalse( S46_C15005_Pipeline_Pipeline::canParse( 'html' ), 'parser pending' );
+		$this->assertTrue( S46_C15005_Pipeline_Pipeline::canEmit( 'html' ) );
+		$this->assertTrue( S46_C15005_Pipeline_Pipeline::canEmit( 'json' ) );
+		$formats = S46_C15005_Pipeline_Pipeline::formats();
+		$this->assertSame( [ 'html', 'json', 'md', 'org' ], $formats, 'sorted, complete' );
+	}
+
+	public function testUnknownFormatListsOptions() {
+		$threw = null;
+		try {
+			S46_C15005_Pipeline_Pipeline::convert( new Nife_StringBlob( 'x' ), 'x', 'tex', 'org' );
+		} catch( S46_C15005_Pipeline_Exception $e ) {
+			$threw = $e->getMessage();
+		}
+		$this->assertNotNull( $threw, 'unknown source rejected' );
+		$this->assertTrue( strpos( $threw, 'org' ) !== false, 'message lists known formats' );
+	}
+
+	public function testHtmlSourceRejectedUntilParserExists() {
+		$threw = null;
+		try {
+			S46_C15005_Pipeline_Pipeline::convert( new Nife_StringBlob( '<p>x</p>' ), 'x', 'html', 'org' );
+		} catch( S46_C15005_Pipeline_Exception $e ) {
+			$threw = $e->getMessage();
+		}
+		$this->assertNotNull( $threw );
+		$this->assertTrue( strpos( $threw, 'html' ) !== false, 'names the unsupported format' );
+	}
+
+	public function testSameFormatCanonicalIsNoOp() {
+		$src = "#+TITLE: Doc\n\n* Head\n\ntext with *emphasis*\n\n- a\n  - b\n\n| x | y |\n|---|\n| 1 | 2 |\n";
+		$once = $this->canon( 'org', $src );
+		$twice = $this->canon( 'org', $once );
+		$this->assertSame( $once, $twice, 'idempotent (no-op on canonical text)' );
+		$this->assertSame( $src, $once, 'this fixture is already canonical' );
+	}
+
+	public function testJsonIsLosslessTransport() {
+		$src = "* Head\n\ntext *b* [[u][d]]\n\n#+begin_example\nraw\n#+end_example\n";
+		$json = S46_C15005_Pipeline_Pipeline::convert( new Nife_StringBlob( $src ), 't', 'org', 'json' );
+		$back = S46_C15005_Pipeline_Pipeline::convert( new Nife_StringBlob( $json ), 't', 'json', 'org' );
+		$this->assertSame( S46_C15005_Pipeline_Pipeline::convert(
+			new Nife_StringBlob( $src ), 't', 'org', 'org' ), $back, 'org->json->org == org->org' );
+	}
+
+	public function testCrossFormatConverts() {
+		$md = S46_C15005_Pipeline_Pipeline::convert(
+			new Nife_StringBlob( "* H\n\nciao\n" ), 't', 'org', 'md' );
+		$this->assertSame( "# H\n\nciao\n", $md );
+		$html = S46_C15005_Pipeline_Pipeline::convert(
+			new Nife_StringBlob( "a **b** _c_\n" ), 't', 'md', 'html' );
+		$this->assertTrue( strpos( $html, '<p>a <strong>b</strong> <em>c</em></p>' ) !== false,
+			'md->html works (** is strong in md, unlike org\'s single star)' );
+	}
+
+	public function testBlobIsPushSink() {
+		$blob = S46_C15005_Pipeline_Pipeline::blob(
+			new Nife_StringBlob( "hi\n" ), 't', 'md', 'html' );
+		$this->assertTrue( $blob instanceof Nife_Blob, 'chainable blob output' );
+		$got = '';
+		$blob->writeTo( function ( $chunk ) use ( &$got ) { $got .= $chunk; } );
+		$this->assertTrue( strpos( $got, '<p>hi</p>' ) !== false, 'writeTo pushes content' );
+	}
+}

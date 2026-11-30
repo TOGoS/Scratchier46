@@ -15,14 +15,16 @@
 		"psr-0": {
 			"S46_C15005_Common_": "src/common/php/",
 			"S46_C15005_Parser_": "src/parser/php/",
-			"S46_C15005_Emitter_": "src/emitter/php/"
+			"S46_C15005_Emitter_": "src/emitter/php/",
+			"S46_C15005_Pipeline_": "src/pipeline/php/"
 		}
 	},
 	"autoload-dev": {
 		"psr-0": {
 			"S46_C15005_Common_": "src/common-test/php/",
 			"S46_C15005_Parser_": "src/parser-test/php/",
-			"S46_C15005_Emitter_": "src/emitter-test/php/"
+			"S46_C15005_Emitter_": "src/emitter-test/php/",
+			"S46_C15005_Pipeline_": "src/pipeline-test/php/"
 		}
 	},
 	"config": {

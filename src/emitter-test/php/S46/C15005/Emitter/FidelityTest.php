@@ -78,6 +78,24 @@ class S46_C15005_Emitter_FidelityTest extends TOGoS_SimplerTest_TestCase
 			'content preserved up to documented canonicalizations' );
 	}
 
+	public function testJsonTransportIsLosslessOverCoreApi() {
+		// the guarantee the removed facade pinned, now over the core API:
+		// Common_JSON round-trips trees losslessly, so a tree can cross a
+		// process boundary mid-conversion without changing meaning
+		$src = "* Head\n\ntext *b* [[u][d]]\n\n#+begin_example\nraw\n#+end_example\n";
+		$tree = S46_C15005_Parser_Org::parse( $src, 't.org' );
+		$json = (string)S46_C15005_Common_JSON::blob( $tree );
+		$back = S46_C15005_Common_JSON::parse( $json );
+		$this->assertSame( S46_C15005_Emitter_Org::emit( $tree ),
+			S46_C15005_Emitter_Org::emit( $back ), 'org->json->org == org->org' );
+		$this->assertSame( S46_C15005_Emitter_Md::emit( $tree ),
+			S46_C15005_Emitter_Md::emit( $back ), 'org->json->md == org->md' );
+		// same-format composition is a canonicalizing no-op: idempotent
+		$once = S46_C15005_Emitter_Org::emit( S46_C15005_Parser_Org::parse( $src, 't.org' ) );
+		$twice = S46_C15005_Emitter_Org::emit( S46_C15005_Parser_Org::parse( $once, 't.org' ) );
+		$this->assertSame( $once, $twice );
+	}
+
 	public function testLiteralInteriorByteExact() {
 		// Pickle round-4 L2: make FidelityTest self-standing — norm() alone
 		// could not notice dropped newlines inside a verbatim region.

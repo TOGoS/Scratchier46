@@ -167,8 +167,9 @@ short-description: recoverable-malformed-input annotation
 Carries Attr:message (human-readable, names the offending text); its
 sourceLocation spans what the parser recovered from. The parser DID
 recover (the surrounding content stays verbatim and lossless); the
-Warning records the oddity so pipelines can report or escalate it
-(S46_C15005_Common_Diagnostics::collect / Pipeline::convertStrict).
+Warning records the oddity so consumers can report or escalate it
+(S46_C15005_Common_Diagnostics::collect / summarize; throwing on a
+non-empty collect() is a caller-side one-liner).
 Emission: org and md render nothing (annotations must not move bytes);
 html renders a visible <div class="c15005-warning">. Sites so far:
 property-drawer demotions (bogus entry line, missing :END:, EOF),

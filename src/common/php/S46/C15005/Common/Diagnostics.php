@@ -7,7 +7,7 @@
  * pass's affiliated/affiliatedAfter property lists.
  *
  * Consumers decide policy — render them (the html emitter does), escalate
- * to errors (Pipeline strict mode), or ignore.
+ * to errors (a caller-side `if( $warnings ) throw ...`), or ignore.
  */
 class S46_C15005_Common_Diagnostics
 {

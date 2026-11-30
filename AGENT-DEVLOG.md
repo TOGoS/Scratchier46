@@ -563,3 +563,25 @@ TODO for v0.1.0 tag: architect to pull via composer path repo and report
 rough edges; TEF format (Parser_Tef + Emitter_Tef: entries/headers/values/
 comments as nodes, bodies handed to Parser_Org; would let us replace the
 /tmp probe scripts with library-driven corpus tests).
+
+## 2026-11-29 - Facade nixed: three modules, caller-composed - Master Qwen (Qwen3.8 Flash)
+
+Architect call: remove the pipeline module entirely. Rationale adopted:
+convert()/tree()+text()/raw parse+emit were three ways to do one thing;
+users wanting static wrappers (convertPath, guessFormat, strict mode)
+can write them as one-liners over the core API, which keeps exactly one
+obvious home per operation. The no-op/html-translation requirements are
+unaffected -- `emit(parse($x))` IS the pipeline.
+
+Deleted src/pipeline{,-test} + composer autoload entries; module DAG in
+AGENTS.md/README now: common <- {parser, emitter}, composition lives in
+the caller (README "Composition" examples replace the facade section).
+Guarantees the facade tests pinned were migrated, not dropped:
+json-lossless-transport and same-format-no-op-idempotence now live in
+FidelityTest over core API only. Warnings escalation: convertStrict was
+a convenience, not a concept -- README/vocab now show the two-line
+caller-side throw pattern over Diagnostics::collect.
+
+In-progress TEF work (uncommitted) is unaffected by the nuke except that
+Parser_Tef/Emitter_Tef are now plain peer classes with no registry entry
+to write -- fewer moving parts. Suite 18/187/481, lint 37 files.

@@ -21,10 +21,11 @@ Project-specific rules:
 - Node data is plain PHP arrays; do not introduce per-node-type classes.
   Behavior lives in static helper classes (all in `Common_*` now — the former
   `doc` module was folded into `common` once the data model went array-first).
-- Three format-agnostic source modules plus one facade: `common`, `parser`,
-  `emitter`, `pipeline`. `parser` and `emitter` may reference `common` but
-  never each other; only `pipeline` composes them. `common` must stay
-  self-contained (dependencies on boring libraries like Nife aside).
+- Three format-agnostic source modules: `common`, `parser`, `emitter`.
+  `parser` and `emitter` may reference `common` but never each other;
+  there is deliberately no facade module — composition is the caller's
+  one-liner, so each thing has exactly one obvious home. `common` must
+  stay self-contained (dependencies on boring libraries like Nife aside).
 - `Parser_OrgTransform::associate` is the only semantic layer: parsers
   emit syntax-honest trees, transforms rewrite them (tree->tree,
   idempotent, information-preserving), emitters render whatever they are

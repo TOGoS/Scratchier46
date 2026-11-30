@@ -17,10 +17,11 @@ extracted into its own project later with minimal surgery:
 | common    | `src/common/php`    | `src/common-test`   | `S46_C15005_Common_`   |
 | parser    | `src/parser/php`    | `src/parser-test`   | `S46_C15005_Parser_`   |
 | emitter   | `src/emitter/php`   | `src/emitter-test`  | `S46_C15005_Emitter_`  |
-| pipeline  | `src/pipeline/php`  | `src/pipeline-test` | `S46_C15005_Pipeline_` |
 
-`pipeline` is the only module allowed to know both parsers and emitters;
-parser and emitter reference only common (and never each other).
+`parser` and `emitter` reference only `common` and never each other;
+composition happens in the caller. There is deliberately no facade module
+or format registry — one obvious way to do each thing (the architect's
+call, 2026-11-29; an earlier `pipeline` facade was removed).
 
 ## Design conventions (agreed with the architect)
 
@@ -70,7 +71,6 @@ autoloaded per module). The entry points, in brief:
 - `S46_C15005_Common_JSON::blob($tree)` / `::parse($jsonStringOrBlob)`
 - `S46_C15005_Common_Diagnostics::collect($tree)` / `::summarize($warnings)`
 - `S46_C15005_Common_Nodetypes` — classRef + flavor constants, `isInline()`
-- `S46_C15005_Pipeline_Pipeline` — the format-to-format facade (below)
 
 **Trees.** A document is a plain PHP array node (`classRef`, bare
 properties, `children`), identical after JSON transport; `$ref` is merely
@@ -83,16 +83,16 @@ $tree = S46_C15005_Parser_Org::parse( file_get_contents( $path ), $path );
 // properties (e.g. Items carry 'marker' and optionally 'checkbox')
 ```
 
-**The pipeline facade** composes parse(+transform)+emit for registered
-formats (`org`, `md`, `html` — emit-only until the HTML parser lands;
-`json` is the lossless tree transport, so `org -> json -> md == org -> md`):
+**Composition** is one-liners the caller writes, not wrappers the library
+hides — the org tree is the hub, and JSON is its lossless transport
+(`org → json → md == org → md`, so trees survive cross-process pipelines):
 
 ```php
-$md = S46_C15005_Pipeline_Pipeline::convert( $blob, $ref, 'org', 'md' );
-S46_C15005_Pipeline_Pipeline::convertPath( 'in.org', 'out.html' ); // extension-guessed
-$tree  = S46_C15005_Pipeline_Pipeline::tree( $blob, $ref, 'org' ); // parsed + associated
-$text  = S46_C15005_Pipeline_Pipeline::text( $tree, 'html' );     // render a tree
-$chain = S46_C15005_Pipeline_Pipeline::blob( $blob, $ref, 'md', 'html' ); // lazy Nife_Blob
+$md  = S46_C15005_Emitter_Md::emit( S46_C15005_Parser_Org::parse( $orgText, $ref ) );
+$html = S46_C15005_Emitter_Html::emit(
+	S46_C15005_Parser_OrgTransform::associate( S46_C15005_Parser_Org::parse( $orgText, $ref ) ) );
+$canonical = S46_C15005_Emitter_Org::emit( S46_C15005_Parser_Org::parse( $orgText, $ref ) );
+// (same-format no-op = canonicalizing projection; idempotent thereafter)
 ```
 
 **Guarantees.** `parse -> emit -> parse` is a fixpoint for the formats
@@ -108,8 +108,8 @@ node. Decide policy downstream:
 ```php
 $warnings = S46_C15005_Common_Diagnostics::collect( $tree );
 if( $warnings ) error_log( S46_C15005_Common_Diagnostics::summarize( $warnings ) );
-// or refuse such input entirely:
-$html = S46_C15005_Pipeline_Pipeline::convertStrict( $blob, $ref, 'org', 'html' ); // throws
+// or refuse such input entirely — the escalation policy is one line in the caller:
+if( $warnings ) throw new RuntimeException( 'refusing input with parse warnings' );
 ```
 
 **Location display.** `S46_C15005_Common_SourceLocation::toString( $loc )`
@@ -127,12 +127,12 @@ hard line breaks (line-final `\` → LineBreak node), `#+begin_X…#+end_X`
 literals, `:PROPERTIES:` drawers (as Metadata/Property nodes, delimiter
 spelling verbatim), ordered items (`1.`/`1)` markers preserved), task
 checkboxes (`[ ]`/`[x]`/`[X]`/`[-]` → Item `checkbox`), horizontal rules,
-and comments; `Parser_OrgTransform::associate` (applied
-by the pipeline) attaches affiliated keywords to their elements and wraps
+and comments; `Parser_OrgTransform::associate` is the opt-in semantic pass
+that attaches affiliated keywords to their elements and wraps
 file-keyword preambles in Metadata nodes. Recoverable malformed input
 (bogus drawer lines, unclosed blocks) demotes to verbatim prose and leaves
 a Warning annotation node — invisible in org/md text, visible in html,
-escalatable via `Pipeline::convertStrict`. Remaining gaps: the HTML parser,
+reportable or escalatable via `Common_Diagnostics`. Remaining gaps: the HTML parser,
 tables inside markdown beyond the org syntax, named (non-properties)
 drawers, and knowingly-skipped features with zero ProjectNotes2 usage
 (setext headings, footnotes, indented code, angle-bracket autolinks).

@@ -12,7 +12,7 @@
  * verbatim (no trimming — "```\nx\n\n```" must reparse identically); links
  * keep empty labels ([](u)) since the parser accepts them.
  */
-class TOGoS_TS1009_Emitter_Md
+class TOGoS_TS1009_Emitter_Markdown
 {
 	public static function emit( array $root ) {
 		$blocks = [];

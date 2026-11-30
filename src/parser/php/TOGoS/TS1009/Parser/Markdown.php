@@ -16,7 +16,7 @@
  * links, no bracket balancing inside link labels, lists nest by any
  * deeper indentation rather than marker-width alignment.
  */
-class TOGoS_TS1009_Parser_Md extends TOGoS_TS1009_Parser_BlockBuilder
+class TOGoS_TS1009_Parser_Markdown extends TOGoS_TS1009_Parser_BlockBuilder
 {
 	private const HEADING_RE = '/^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/';
 	private const ITEM_RE = '/^([ \t]*)([-+*]|\d{1,9}[.)])[ \t]+(.*)$/';
@@ -152,6 +152,6 @@ class TOGoS_TS1009_Parser_Md extends TOGoS_TS1009_Parser_BlockBuilder
 	}
 
 	protected function parseInline( $folded, array $regions, $sourceRef ) {
-		return TOGoS_TS1009_Parser_MdInline::parse( $folded, $regions, $sourceRef );
+		return TOGoS_TS1009_Parser_MarkdownInline::parse( $folded, $regions, $sourceRef );
 	}
 }

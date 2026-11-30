@@ -58,7 +58,7 @@ class TOGoS_TS1009_Parser_LineBreakTest extends TOGoS_SimplerTest_TestCase
 		// Emitter OrgTest/MdTest input lists.
 		$org = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( "- a\\\n  - b\n" ), 'n.org' );
 		$this->assertSame( [ 'Text', 'LineBreak', 'Item' ], $this->refs( $org['children'][0]['children'] ) );
-		$md = TOGoS_TS1009_Parser_Md::parseBlob( new Nife_StringBlob( "- a\\\n  - b\n" ), 'n.md' );
+		$md = TOGoS_TS1009_Parser_Markdown::parseBlob( new Nife_StringBlob( "- a\\\n  - b\n" ), 'n.md' );
 		$this->assertSame( [ 'Text', 'LineBreak', 'Item' ], $this->refs( $md['children'][0]['children'] ) );
 	}
 

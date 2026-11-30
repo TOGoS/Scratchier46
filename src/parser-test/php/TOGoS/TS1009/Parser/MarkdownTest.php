@@ -11,14 +11,14 @@
  * [t](u "optional title"), ![alt](u). Not handled (carried as text): indented code blocks, setext
  * headings, blockquotes, tables, reference links, autolinks, raw HTML.
  *
- * @see TOGoS_TS1009_Parser_Md
+ * @see TOGoS_TS1009_Parser_Markdown
  */
-class TOGoS_TS1009_Parser_MdTest extends TOGoS_SimplerTest_TestCase
+class TOGoS_TS1009_Parser_MarkdownTest extends TOGoS_SimplerTest_TestCase
 {
 	private const T = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
 
 	private function parse( $md ) {
-		return TOGoS_TS1009_Parser_Md::parseBlob( new Nife_StringBlob( $md ), 'test.md' );
+		return TOGoS_TS1009_Parser_Markdown::parseBlob( new Nife_StringBlob( $md ), 'test.md' );
 	}
 
 	private function refs( $nodes ) {

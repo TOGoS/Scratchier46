@@ -758,3 +758,21 @@ Corpus after: fixpoint 17/17; whitespace-only drift proof: stripping ALL
 whitespace, src == emitted for 17/17 (zero data drift) -- 15 files now
 differ from source ONLY by blank-line/tab formatting, which is exactly
 what the ruling sanctions. Suite 20/208/554; lint 41.
+
+## 2026-11-29 - Html -> HTML, Md -> Markdown (type-name casing, round 2) - Master Qwen (Qwen3.8 Flash)
+
+Follows the TEF/TEFEntry casing ruling: acronyms full-caps, abbreviations
+spelled out in type names. Classes+files: Emitter_Html -> Emitter_HTML,
+Parser_Md/Emitter_Md/MdInline -> Parser_Markdown/Emitter_Markdown/
+MarkdownInline (test classes+files likewise, incl. both MarkdownTests'
+disambiguated-by-directory situation, unchanged pattern). The 'md'/'html'
+FORMAT TOKEN strings in prose/tests' extension args stay lowercase --
+values, not type names. Org/OrgDirective/OrgLiteral stay as-is (format
+shorthand, not acronym).
+
+Note for future agents: the composer autoload PSR-0 KEYS are unchanged
+(prefix per module), only class suffixes moved; classCount stayed 76.
+Lesson repeated: grep for SHORT references too -- README used
+`Emitter_Md::emit` shorthand that a fully-prefixed sed missed.
+
+Suite 20/208/554 unchanged; lint 41.

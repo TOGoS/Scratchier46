@@ -66,10 +66,10 @@ PHP namespaces (flat `TOGoS_TS1009_Module_Class` prefix names, PSR-0
 autoloaded per module). The entry points, in brief:
 
 - `TOGoS_TS1009_Parser_Org::parse($text, $ref)` / `::parseBlob($nifeBlob, $ref)`
-- `TOGoS_TS1009_Parser_Md::parse($text, $ref)` (same pair on both)
+- `TOGoS_TS1009_Parser_Markdown::parse($text, $ref)` (same pair on both)
 - `TOGoS_TS1009_Parser_TEF::parse($text, $ref)` / `::parseBlob($nifeBlob, $ref)` — TEF v0.3.0 structure
 - `TOGoS_TS1009_Parser_OrgTransform::associate($tree)` — the semantic pass
-- `TOGoS_TS1009_Emitter_Org::emit($tree)` / `Emitter_Md::emit` / `Emitter_Html::emit` / `Emitter_TEF::emit` → string
+- `TOGoS_TS1009_Emitter_Org::emit($tree)` / `Emitter_Markdown::emit` / `Emitter_HTML::emit` / `Emitter_TEF::emit` → string
 - `TOGoS_TS1009_Common_JSON::blob($tree)` / `::parse($jsonStringOrBlob)`
 - `TOGoS_TS1009_Common_Diagnostics::collect($tree)` / `::summarize($warnings)`
 - `TOGoS_TS1009_Common_Nodetypes` — classRef + flavor constants, `isInline()`
@@ -90,8 +90,8 @@ hides — the org tree is the hub, and JSON is its lossless transport
 (`org → json → md == org → md`, so trees survive cross-process pipelines):
 
 ```php
-$md  = TOGoS_TS1009_Emitter_Md::emit( TOGoS_TS1009_Parser_Org::parse( $orgText, $ref ) );
-$html = TOGoS_TS1009_Emitter_Html::emit(
+$md  = TOGoS_TS1009_Emitter_Markdown::emit( TOGoS_TS1009_Parser_Org::parse( $orgText, $ref ) );
+$html = TOGoS_TS1009_Emitter_HTML::emit(
 	TOGoS_TS1009_Parser_OrgTransform::associate( TOGoS_TS1009_Parser_Org::parse( $orgText, $ref ) ) );
 $canonical = TOGoS_TS1009_Emitter_Org::emit( TOGoS_TS1009_Parser_Org::parse( $orgText, $ref ) );
 // (same-format no-op = canonicalizing projection; idempotent thereafter)

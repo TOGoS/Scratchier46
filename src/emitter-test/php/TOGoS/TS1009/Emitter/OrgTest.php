@@ -132,7 +132,7 @@ class TOGoS_TS1009_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 		$org = TOGoS_TS1009_Emitter_Org::emit( $doc );
 		$this->assertSame( ":PROPERTIES: bad line :END:\n", $org );
 		$this->assertTrue( strpos( $org, 'arning' ) === false, 'no warning trace in org' );
-		$this->assertTrue( strpos( TOGoS_TS1009_Emitter_Md::emit( $doc ), 'arning' ) === false,
+		$this->assertTrue( strpos( TOGoS_TS1009_Emitter_Markdown::emit( $doc ), 'arning' ) === false,
 			'none in md either' );
 	}
 

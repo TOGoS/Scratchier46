@@ -89,8 +89,8 @@ class TOGoS_TS1009_Emitter_FidelityTest extends TOGoS_SimplerTest_TestCase
 		$back = TOGoS_TS1009_Common_JSON::parse( $json );
 		$this->assertSame( TOGoS_TS1009_Emitter_Org::emit( $tree ),
 			TOGoS_TS1009_Emitter_Org::emit( $back ), 'org->json->org == org->org' );
-		$this->assertSame( TOGoS_TS1009_Emitter_Md::emit( $tree ),
-			TOGoS_TS1009_Emitter_Md::emit( $back ), 'org->json->md == org->md' );
+		$this->assertSame( TOGoS_TS1009_Emitter_Markdown::emit( $tree ),
+			TOGoS_TS1009_Emitter_Markdown::emit( $back ), 'org->json->md == org->md' );
 		// same-format composition is a canonicalizing no-op: idempotent
 		$once = TOGoS_TS1009_Emitter_Org::emit( TOGoS_TS1009_Parser_Org::parse( $src, 't.org' ) );
 		$twice = TOGoS_TS1009_Emitter_Org::emit( TOGoS_TS1009_Parser_Org::parse( $once, 't.org' ) );

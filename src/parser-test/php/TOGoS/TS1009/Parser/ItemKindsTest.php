@@ -6,7 +6,7 @@
  * demanded (100 ordered / 970 checkbox / 38 rule hits in ProjectNotes2).
  *
  * @see TOGoS_TS1009_Parser_Org
- * @see TOGoS_TS1009_Parser_Md
+ * @see TOGoS_TS1009_Parser_Markdown
  */
 class TOGoS_TS1009_Parser_ItemKindsTest extends TOGoS_SimplerTest_TestCase
 {
@@ -33,14 +33,14 @@ class TOGoS_TS1009_Parser_ItemKindsTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testMdOrderedItemsDotSpelling() {
-		$doc = TOGoS_TS1009_Parser_Md::parse( "1. wash\n2. dry\n", 'k.md' );
+		$doc = TOGoS_TS1009_Parser_Markdown::parse( "1. wash\n2. dry\n", 'k.md' );
 		$this->assertSame( [ 'Item', 'Item' ], $this->refs( $doc['children'] ) );
 		$this->assertSame( '1.', $doc['children'][0]['marker'] );
 	}
 
 	public function testDecimalishWordsStayProse() {
 		// "3.14 is pi" must NOT become a list
-		$doc = TOGoS_TS1009_Parser_Md::parse( "3.14 is pi\n", 'k.md' );
+		$doc = TOGoS_TS1009_Parser_Markdown::parse( "3.14 is pi\n", 'k.md' );
 		$this->assertSame( [ 'Paragraph' ], $this->refs( $doc['children'] ) );
 	}
 
@@ -65,7 +65,7 @@ class TOGoS_TS1009_Parser_ItemKindsTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testCheckboxUnderOrderedMarker() {
-		$doc = TOGoS_TS1009_Parser_Md::parse( "1. [X] done step\n", 't.md' );
+		$doc = TOGoS_TS1009_Parser_Markdown::parse( "1. [X] done step\n", 't.md' );
 		$item = $doc['children'][0];
 		$this->assertSame( 'X', $item['checkbox'] );
 		$this->assertSame( '1.', $item['marker'] );
@@ -85,7 +85,7 @@ class TOGoS_TS1009_Parser_ItemKindsTest extends TOGoS_SimplerTest_TestCase
 
 	public function testMdHorizontalRuleVariants() {
 		foreach( [ '---', '***', '___' ] as $rule ) {
-			$doc = TOGoS_TS1009_Parser_Md::parse( "a\n\n$rule\n\nb\n", 'h.md' );
+			$doc = TOGoS_TS1009_Parser_Markdown::parse( "a\n\n$rule\n\nb\n", 'h.md' );
 			$this->assertSame( [ 'Paragraph', 'HorizontalRule', 'Paragraph' ],
 				$this->refs( $doc['children'] ), "md rule '$rule'" );
 		}

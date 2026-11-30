@@ -14,7 +14,7 @@
  * Document roots get doctype/head/body chrome; Fragment roots do not --
  * fragment-vs-document is a model-level decision (see vocab).
  */
-class TOGoS_TS1009_Emitter_Html
+class TOGoS_TS1009_Emitter_HTML
 {
 	/** @return string HTML for the given root node array. */
 	public static function emit( array $root ) {

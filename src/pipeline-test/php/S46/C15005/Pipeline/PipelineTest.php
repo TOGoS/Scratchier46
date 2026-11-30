@@ -115,6 +115,38 @@ class S46_C15005_Pipeline_PipelineTest extends TOGoS_SimplerTest_TestCase
 			new Nife_StringBlob( "text\n" ), 'c', 'org', 'org' ) );
 	}
 
+	public function testGuessFormat() {
+		$this->assertSame( 'org', S46_C15005_Pipeline_Pipeline::guessFormat( 'notes/Thing.org' ) );
+		$this->assertSame( 'md', S46_C15005_Pipeline_Pipeline::guessFormat( 'x.MD' ) );
+		$this->assertSame( 'html', S46_C15005_Pipeline_Pipeline::guessFormat( 'page.HTML' ) );
+		$this->assertSame( 'json', S46_C15005_Pipeline_Pipeline::guessFormat( 'tree.json' ) );
+		$this->assertNull( S46_C15005_Pipeline_Pipeline::guessFormat( 'data.tef' ), 'unknown yet' );
+		$this->assertNull( S46_C15005_Pipeline_Pipeline::guessFormat( 'noext' ) );
+	}
+
+	public function testConvertPath() {
+		$dir = sys_get_temp_dir().'/c15005-pth';
+		@mkdir( $dir );
+		$src = $dir.'/in.org';
+		$dst = $dir.'/out.md';
+		file_put_contents( $src, "* H\n\ntext *b*\n" );
+		$this->assertSame( "# H\n\ntext **b**\n", S46_C15005_Pipeline_Pipeline::convertPath( $src, $dst ),
+			'org *strong* becomes md **strong**' );
+		$this->assertSame( file_get_contents( $dst ), "# H\n\ntext **b**\n", 'destination written' );
+		// explicit source format beats the extension; destination must be guessable
+		$this->assertSame( "# H\n\ntext **b**\n",
+			S46_C15005_Pipeline_Pipeline::convertPath( $src, $dir.'/o2.md', 'org' ) );
+		unlink( $dir.'/o2.md' );
+		$threw = null;
+		try {
+			S46_C15005_Pipeline_Pipeline::convertPath( $src, $dir.'/o2', 'org' );
+		} catch( S46_C15005_Pipeline_Exception $e ) {
+			$threw = $e->getMessage();
+		}
+		$this->assertNotNull( $threw, 'unguessable destination extension is an error' );
+		unlink( $src ); unlink( $dst ); rmdir( $dir );
+	}
+
 	public function testBlobIsPushSink() {
 		$blob = S46_C15005_Pipeline_Pipeline::blob(
 			new Nife_StringBlob( "hi\n" ), 't', 'md', 'html' );

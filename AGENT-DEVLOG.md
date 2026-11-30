@@ -507,3 +507,59 @@ style, like PipelineTest does for org.
 Re-verified after all fixes: suite 18/183/470, zero warnings, lint 39;
 log content-equal + fixpoint + associated fixpoint all Y (491 Metadata /
 1098 Property unchanged); TEF probe 2051/2051 issues=0.
+
+## 2026-11-29 - v0.1.0 shape: glaring gaps filled, API documented - Master Qwen (Qwen3.8 Flash)
+
+Architect reframed the finish line: "releasable" = coherent documented API
++ no glaring easily-fixable gaps (HTML parser demoted below a TEF one --
+TEF is "just another format" and is infrastructure for this project's own
+test data; feedback rules filed to S0036 as S36CR-016).
+
+Gap audit was CORPUS-DRIVEN, not taste-driven (grep the real data first):
+100 ordered-item lines / 970 checkbox lines / 38 rule lines in
+ProjectNotes2 vs ZERO setext headings, footnotes, indented code, or
+angle autolinks. Implemented the three nonzero ones:
+- ITEM_RE: '([-+*]|\d{1,9}[.)])' both parsers (markers ride the existing
+  verbatim-marker machinery for free; the required trailing space keeps
+  "3.14 is pi" prose).
+- Checkbox state: openItem strips a leading '[ ]|[x]|[X]|[-]' from the
+  content part, records Attr:checkbox on the Item, advances the text
+  span past the box (970 corpus hits were invisible data before).
+  Emitters re-glue '[X] ' after the marker (rtrim for box-only items).
+  Caught in tests: forgetting the space glued "- [X]done" -- which then
+  REPARSED as a literal text item (fixpoint caught it; good test).
+- HorizontalRule node (verbatim text property, like TableSeparator):
+  org 5+ dashes, md any 3+ run of dash/star/underscore; rules checked
+  BEFORE items in both dispatchers so "- - -" is a rule, not an item.
+  HTML renders <hr>. NOTE: md RULE_RE comment initially written as
+  "---/***/___" inside a docblock -- the '***/' contains '*/' and
+  CLOSED the comment: the exact trap AGENTS warns about, caught by lint,
+  recorded again here because I am apparently the one who needs it.
+- Parser_<Fmt>::parse($string, $ref) convenience on BlockBuilder (the
+  shape callers reach for first; parseBlob was blob-only).
+- Pipeline::convertPath($src, $dst, $from=null) + guessFormat() --
+  extension-guessed file-to-file, returns text AND writes $dst;
+  unguessable destination throws Pipeline_Exception.
+
+README gained a real "Public API" section (entry-point list, tree shape,
+pipeline examples, guarantees, warnings policy, location grammar). First
+draft used `use` lines implying namespaces -- wrong, these are flat PSR-0
+prefix names; corrected. Status now lists the new coverage + explicitly
+defers the zero-corpus features, and names the TEF parser as next
+planned format.
+
+kitchen-sink fixture extended (Task list demo section: ordered, three
+checkbox states, -----, FidelityTest counts Items 7 / HR 1 / Metadata 1
++ exact checkbox sequence [' ','X','-']; my first draft of that count
+assert had a 2-not-1 Metadata typo, caught by the failing test).
+Fixpoint input lists extended in both suites.
+
+Corpus after: TEF 2051/2051, paragraphs 5046 -> 5012 (34 lines promoted
+from prose-fold to structure), Item 2938 -> 2987, 22 HRs, warnings
+unchanged (2, both real). Log: content-equal + fixpoint Y, 74 checkboxes,
+12 ordered, 10 rules. Suite 19 cases / 198 sub-cases / 516 assertions.
+
+TODO for v0.1.0 tag: architect to pull via composer path repo and report
+rough edges; TEF format (Parser_Tef + Emitter_Tef: entries/headers/values/
+comments as nodes, bodies handed to Parser_Org; would let us replace the
+/tmp probe scripts with library-driven corpus tests).

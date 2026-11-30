@@ -58,7 +58,9 @@ class S46_C15005_Emitter_Html
 		$inner = self::inline( $node );
 		$nested = self::children( self::blockChildren( $node ) );
 		if( $nested !== '' ) $inner .= "\n".$nested."\n";
-		return '<li>'.$inner.'</li>';
+		$attr = isset( $node['checkbox'] )
+			? ' class="task" data-checkbox="' . self::escape( $node['checkbox'] ) . '"' : '';
+		return '<li'.$attr.'>'.$inner.'</li>';
 	}
 
 	private static function codeText( array $node ) {
@@ -141,6 +143,8 @@ class S46_C15005_Emitter_Html
 				return "<table>\n" . implode( "\n", $tbodies ) . "\n</table>";
 			case S46_C15005_Common_Nodetypes::COMMENT:
 				return self::comment( trim( $node['text'] ?? '' ) );
+			case S46_C15005_Common_Nodetypes::HORIZONTAL_RULE:
+				return '<hr>';
 			case S46_C15005_Common_Nodetypes::ORG_DIRECTIVE:
 				return self::directiveComment( $node );
 			case S46_C15005_Common_Nodetypes::METADATA:

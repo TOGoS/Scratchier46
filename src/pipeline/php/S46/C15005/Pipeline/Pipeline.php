@@ -132,5 +132,30 @@ class S46_C15005_Pipeline_Pipeline
 		} );
 	}
 
+	/** @return string|null format for a filename/path by extension, or null. */
+	public static function guessFormat( $filenameOrPath ) {
+		$ext = strtolower( pathinfo( $filenameOrPath, PATHINFO_EXTENSION ) );
+		$map = [ 'org' => 'org', 'md' => 'md', 'markdown' => 'md',
+			'html' => 'html', 'htm' => 'html', 'json' => 'json' ];
+		return $map[$ext] ?? null;
+	}
+
+	/**
+	 * File-to-file conversion (the shape a calling app reaches for most):
+	 * reads $srcPath, writes $dstPath, returns the converted text.
+	 * $from defaults to the source extension's format.
+	 */
+	public static function convertPath( $srcPath, $dstPath, $from = null ) {
+		$from = $from ?? self::guessFormat( $srcPath );
+		$to = self::guessFormat( $dstPath );
+		if( $to === null ) {
+			throw new S46_C15005_Pipeline_Exception(
+				"Cannot guess output format from '$dstPath' (known: " . implode( ', ', self::formats() ) . ')' );
+		}
+		$text = self::convert( new Nife_FileBlob( $srcPath ), $srcPath, $from, $to );
+		file_put_contents( $dstPath, $text );
+		return $text;
+	}
+
 	private function __construct() {} // static-only
 }

@@ -43,7 +43,13 @@ class S46_C15005_Emitter_FidelityTest extends TOGoS_SimplerTest_TestCase
 		$this->assertSame( 2, $kinds['OrgDirective'] ?? 0, 'TITLE + NAME' );
 		$this->assertSame( 1, $kinds['Metadata'] ?? 0, 'properties drawer' );
 		$this->assertSame( 2, $kinds['Property'] ?? 0, 'CUSTOM_ID + STATUS' );
-		$this->assertSame( 2, $kinds['Item'] ?? 0 );
+		$this->assertSame( 7, $kinds['Item'] ?? 0, 'two bullets + two ordered + three tasks' );
+		$this->assertSame( 1, $kinds['HorizontalRule'] ?? 0 );
+		$checkboxes = [];
+		array_walk_recursive( $doc, function ( $v, $k ) use ( &$checkboxes ) {
+			if( $k === 'checkbox' ) $checkboxes[] = $v;
+		} );
+		$this->assertSame( [ ' ', 'X', '-' ], $checkboxes, 'task states as data' );
 		$this->assertSame( 6, $kinds['TableCell'] ?? 0, '3 rows x 2 cells (incl. the backslash row)' );
 	}
 

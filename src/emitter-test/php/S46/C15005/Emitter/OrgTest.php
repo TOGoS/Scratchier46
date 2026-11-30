@@ -49,6 +49,7 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 			."#+begin_example\nraw |not| a table\n#+end_example\n",
 			"- a\\\n  - b\n",   // pickle H1: break-final item line above a nested item
 			"a\n\\\nc\n",        // pickle H2: lone-backslash line
+			"1) first\n\n2. second\n\n- [X] done\n\n- [ ] todo\n\n- [-] partial\n\n-----\n",
 		];
 		foreach( $inputs as $i => $sourceText ) {
 			$doc1 = S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $sourceText ), "in$i.org" );
@@ -166,6 +167,13 @@ class S46_C15005_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 		$this->assertSame( "* H\n  :PROPERTIES:\n:k: v\n  :END:\n", $out );
 		$this->assertSame( $out, S46_C15005_Emitter_Org::emit(
 			S46_C15005_Parser_Org::parseBlob( new Nife_StringBlob( $out ), 'i.org' ) ) );
+	}
+
+	public function testTaskOrderedAndRuleCanonicalByteIdentity() {
+		$src = "1) wash\n\n2. dry\n\n- [X] done\n\n- [ ]\n\n-----\n";
+		$this->assertSame( $src, S46_C15005_Emitter_Org::emit(
+			S46_C15005_Parser_Org::parse( $src, 'k.org' ) ),
+			'ordered markers, checkbox states, and rule spelling all survive' );
 	}
 
 	public function testAssociatedTreeEmitsByteIdentically() {

@@ -19,7 +19,9 @@
 class S46_C15005_Parser_Md extends S46_C15005_Parser_BlockBuilder
 {
 	private const HEADING_RE = '/^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/';
-	private const ITEM_RE = '/^([ \t]*)([-+*])[ \t]+(.*)$/';
+	private const ITEM_RE = '/^([ \t]*)([-+*]|\d{1,9}[.)])[ \t]+(.*)$/';
+	// markdown's three spellings, spaces optional/allowed between marks
+	private const RULE_RE = '/^[ \t]*([-*_])[ \t]*(?:\1[ \t]*){2,}$/';
 	private const FENCE_RE = '/^( {0,3})(`{3,}|~{3,})[ \t]*(.*)$/';
 
 	/** @var array|null open fence: {char, len, indent, lang, lines, startLoc} */
@@ -59,6 +61,7 @@ class S46_C15005_Parser_Md extends S46_C15005_Parser_BlockBuilder
 			$this->closeItems();
 			return true;
 		}
+		if( $this->tryRule( $text, $loc, self::RULE_RE ) ) return false;
 		if( preg_match( self::ITEM_RE, $text, $m, PREG_OFFSET_CAPTURE ) ) {
 			// v1 deviation: 4+ leading spaces would be indented code (or a
 			// paragraph continuation) in CommonMark; a bullet is ALWAYS an

@@ -28,6 +28,7 @@ class S46_C15005_Emitter_MdTest extends TOGoS_SimplerTest_TestCase
 			"| a | b |\n|---+---|\n| 1 | 2 |\n",
 			"- a\\\n  - b\n", // pickle H1: break-final item line above a nested item
 			"a\n\\\nc\n",     // pickle H2: lone-backslash line
+			"1. first\n\n3) third\n\n- [x] done\n\n---\n\n***\n\n___\n",
 		];
 		foreach( $inputs as $i => $sourceText ) {
 			$doc1 = S46_C15005_Parser_Md::parseBlob( new Nife_StringBlob( $sourceText ), "in$i.md" );

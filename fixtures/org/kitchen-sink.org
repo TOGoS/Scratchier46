@@ -21,6 +21,18 @@ and a blank line follows
   - nested
   continued item text
 
+* Task list demo
+
+1) preheat the extruder
+2) level the bed
+   - [ ] calibrate e-steps
+   - [X] swap nozzle
+   - [-] wire the fan
+
+-----
+
+Horizontal rules divide epochs.
+
 * Drawer demo
 
 :PROPERTIES:

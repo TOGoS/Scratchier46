@@ -60,6 +60,11 @@ abstract class S46_C15005_Parser_BlockBuilder
 		return $sink->getRoot();
 	}
 
+	/** String convenience over parseBlob (the shape callers reach for first). */
+	public static function parse( $text, $sourceRef ) {
+		return self::parseBlob( new Nife_StringBlob( $text ), $sourceRef );
+	}
+
 	/** Feed one line token, or null for end-of-input. */
 	public function __invoke( $lineToken ) {
 		if( $lineToken === null ) {
@@ -134,7 +139,34 @@ abstract class S46_C15005_Parser_BlockBuilder
 		$this->emitClose( $this->mergeLoc( $frame['startLoc'], $frame['endLoc'] ) );
 	}
 
+	/**
+	 * Emit a HorizontalRule node if $text matches $re (each format owns
+	 * its rule grammar: org wants 5+ dashes; markdown any three-or-more
+	 * run of dash, star, or underscore with optional spacing).
+	 * Verbatim text keeps the exact spelling.
+	 */
+	protected function tryRule( $text, array $loc, $re ) {
+		if( !preg_match( $re, $text ) ) return false;
+		$this->finishLineContent();
+		$this->closeItems();
+		$this->emitNode( S46_C15005_Common_Events::OPEN_CLOSE, [
+			'classRef' => S46_C15005_Common_Nodetypes::HORIZONTAL_RULE,
+			'text' => $text,
+			'sourceLocation' => $loc,
+		] );
+		return true;
+	}
+
 	protected function openItem( $indent, $marker, array $contentPart, array $loc ) {
+		// checkbox/task state: '[ ]' '[x]' '[X]' '[-]' leading the content
+		// (970 corpus instances); becomes Attr:checked on the Item, the box
+		// is removed from the text, and the text span advances past it
+		$checkbox = null;
+		if( preg_match( '/^\[([ xX-])\](?:[ \t]+|$)/', $contentPart['text'], $cm ) ) {
+			$checkbox = $cm[1];
+			$contentPart['text'] = substr( $contentPart['text'], strlen( $cm[0] ) );
+			$contentPart['absStart'] += strlen( $cm[0] );
+		}
 		while( $this->items !== [] && $indent <= $this->items[count( $this->items ) - 1]['indent'] ) {
 			$this->closeItem();
 		}
@@ -145,11 +177,13 @@ abstract class S46_C15005_Parser_BlockBuilder
 				? [] : [ $contentPart ],
 			'startLoc' => $loc, 'endLoc' => $loc,
 		];
-		$this->emitNode( S46_C15005_Common_Events::OPEN, [
+		$attrs = [
 			'classRef' => S46_C15005_Common_Nodetypes::ITEM,
 			'marker' => $marker,
 			'sourceLocation' => $loc,
-		] );
+		];
+		if( $checkbox !== null ) $attrs['checkbox'] = $checkbox;
+		$this->emitNode( S46_C15005_Common_Events::OPEN, $attrs );
 	}
 
 	protected function closeItem() {

@@ -63,7 +63,10 @@ class S46_C15005_Emitter_Md
 				$text = self::inlineLine( $node );
 				return $text === '' ? null : $text;
 			case S46_C15005_Common_Nodetypes::ITEM:
-				$lines = [ str_repeat( '  ', $depth ).( $node['marker'] ?? '-' ).' '.self::inlineLine( $node ) ];
+				$head = str_repeat( '  ', $depth ).( $node['marker'] ?? '-' ).' ';
+				if( isset( $node['checkbox'] ) ) $head .= '['.$node['checkbox'].'] ';
+				$text = self::inlineLine( $node );
+				$lines = [ $text === '' ? rtrim( $head ) : $head.$text ];
 				foreach( $node['children'] ?? [] as $child ) {
 					if( S46_C15005_Common_Nodetypes::isInline( $child['classRef'] ?? '' ) ) continue;
 					$block = ( $child['classRef'] ?? '' ) === S46_C15005_Common_Nodetypes::ITEM
@@ -74,6 +77,8 @@ class S46_C15005_Emitter_Md
 					foreach( explode( "\n", $block ) as $l ) $lines[] = $pad.$l;
 				}
 				return implode( "\n", $lines );
+			case S46_C15005_Common_Nodetypes::HORIZONTAL_RULE:
+				return $node['text']; // verbatim
 			case S46_C15005_Common_Nodetypes::CODE_BLOCK:
 				return self::fence( $node );
 			case S46_C15005_Common_Nodetypes::TABLE:

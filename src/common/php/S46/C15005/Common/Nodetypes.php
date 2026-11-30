@@ -28,6 +28,7 @@ class S46_C15005_Common_Nodetypes
 	public const METADATA = self::SPACE.'NodeType:Metadata';
 	public const PROPERTY = self::SPACE.'NodeType:Property';
 	public const WARNING = self::SPACE.'NodeType:Warning';
+	public const HORIZONTAL_RULE = self::SPACE.'NodeType:HorizontalRule';
 
 	// Metadata wrapper flavors (which source syntax the wrapper came from).
 	public const FLAVOR_ORG_HEADER = 'orgHeader';

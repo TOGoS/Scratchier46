@@ -47,11 +47,23 @@ spaces. Emitted by the org and markdown parsers.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Item
 short-description: a list entry
-Children: inline nodes, then nested Items. Carries Attr:marker (the source
-marker character "-", "*", or "+", preserved for re-emission; emitted
-Items indent nested Items by two spaces. Emitted by the org and markdown
+Children: inline nodes, then nested Items. Carries Attr:marker (the
+source marker verbatim, preserved for re-emission: a bullet "-", "*",
+"+", or an ordered marker like "1." / "1)"; a digit run of up to 9
+followed by '.' or ')' with a required space keeps decimal prose such as
+"3.14 is pi" out of list-hood) and optionally Attr:checkbox (' ', 'x',
+'X', or '-' -- the bracket character exactly as written; absence means a
+plain item, and the box is stripped from the text with the text span
+advancing past it). Emitted Items indent nested Items by two spaces.
+Emitted by the org and markdown
 parsers; markdown additionally allows block children (e.g. CodeBlock)
 as indented continuation lines.
+
+=node-type tag:nuke24.net,2026-11:s46c15005:NodeType:HorizontalRule
+short-description: thematic break line
+Carries Attr:text: the raw line verbatim (org needs five-or-more dashes;
+markdown accepts any 3+ run of '-', '*', or '_'), so the exact spelling
+re-emits. Rendered '<hr>' by html.
 
 =node-type tag:nuke24.net,2026-11:s46c15005:NodeType:Text
 short-description: literal inline text

@@ -118,13 +118,18 @@ class S46_C15005_Emitter_Org
 				return $text === '' ? null : $text;
 			case S46_C15005_Common_Nodetypes::ITEM:
 				$indent = str_repeat( '  ', $depth );
-				$lines = [ $indent.( $node['marker'] ?? '-' ).' '.self::inlineLine( $node ) ];
+				$head = $indent.( $node['marker'] ?? '-' ).' ';
+				if( isset( $node['checkbox'] ) ) $head .= '['.$node['checkbox'].'] ';
+				$text = self::inlineLine( $node );
+				$lines = [ $text === '' ? rtrim( $head ) : $head.$text ];
 				foreach( $node['children'] as $child ) {
 					if( $child['classRef'] === S46_C15005_Common_Nodetypes::ITEM ) {
 						$lines[] = self::block( $child, $depth + 1 );
 					}
 				}
 				return implode( "\n", $lines );
+			case S46_C15005_Common_Nodetypes::HORIZONTAL_RULE:
+				return $node['text']; // verbatim
 			case S46_C15005_Common_Nodetypes::CODE_BLOCK:
 				$text = self::codeText( $node );
 				return '#+BEGIN_SRC'.( isset( $node['language'] ) ? ' '.$node['language'] : '' )

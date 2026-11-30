@@ -34,7 +34,9 @@
 class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 {
 	private const HEADLINE_RE = '/^(\*{1,6})[ \t]+(.*)$/';
-	private const ITEM_RE = '/^([ \t]*)([-+*])[ \t]+(.*)$/';
+	private const ITEM_RE = '/^([ \t]*)([-+*]|\d{1,9}[.)])[ \t]+(.*)$/';
+	// org's horizontal rule: five or more dashes alone on a line
+	private const RULE_RE = '/^[ \t]*-{5,}[ \t]*$/';
 	// Leading whitespace allowed on all of these, matching org-element's
 	// own rules and the real corpus (indented #+ lines exist). '-' in the
 	// keyword class is a superset of real org keywords; it keeps garbage
@@ -67,6 +69,7 @@ class S46_C15005_Parser_Org extends S46_C15005_Parser_BlockBuilder
 			$this->tableLine( $text, $loc );
 			return false;
 		}
+		if( $this->tryRule( $text, $loc, self::RULE_RE ) ) return false;
 		if( preg_match( self::DRAWER_BEGIN_RE, $text ) ) {
 			// NO flushLineAndItems here (pickle round 6 M2): validity is not
 			// known yet, and a demoted run must fall back into the still-open

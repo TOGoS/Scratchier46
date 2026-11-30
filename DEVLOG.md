@@ -258,3 +258,36 @@ Verified by crawling 5 pages under (a) plain docroot, (b) prefix mount that
 also lies about SCRIPT_NAME, and (c) a hostile proxy rewriting
 `/public/togetl/...` while the app is told `/ignored-inner`: 1013 distinct
 links, all relative, all resolving to 200 in every case.
+
+### Descriptions parsed by togos/tsoft1009 (2026-11-30 - Master Qwen)
+
+`DescriptionFormatter`'s regex org/markdown stopgaps are replaced by the real
+thing: `OrgParser` (+`OrgTransform::associate`) / `MarkdownParser` -> model
+tree -> `HTMLEmitter`, re-rooted as a `Fragment` node so we get body-only
+HTML suitable for embedding in page partials. C15004 is the library's first
+consumer outside its own demo.
+
+Things learned/decided:
+
+- **URL safety became a tree policy, not an emitter feature.** The HTML
+  emitter faithfully renders any `url` in the tree (`javascript:` included),
+  so `S46_C15004_TreeUtil::rewriteUrls()` runs `sanitizeUrl()` before emit:
+  allowlist http(s)/mailto/`#`/path-relative; a null return *strips* the
+  node, splicing its label/alt children inline (so `[x](javascript:...)`
+  degrades to plain `x`, and `data:`/`file:`/`//host` links die too).
+  TreeUtil is deliberately generic (`mapNodes` bottom-up + `rewriteUrls`)
+  because URL rewriting/fixing will want doing for other features (proxying,
+  warning-node policy) — one walker, many callbacks.
+- **Parse warnings stay visible** (emitter's `<div class="c15005-warning">`):
+  our sources are self-annotating; strip/restyle via `mapNodes` if that ever
+  gets noisy.
+- **detect() survives** as the "which parser" chooser (declared
+  `togetl:contentType` wins), and its ambiguity policy is unchanged: bare
+  `*very* thin` remains conservatively plain. Note `*x*` means `<em>` in
+  Markdown but `<strong>` in Org — the parser choice changes rendering, which
+  is exactly why guessing stays conservative.
+- Emitters wrap headed content in `<section>` (org's section model) — differs
+  from the stopgap's bare h1s; accepted as canonical library output.
+- Remaining stopgaps documented in code: declared-`text/html` pass-through
+  trusts its source (TS1009's HTML parser is the named gap), plain path
+  stays `nl2br(escape())`.

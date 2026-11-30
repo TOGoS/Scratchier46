@@ -24,8 +24,8 @@
 		· <a href="<?= $PU->e($PU->subjectUrl($uri)) ?>">all statements (<?= $PU->e($count) ?>)</a></p>
 
 	<?php $DF = 'S46_C15004_DescriptionFormatter'; ?>
-	<?php if( $summary ): ?><p class="subtitle"><?= $DF::toHtml($summary, $declaredType) ?></p><?php endif; ?>
-	<?php foreach( $texts as $t ): ?><div class="desc"><?= $DF::toHtml($t, $declaredType) ?></div><?php endforeach; ?>
+	<?php if( $summary ): ?><p class="subtitle"><?= $DF::toHtml($summary, $declaredType, $uri) ?></p><?php endif; ?>
+	<?php foreach( $texts as $t ): ?><div class="desc"><?= $DF::toHtml($t, $declaredType, $uri) ?></div><?php endforeach; ?>
 
 	<?php foreach( [['Member of', $memberOf ?? []], ['See also', $seeAlso ?? []]] as $linkRow ):
 		if( empty($linkRow[1]) ) continue; ?>

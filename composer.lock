@@ -4,8 +4,44 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d17292b2776a59af789f7019df0fa55f",
+    "content-hash": "c307643ff30952ca574d6939e6be9b84",
     "packages": [
+        {
+            "name": "earthit/php-common",
+            "version": "1.6.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/EarthlingInteractive/PHPCommon.git",
+                "reference": "149bd800c265c76cfa7cd7b6c55c32aeba932413"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/EarthlingInteractive/PHPCommon/zipball/149bd800c265c76cfa7cd7b6c55c32aeba932413",
+                "reference": "149bd800c265c76cfa7cd7b6c55c32aeba932413",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=5.2",
+                "ryprop/nife": "^0.2"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^3.7"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-0": {
+                    "EarthIT_": "lib/",
+                    "JsonSerializable": "lib/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "description": "EarthIT Common PHP Classes",
+            "support": {
+                "issues": "https://github.com/EarthlingInteractive/PHPCommon/issues",
+                "source": "https://github.com/EarthlingInteractive/PHPCommon/tree/master"
+            },
+            "time": "2017-03-13T17:25:15+00:00"
+        },
         {
             "name": "ryprop/nife",
             "version": "0.2.12",
@@ -85,6 +121,47 @@
                 "source": "https://github.com/TOGoS/PHPAction/tree/master"
             },
             "time": "2015-03-31T13:50:15+00:00"
+        },
+        {
+            "name": "togos/tsoft1009",
+            "version": "0.3.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/TOGoS/TSoft1009.git",
+                "reference": "bb820fbae77e3e3c0d6f4ce995c7423bbe497d51"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/TOGoS/TSoft1009/zipball/bb820fbae77e3e3c0d6f4ce995c7423bbe497d51",
+                "reference": "bb820fbae77e3e3c0d6f4ce995c7423bbe497d51",
+                "shasum": ""
+            },
+            "require": {
+                "earthit/php-common": "^1.5.0",
+                "php": ">=7.4",
+                "ryprop/nife": "^0.2.12"
+            },
+            "require-dev": {
+                "togos/simpler-test": "^1.2"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-0": {
+                    "TOGoS_TS1009_Common_": "src/common/php/",
+                    "TOGoS_TS1009_Parser_": "src/parser/php/",
+                    "TOGoS_TS1009_Emitter_": "src/emitter/php/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Structured document model: Org/Markdown/TEF parsing, Org/Markdown/HTML/TEF/JSON emission",
+            "support": {
+                "issues": "https://github.com/TOGoS/TSoft1009/issues",
+                "source": "https://github.com/TOGoS/TSoft1009/tree/0.3.2"
+            },
+            "time": "2026-11-30T05:50:42+00:00"
         }
     ],
     "packages-dev": [

@@ -9,12 +9,12 @@
  * tables, src blocks, drawers or keywords yet -- those lines arrive as
  * paragraph/text content and will be refined in later commits.
  *
- * @see TOGoS_TS1009_Parser_Org
+ * @see TOGoS_TS1009_Parser_OrgParser
  */
-class TOGoS_TS1009_Parser_OrgTest extends TOGoS_SimplerTest_TestCase
+class TOGoS_TS1009_Parser_OrgParserTest extends TOGoS_SimplerTest_TestCase
 {
 	private function parse( $orgText ) {
-		return TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $orgText ), 'test.org' );
+		return TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $orgText ), 'test.org' );
 	}
 
 

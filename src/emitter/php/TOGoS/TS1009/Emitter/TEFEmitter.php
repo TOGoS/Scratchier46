@@ -24,10 +24,10 @@
  * escape for line-initial '='; parser-produced trees satisfy this by
  * construction.
  */
-class TOGoS_TS1009_Emitter_TEF
+class TOGoS_TS1009_Emitter_TEFEmitter
 {
-	/** @return string TEF text for a Document (or Fragment of entries). */
-	public static function emit( array $document ) {
+	/** @return Nife_Blob of TEF text for a Document (or Fragment of entries). */
+	public static function format( array $document ) {
 		$out = '';
 		$entries = $document['children'] ?? [];
 		$n = count( $entries );
@@ -35,7 +35,7 @@ class TOGoS_TS1009_Emitter_TEF
 			if( ( $entry['classRef'] ?? '' ) !== TOGoS_TS1009_Common_Nodetypes::TEF_ENTRY ) continue;
 			$out .= self::entry( $entry, $i < $n - 1 );
 		}
-		return $out;
+		return new Nife_StringBlob( $out );
 	}
 
 	/** Render one entry; $moreFollows adds the entry-boundary newline. */

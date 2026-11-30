@@ -12,22 +12,22 @@
  * verbatim (no trimming — "```\nx\n\n```" must reparse identically); links
  * keep empty labels ([](u)) since the parser accepts them.
  */
-class TOGoS_TS1009_Emitter_Markdown
+class TOGoS_TS1009_Emitter_MarkdownEmitter
 {
-	public static function emit( array $root ) {
+	public static function format( array $root ) {
 		$blocks = [];
 		foreach( $root['children'] ?? [] as $child ) {
 			$block = self::block( $child, 0 );
 			if( $block !== null ) $blocks[] = $block;
 		}
-		return $blocks === [] ? '' : implode( "\n\n", $blocks )."\n";
+		return new Nife_StringBlob( $blocks === [] ? '' : implode( "\n\n", $blocks )."\n" );
 	}
 
 	private static function block( array $node, $depth ) {
-		// Warnings are tree annotations, not content (see Emitter_Org).
+		// Warnings are tree annotations, not content (see Emitter_OrgEmitter).
 		if( ( $node['classRef'] ?? '' ) === TOGoS_TS1009_Common_Nodetypes::WARNING ) return null;
 		// Affiliated directives glue to the body without a blank line
-		// (see Emitter_Org::block).
+		// (see Emitter_OrgEmitter::block).
 		$body = self::blockBody( $node, $depth );
 		$lines = [];
 		foreach( $node['affiliated'] ?? [] as $d ) $lines[] = self::directiveLine( $d );
@@ -39,11 +39,11 @@ class TOGoS_TS1009_Emitter_Markdown
 	private static function directiveLine( array $node ) {
 		// L5 (pickle round 6): one renderer, shared within the emitter
 		// module — org-flavored directive lines are identical in md output.
-		return TOGoS_TS1009_Emitter_Org::directiveLine( $node );
+		return TOGoS_TS1009_Emitter_OrgEmitter::directiveLine( $node );
 	}
 
 	private static function metadataLines( array $node ) {
-		return TOGoS_TS1009_Emitter_Org::metadataLines( $node );
+		return TOGoS_TS1009_Emitter_OrgEmitter::metadataLines( $node );
 	}
 
 	private static function blockBody( array $node, $depth ) {

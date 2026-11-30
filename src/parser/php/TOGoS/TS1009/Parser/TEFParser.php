@@ -26,7 +26,7 @@
  * Deviations: CRLF is normalized (LineSplitter drops CR before LF; the
  * spec treats such a CR as value content) -- canonical output is LF.
  */
-class TOGoS_TS1009_Parser_TEF
+class TOGoS_TS1009_Parser_TEFParser
 {
 	/** @var array completed entries */
 	private $entries = [];
@@ -45,20 +45,27 @@ class TOGoS_TS1009_Parser_TEF
 	/** @var string label stamped into every sourceLocation */
 	private $sourceRef = '';
 
-	public static function parse( $text, $sourceRef ) {
-		return self::parseBlob( new Nife_StringBlob( $text ), $sourceRef );
-	}
-
-	public static function parseBlob( Nife_Blob $source, $sourceRef ) {
+	/**
+	 * Canonical interface: Nife_Blob (string accepted as convenience).
+	 * $sourceRef is stamped into every produced sourceLocation.
+	 */
+	public static function parse( $source, $sourceRef ) {
+		if( is_string( $source ) ) $source = new Nife_StringBlob( $source );
 		$p = new self();
 		$p->sourceRef = $sourceRef;
-		$p->eofNewline = substr( (string)$source, -1 ) === "\n" || (string)$source === '';
 		$splitter = new TOGoS_TS1009_Common_LineSplitter( $sourceRef, function ( $token ) use ( $p ) {
 			if( $token === null ) { $p->finish(); return; }
 			$p->line( $token['text'], $token['sourceLocation'] );
 		} );
-		$source->writeTo( $splitter );
-		$splitter( null );
+		// eofNewline comes from the final CHUNK's last byte (keeps the
+		// pipeline streaming: no (string)$source buffer of the whole blob)
+		$tracker = function ( $chunk ) use ( $splitter, $p ) {
+			if( $chunk === null ) { $splitter( null ); return; }
+			$p->eofNewline = substr( $chunk, -1 ) === "\n";
+			$splitter( $chunk );
+		};
+		$source->writeTo( $tracker );
+		$tracker( null );
 		$children = $p->entries;
 		$first = $children === [] ? null : $children[0]['sourceLocation'];
 		$last = $children === [] ? null : $children[count( $children ) - 1]['sourceLocation'];

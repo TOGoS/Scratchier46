@@ -4,12 +4,12 @@
  * Tests for :PROPERTIES: drawers parsing as Metadata wrapper nodes
  * (flavor 'propertiesDrawer') with Property entry children.
  *
- * @see TOGoS_TS1009_Parser_Org
+ * @see TOGoS_TS1009_Parser_OrgParser
  */
 class TOGoS_TS1009_Parser_DrawerTest extends TOGoS_SimplerTest_TestCase
 {
 	private function parse( $org ) {
-		return TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $org ), 'd.org' );
+		return TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $org ), 'd.org' );
 	}
 
 	private function refs( $nodes ) {

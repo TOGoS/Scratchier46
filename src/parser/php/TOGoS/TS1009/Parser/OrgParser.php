@@ -31,7 +31,7 @@
  *    flavor 'propertiesDrawer' with Property children, prose fallback if
  *    unterminated or a line isn't ':key: value'.
  */
-class TOGoS_TS1009_Parser_Org extends TOGoS_TS1009_Parser_BlockBuilder
+class TOGoS_TS1009_Parser_OrgParser extends TOGoS_TS1009_Parser_BlockBuilder
 {
 	private const HEADLINE_RE = '/^(\*{1,6})[ \t]+(.*)$/';
 	private const ITEM_RE = '/^([ \t]*)([-+*]|\d{1,9}[.)])[ \t]+(.*)$/';
@@ -254,6 +254,6 @@ class TOGoS_TS1009_Parser_Org extends TOGoS_TS1009_Parser_BlockBuilder
 	}
 
 	protected function parseInline( $folded, array $regions, $sourceRef ) {
-		return TOGoS_TS1009_Parser_OrgInline::parse( $folded, $regions, $sourceRef );
+		return TOGoS_TS1009_Parser_OrgInlineParser::parse( $folded, $regions, $sourceRef );
 	}
 }

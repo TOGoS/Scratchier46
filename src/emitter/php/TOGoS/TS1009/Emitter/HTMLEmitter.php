@@ -14,21 +14,21 @@
  * Document roots get doctype/head/body chrome; Fragment roots do not --
  * fragment-vs-document is a model-level decision (see vocab).
  */
-class TOGoS_TS1009_Emitter_HTML
+class TOGoS_TS1009_Emitter_HTMLEmitter
 {
-	/** @return string HTML for the given root node array. */
-	public static function emit( array $root ) {
+	/** @return Nife_Blob HTML for the given root node array. */
+	public static function format( array $root ) {
 		$classRef = $root['classRef'] ?? '';
 		if( $classRef === TOGoS_TS1009_Common_Nodetypes::DOCUMENT ) {
 			$inner = self::children( $root['children'] ?? [] );
-			return "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n</head>\n<body>\n"
-				.$inner."\n</body>\n</html>";
+			return new Nife_StringBlob( "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n</head>\n<body>\n"
+				.$inner."\n</body>\n</html>" );
 		}
 		if( $classRef === TOGoS_TS1009_Common_Nodetypes::FRAGMENT ) {
-			return self::children( $root['children'] ?? [] );
+			return new Nife_StringBlob( self::children( $root['children'] ?? [] ) );
 		}
 		// Any other root is just a node: same degradation rules as blocks.
-		return self::block( $root );
+		return new Nife_StringBlob( (string)self::block( $root ) );
 	}
 
 	/** Render a child list, grouping consecutive Items into <ul>. */
@@ -151,7 +151,7 @@ class TOGoS_TS1009_Emitter_HTML
 				$cs = [];
 				foreach( $node['children'] ?? [] as $d ) {
 					if( ( $d['classRef'] ?? '' ) === TOGoS_TS1009_Common_Nodetypes::PROPERTY ) {
-						$cs[] = self::comment( TOGoS_TS1009_Emitter_Org::drawerEntryLine( $d ) );
+						$cs[] = self::comment( TOGoS_TS1009_Emitter_OrgEmitter::drawerEntryLine( $d ) );
 					} else {
 						$cs[] = self::directiveComment( $d );
 					}

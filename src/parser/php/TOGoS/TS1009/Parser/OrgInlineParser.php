@@ -4,7 +4,7 @@
  * Org inline-markup tokenizer (v1: no nesting inside spans).
  *
  * Format-agnostic scanning, region mapping, and node building live in
- * TOGoS_TS1009_Parser_Inline; this class supplies the org pattern and
+ * TOGoS_TS1009_Parser_InlineParser; this class supplies the org pattern and
  * delimiter mapping. Consumes FOLDED text (paragraph/item/title lines
  * joined with single spaces) plus the region map tying folded offsets back
  * to absolute source positions.
@@ -15,7 +15,7 @@
  * (Byte-wise classes: non-ASCII word characters do not flank in v1,
  * consistent with the project's byte-column convention.)
  */
-class TOGoS_TS1009_Parser_OrgInline extends TOGoS_TS1009_Parser_Inline
+class TOGoS_TS1009_Parser_OrgInlineParser extends TOGoS_TS1009_Parser_InlineParser
 {
 	/** First-match-wins alternatives; \k backrefs pair emphasis delimiters. */
 	protected const RE =

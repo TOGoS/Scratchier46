@@ -776,3 +776,54 @@ Lesson repeated: grep for SHORT references too -- README used
 `Emitter_Md::emit` shorthand that a fully-prefixed sed missed.
 
 Suite 20/208/554 unchanged; lint 41.
+
+## 2026-11-29 - API surface: Blob-first parse, format()->blob, XParser/XEmitter - Master Qwen (Qwen3.8 Flash)
+
+Three architect rulings, applied together (all pre-publication; the
+README review landed mid-flight so its findings were folded in using the
+new names):
+
+1. XParser/XEmitter: Parser classes TOGoS_TS1009_Parser_{Org,Markdown,TEF,
+   Inline,OrgInline,MarkdownInline}Parser; emitters
+   TOGoS_TS1009_Emitter_{Org,Markdown,HTML,TEF}Emitter; files moved to
+   match (PSR-0), test classes/files renamed to their subject
+   (OrgParserTest, OrgEmitterTest...). BlockBuilder and OrgTransform keep
+   their role words. The "Parser_Parser"-stutter objection was explicitly
+   waived: the final name segment must describe the class.
+
+2. parse: ONE interface, canonical Nife_Blob, string accepted as pure
+   convenience coercion (parseBlob deleted -- mirrors Common_JSON::parse's
+   established blob-or-string shape). TEF's parseBlob side effect fixed
+   en route: eofNewline now derives from the final chunk's last byte via
+   a pass-through tracker sink instead of (string)$source slurping the
+   whole blob (pickle round 7 nit retired for free).
+
+3. emit -> format, returning Nife_Blob: "emit implies writing; format
+   returns the encoded value" (architect). All four emitters return
+   Nife_StringBlob; callers (string)-cast -- README samples show the
+   idiom, and push-sink chaining stays one cast away. Internal helpers
+   (block/inline/entry/children...) keep returning strings; only the
+   public entry got the type change.
+
+README: full rewrite applying the independent review (findings 1-15):
+xmlAttrs/key-shape/Generic demoted to "reserved for the future HTML
+parser, nothing produces these yet"; corpus figures corrected to
+4176 entries / 2203 content bodies (540f05e's empty-node deletion had
+made 4046 stale); warnings visibility now org/md/TEF-invisible;
+one-shot-warning phrasing split (malformed warns, irregular spacing
+normalizes silently); per-format Guarantees; new Install section
+linking the package name to the class prefix and the s46c15005 tag-URI
+explanation (architect decision: URIs stay s46c15005); Errors section
+(parsers never throw, Diagnostics is the channel; JSON throws);
+pre-1.0 stability note; dev-voice scrubbed (architect's-call dates,
+IDB/TOGVM/EarthIT/S0036 insider refs, absolute private paths);
+Development order fixed (composer install before make); all five
+remaining php blocks executed verbatim against HEAD -- all OK.
+LICENSE: added (MIT text; composer.json has claimed it since the
+skeleton -- packagist blocker flagged by the review).
+
+Suite 20/208/554; spec probe 13/13; corpus via the new canonical Blob
+path: 17/17 fixpoint, 2 warnings, 4176/2203 confirmed. Lint 41.
+NOTE: README reviewer ran against pre-rename HEAD 8d6a014; its
+class-name references were translated during the rewrite, and its
+line-based findings applied to the new file wholesale.

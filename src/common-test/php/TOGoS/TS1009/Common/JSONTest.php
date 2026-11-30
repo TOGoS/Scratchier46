@@ -9,7 +9,7 @@
 class TOGoS_TS1009_Common_JSONTest extends TOGoS_SimplerTest_TestCase
 {
 	public function testOrgToJsonRoundTrip() {
-		$doc = TOGoS_TS1009_Parser_Org::parseBlob(
+		$doc = TOGoS_TS1009_Parser_OrgParser::parse(
 			new Nife_StringBlob( "* Top\n\nBody.\n\n- one\n  * two\n" ), 'rt.org' );
 		$blob = TOGoS_TS1009_Common_JSON::blob( $doc );
 		$json = (string)$blob;
@@ -22,7 +22,7 @@ class TOGoS_TS1009_Common_JSONTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testChildrenSerializeAsLists() {
-		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( "para\n" ), 'l.org' );
+		$doc = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( "para\n" ), 'l.org' );
 		$json = (string)TOGoS_TS1009_Common_JSON::blob( $doc );
 		// children must be JSON arrays, never objects with integer-string keys.
 		$this->assertTrue( preg_match( '/"children"\s*:\s*\[/', $json ) === 1,
@@ -30,7 +30,7 @@ class TOGoS_TS1009_Common_JSONTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testEmptyDocumentChildrenStayLists() {
-		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( '' ), 'e.org' );
+		$doc = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( '' ), 'e.org' );
 		$round = TOGoS_TS1009_Common_JSON::parse( TOGoS_TS1009_Common_JSON::blob( $doc ) );
 		$this->assertSame( [], $round['children'], 'empty children survives as empty list' );
 	}

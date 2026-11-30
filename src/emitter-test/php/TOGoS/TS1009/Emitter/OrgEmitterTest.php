@@ -9,9 +9,9 @@
  *
  * (for x already in canonical emitted form, both hold byte-identically).
  *
- * @see TOGoS_TS1009_Emitter_Org
+ * @see TOGoS_TS1009_Emitter_OrgEmitter
  */
-class TOGoS_TS1009_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
+class TOGoS_TS1009_Emitter_OrgEmitterTest extends TOGoS_SimplerTest_TestCase
 {
 	public function testEmitHandbuiltTree() {
 		$type = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
@@ -33,7 +33,7 @@ class TOGoS_TS1009_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 		];
 		$this->assertEquals(
 			"** Sub\n\nBody.\n\n- one\n  + deep\n",
-			TOGoS_TS1009_Emitter_Org::emit( $tree ) );
+			(string)TOGoS_TS1009_Emitter_OrgEmitter::format( $tree ) );
 	}
 
 	public function testRoundTripFixpointOnTrees() {
@@ -52,20 +52,20 @@ class TOGoS_TS1009_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 			"1) first\n\n2. second\n\n- [X] done\n\n- [ ] todo\n\n- [-] partial\n\n-----\n",
 		];
 		foreach( $inputs as $i => $sourceText ) {
-			$doc1 = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $sourceText ), "in$i.org" );
-			$text = TOGoS_TS1009_Emitter_Org::emit( $doc1 );
-			$doc2 = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $text ), "in$i.org" );
+			$doc1 = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $sourceText ), "in$i.org" );
+			$text = (string)TOGoS_TS1009_Emitter_OrgEmitter::format( $doc1 );
+			$doc2 = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $text ), "in$i.org" );
 			$this->assertEquals( TOGoS_TS1009_Common_TestSupport::stripLocations( $doc1 ), TOGoS_TS1009_Common_TestSupport::stripLocations( $doc2 ),
 				"trees stable across reparse for input #{$i}: ".str_replace("\n", '\\n', $sourceText) );
-			$text2 = TOGoS_TS1009_Emitter_Org::emit( $doc2 );
+			$text2 = (string)TOGoS_TS1009_Emitter_OrgEmitter::format( $doc2 );
 			$this->assertSame( $text, $text2, "canonical text is a fixpoint for input #{$i}" );
 		}
 	}
 
 	public function testEmitOfParseByteIdenticalWhenInputAlreadyCanonical() {
 		$canonical = "* Top\n\nBody line.\n\n- item\n  - nested\n";
-		$this->assertSame( $canonical, TOGoS_TS1009_Emitter_Org::emit(
-			TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $canonical ), 'c.org' ) ),
+		$this->assertSame( $canonical, (string)TOGoS_TS1009_Emitter_OrgEmitter::format(
+			TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $canonical ), 'c.org' ) ),
 			'a canonical doc survives untouched' );
 	}
 
@@ -73,25 +73,25 @@ class TOGoS_TS1009_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 		// Canonical input: emit preserves line layout, so even sourceLocations
 		// (compared without the sourceRef label) should match exactly.
 		$canonical = "* A\n\nx\n\n* B\n\ny\n";
-		$doc1 = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $canonical ), 'a.org' );
-		$text = TOGoS_TS1009_Emitter_Org::emit( $doc1 );
+		$doc1 = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $canonical ), 'a.org' );
+		$text = (string)TOGoS_TS1009_Emitter_OrgEmitter::format( $doc1 );
 		$this->assertSame( $canonical, $text, 'layout identical' );
-		$doc2 = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $text ), 'a.org' );
+		$doc2 = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $text ), 'a.org' );
 		$this->assertEquals( $doc1, $doc2, 'full trees incl. sourceLocations match' );
 	}
 
 	public function testInlineReemission() {
 		$canonical = "* A *bold* title\n\nplain *b* /i/ ~c~ [[u]] [[u2][two]]\n";
-		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $canonical ), 'i.org' );
-		$this->assertSame( $canonical, TOGoS_TS1009_Emitter_Org::emit( $doc ),
+		$doc = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $canonical ), 'i.org' );
+		$this->assertSame( $canonical, (string)TOGoS_TS1009_Emitter_OrgEmitter::format( $doc ),
 			'markup spellings round-trip byte-identically (= code spelling canonicalizes to ~)' );
 	}
 
 	public function testEmptyLinkDescriptionSurvivesEmission() {
 		// Pickle 2 M2: [[u][]] parses to a Link with empty label and must
 		// re-emit as such rather than vanishing under the empty-body guard.
-		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( "[[u][]]\n" ), 'e.org' );
-		$this->assertSame( "[[u][]]\n", TOGoS_TS1009_Emitter_Org::emit( $doc ) );
+		$doc = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( "[[u][]]\n" ), 'e.org' );
+		$this->assertSame( "[[u][]]\n", (string)TOGoS_TS1009_Emitter_OrgEmitter::format( $doc ) );
 	}
 
 	public function testCodeBlockRendersAsSrcBlock() {
@@ -99,7 +99,7 @@ class TOGoS_TS1009_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 		// org rendering is #+BEGIN_SRC; the org PARSER does not yet read it
 		// back -- documented asymmetry, pinned here so it stays visible.
 		$type = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
-		$org = TOGoS_TS1009_Emitter_Org::emit( [
+		$org = (string)TOGoS_TS1009_Emitter_OrgEmitter::format( [
 			'classRef' => $type.'Document', 'children' => [
 				[ 'classRef' => $type.'CodeBlock', 'language' => 'sh', 'children' => [
 					[ 'classRef' => $type.'Text', 'text' => "ls -la\ncd .." ] ] ] ],
@@ -110,29 +110,29 @@ class TOGoS_TS1009_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 	public function testHardBreakReemitIsByteExact() {
 		// Relocated from LineBreakTest (parser tests stay parser-only).
 		$src = "first\\\nsecond\n";
-		$this->assertSame( $src, TOGoS_TS1009_Emitter_Org::emit(
-			TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'r.org' ) ),
+		$this->assertSame( $src, (string)TOGoS_TS1009_Emitter_OrgEmitter::format(
+			TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $src ), 'r.org' ) ),
 			'backslash break re-emits byte-identically' );
 	}
 
 	public function testDrawerRoundTripIsByteIdentical() {
 		$src = "* H\n:PROPERTIES:\n:CUSTOM_ID: abc\n:STATUS: go\n:END:\n\nbody\n";
-		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'd.org' );
-		$this->assertSame( $src, TOGoS_TS1009_Emitter_Org::emit( $doc ), 'drawer round-trips byte-identically' );
+		$doc = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $src ), 'd.org' );
+		$this->assertSame( $src, (string)TOGoS_TS1009_Emitter_OrgEmitter::format( $doc ), 'drawer round-trips byte-identically' );
 		$variant = "* H\n:PROPERTIEs:\n:k: v\n:eND:\n\nbody\n"; // corpus has these; spelling survives
-		$this->assertSame( $variant, TOGoS_TS1009_Emitter_Org::emit(
-			TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $variant ), 'd.org' ) ) );
+		$this->assertSame( $variant, (string)TOGoS_TS1009_Emitter_OrgEmitter::format(
+			TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $variant ), 'd.org' ) ) );
 	}
 
 	public function testWarningsAreInvisibleInOrgAndMdText() {
 		// 'bad line' is not ':key: value': recovery (paragraph replay) plus
 		// a Warning node -- but emitted text must not change one byte
 		$src = ":PROPERTIES:\nbad line\n:END:\n";
-		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'w.org' );
-		$org = TOGoS_TS1009_Emitter_Org::emit( $doc );
+		$doc = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $src ), 'w.org' );
+		$org = (string)TOGoS_TS1009_Emitter_OrgEmitter::format( $doc );
 		$this->assertSame( ":PROPERTIES: bad line :END:\n", $org );
 		$this->assertTrue( strpos( $org, 'arning' ) === false, 'no warning trace in org' );
-		$this->assertTrue( strpos( TOGoS_TS1009_Emitter_Markdown::emit( $doc ), 'arning' ) === false,
+		$this->assertTrue( strpos( (string)TOGoS_TS1009_Emitter_MarkdownEmitter::format( $doc ), 'arning' ) === false,
 			'none in md either' );
 	}
 
@@ -141,8 +141,8 @@ class TOGoS_TS1009_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 		// both must stay glued to the table (a blank would de-mean them)
 		$src = "| a |\n| 1 |\n#+TBLFM: $1=1\n#+TBLFM: $2=2\n";
 		$assoc = TOGoS_TS1009_Parser_OrgTransform::associate(
-			TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'f.org' ) );
-		$this->assertSame( $src, TOGoS_TS1009_Emitter_Org::emit( $assoc ) );
+			TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $src ), 'f.org' ) );
+		$this->assertSame( $src, (string)TOGoS_TS1009_Emitter_OrgEmitter::format( $assoc ) );
 	}
 
 	public function testGluedDrawerFollowedByTextGainsBlankSeparator() {
@@ -151,28 +151,28 @@ class TOGoS_TS1009_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 		// paragraph-continuation-compatible (block join adds the blank) --
 		// fixpoint from the first emit, pinned as accepted normalization
 		$src = "* H\n:PROPERTIES:\n:k: v\n:END:\nbody\n";
-		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'g.org' );
-		$out = TOGoS_TS1009_Emitter_Org::emit( $doc );
+		$doc = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $src ), 'g.org' );
+		$out = (string)TOGoS_TS1009_Emitter_OrgEmitter::format( $doc );
 		$this->assertSame( "* H\n:PROPERTIES:\n:k: v\n:END:\n\nbody\n", $out );
-		$this->assertSame( $out, TOGoS_TS1009_Emitter_Org::emit(
-			TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $out ), 'g.org' ) ) );
+		$this->assertSame( $out, (string)TOGoS_TS1009_Emitter_OrgEmitter::format(
+			TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $out ), 'g.org' ) ) );
 	}
 
 	public function testIndentedDrawerEmitsMixedIndent() {
 		// pickle round-6 L4: open/close verbatim (indent included), entry
 		// lines canonicalized to column 0 -- stable, zero corpus hits
 		$src = "* H\n  :PROPERTIES:\n  :k: v\n  :END:\n";
-		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'i.org' );
-		$out = TOGoS_TS1009_Emitter_Org::emit( $doc );
+		$doc = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $src ), 'i.org' );
+		$out = (string)TOGoS_TS1009_Emitter_OrgEmitter::format( $doc );
 		$this->assertSame( "* H\n  :PROPERTIES:\n:k: v\n  :END:\n", $out );
-		$this->assertSame( $out, TOGoS_TS1009_Emitter_Org::emit(
-			TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $out ), 'i.org' ) ) );
+		$this->assertSame( $out, (string)TOGoS_TS1009_Emitter_OrgEmitter::format(
+			TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $out ), 'i.org' ) ) );
 	}
 
 	public function testTaskOrderedAndRuleCanonicalByteIdentity() {
 		$src = "1) wash\n\n2. dry\n\n- [X] done\n\n- [ ]\n\n-----\n";
-		$this->assertSame( $src, TOGoS_TS1009_Emitter_Org::emit(
-			TOGoS_TS1009_Parser_Org::parse( $src, 'k.org' ) ),
+		$this->assertSame( $src, (string)TOGoS_TS1009_Emitter_OrgEmitter::format(
+			TOGoS_TS1009_Parser_OrgParser::parse( $src, 'k.org' ) ),
 			'ordered markers, checkbox states, and rule spelling all survive' );
 	}
 
@@ -187,11 +187,11 @@ class TOGoS_TS1009_Emitter_OrgTest extends TOGoS_SimplerTest_TestCase
 		// adjacency.)
 		$src = "#+TITLE: Doc\n\nintro\n\n#+CAPTION: c\n#+NAME: t1\n| a |\n| 1 |\n#+TBLFM: x\n\noutro\n";
 		$assoc = TOGoS_TS1009_Parser_OrgTransform::associate(
-			TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'a.org' ) );
-		$text = TOGoS_TS1009_Emitter_Org::emit( $assoc );
+			TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $src ), 'a.org' ) );
+		$text = (string)TOGoS_TS1009_Emitter_OrgEmitter::format( $assoc );
 		$this->assertSame( $src, $text, 'associated tree re-emits canonically, byte-identical' );
 		$again = TOGoS_TS1009_Parser_OrgTransform::associate(
-			TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $text ), 'a.org' ) );
+			TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $text ), 'a.org' ) );
 		$this->assertEquals(
 			TOGoS_TS1009_Common_TestSupport::stripLocations( $assoc ),
 			TOGoS_TS1009_Common_TestSupport::stripLocations( $again ), 'reparse fixpoint keeps association' );

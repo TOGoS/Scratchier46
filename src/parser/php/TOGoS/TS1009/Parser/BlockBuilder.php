@@ -48,21 +48,19 @@ abstract class TOGoS_TS1009_Parser_BlockBuilder
 
 	/**
 	 * Parse a whole source document; returns the root Document node array.
-	 * $source plays the role of the source itself (bytes); $sourceRef is
-	 * merely its name/URI, stamped into every produced sourceLocation.
+	 * The canonical interface is Nife_Blob ($source plays the role of the
+	 * source itself); a plain string is accepted as a convenience.
+	 * $sourceRef is merely its name/URI, stamped into every produced
+	 * sourceLocation.
 	 */
-	public static function parseBlob( Nife_Blob $source, $sourceRef ) {
+	public static function parse( $source, $sourceRef ) {
+		if( is_string( $source ) ) $source = new Nife_StringBlob( $source );
 		$sink = new TOGoS_TS1009_Common_TreeSink();
 		$parser = new static( $sink );
 		$splitter = new TOGoS_TS1009_Common_LineSplitter( $sourceRef, $parser );
 		$source->writeTo( $splitter );
 		$splitter( null );
 		return $sink->getRoot();
-	}
-
-	/** String convenience over parseBlob (the shape callers reach for first). */
-	public static function parse( $text, $sourceRef ) {
-		return self::parseBlob( new Nife_StringBlob( $text ), $sourceRef );
 	}
 
 	/** Feed one line token, or null for end-of-input. */

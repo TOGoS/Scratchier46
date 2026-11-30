@@ -7,12 +7,12 @@
  *
  * Grammar ground truth: https://github.com/TOGoS/TEF README (v0.3.0).
  *
- * @see TOGoS_TS1009_Parser_TEF
+ * @see TOGoS_TS1009_Parser_TEFParser
  */
-class TOGoS_TS1009_Parser_TEFTest extends TOGoS_SimplerTest_TestCase
+class TOGoS_TS1009_Parser_TEFParserTest extends TOGoS_SimplerTest_TestCase
 {
 	private function parse( $tef ) {
-		return TOGoS_TS1009_Parser_TEF::parse( $tef, 't.tef' );
+		return TOGoS_TS1009_Parser_TEFParser::parse( $tef, 't.tef' );
 	}
 
 	private function refs( $nodes ) {

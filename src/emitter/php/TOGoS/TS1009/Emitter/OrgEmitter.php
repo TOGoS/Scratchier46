@@ -13,16 +13,16 @@
  *  - inline spans re-emit their markup (code canonicalizes to ~t~;
  *    self-label links to [[url]]).
  */
-class TOGoS_TS1009_Emitter_Org
+class TOGoS_TS1009_Emitter_OrgEmitter
 {
-	/** @return string org text for the given root node array. */
-	public static function emit( array $document ) {
+	/** @return Nife_Blob org text for the given root node array. */
+	public static function format( array $document ) {
 		$blocks = [];
 		foreach( $document['children'] as $child ) {
 			$block = self::block( $child, 0 );
 			if( $block !== null ) $blocks[] = $block;
 		}
-		return $blocks === [] ? '' : implode( "\n\n", $blocks )."\n";
+		return new Nife_StringBlob( $blocks === [] ? '' : implode( "\n\n", $blocks )."\n" );
 	}
 
 	/** Render one block-level node, or null if it renders to nothing. */

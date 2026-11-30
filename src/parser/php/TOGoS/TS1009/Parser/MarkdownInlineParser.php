@@ -11,7 +11,7 @@
  * Underscore emphasis requires non-word flanking on both sides, which is
  * what keeps snake_case_word plain text.
  */
-class TOGoS_TS1009_Parser_MarkdownInline extends TOGoS_TS1009_Parser_Inline
+class TOGoS_TS1009_Parser_MarkdownInlineParser extends TOGoS_TS1009_Parser_InlineParser
 {
 	protected const RE =
 		'/(?<IMAGE>!\[(?<IDESC>[^\]]*)\]\((?<IURL>[^)\s]+)(?:\s+"[^"]*")?\))'

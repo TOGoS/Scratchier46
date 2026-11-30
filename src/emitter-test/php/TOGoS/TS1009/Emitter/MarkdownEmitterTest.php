@@ -9,9 +9,9 @@
  * links [label](url) (always labeled form — stable across reparse),
  * images ![alt](url).
  *
- * @see TOGoS_TS1009_Emitter_Markdown
+ * @see TOGoS_TS1009_Emitter_MarkdownEmitter
  */
-class TOGoS_TS1009_Emitter_MarkdownTest extends TOGoS_SimplerTest_TestCase
+class TOGoS_TS1009_Emitter_MarkdownEmitterTest extends TOGoS_SimplerTest_TestCase
 {
 	public function testRoundTripFixpointOnTrees() {
 		$inputs = [
@@ -31,32 +31,32 @@ class TOGoS_TS1009_Emitter_MarkdownTest extends TOGoS_SimplerTest_TestCase
 			"1. first\n\n3) third\n\n- [x] done\n\n---\n\n***\n\n___\n",
 		];
 		foreach( $inputs as $i => $sourceText ) {
-			$doc1 = TOGoS_TS1009_Parser_Markdown::parseBlob( new Nife_StringBlob( $sourceText ), "in$i.md" );
-			$text = TOGoS_TS1009_Emitter_Markdown::emit( $doc1 );
-			$doc2 = TOGoS_TS1009_Parser_Markdown::parseBlob( new Nife_StringBlob( $text ), "in$i.md" );
+			$doc1 = TOGoS_TS1009_Parser_MarkdownParser::parse( new Nife_StringBlob( $sourceText ), "in$i.md" );
+			$text = (string)TOGoS_TS1009_Emitter_MarkdownEmitter::format( $doc1 );
+			$doc2 = TOGoS_TS1009_Parser_MarkdownParser::parse( new Nife_StringBlob( $text ), "in$i.md" );
 			$this->assertEquals( TOGoS_TS1009_Common_TestSupport::stripLocations( $doc1 ),
 				TOGoS_TS1009_Common_TestSupport::stripLocations( $doc2 ),
 				"md trees stable across reparse for #{$i}" );
-			$this->assertSame( $text, TOGoS_TS1009_Emitter_Markdown::emit( $doc2 ),
+			$this->assertSame( $text, (string)TOGoS_TS1009_Emitter_MarkdownEmitter::format( $doc2 ),
 				"md text fixpoint for #{$i}" );
 		}
 	}
 
 	public function testCanonicalFromCanonicalizedOrgStyleHeading() {
 		$canonical = "# A *b* c\n\ntext\n";
-		$doc = TOGoS_TS1009_Parser_Markdown::parseBlob( new Nife_StringBlob( $canonical ), 'c.md' );
-		$this->assertSame( $canonical, TOGoS_TS1009_Emitter_Markdown::emit( $doc ) );
+		$doc = TOGoS_TS1009_Parser_MarkdownParser::parse( new Nife_StringBlob( $canonical ), 'c.md' );
+		$this->assertSame( $canonical, (string)TOGoS_TS1009_Emitter_MarkdownEmitter::format( $doc ) );
 	}
 
 	public function testCodeBlockInItemKeepsStructure() {
 		// Pickle 3 H1: the md parser documents Item > CodeBlock; the emitter
 		// must keep it a fenced block (indented), never glue "itemcode".
-		$doc = TOGoS_TS1009_Parser_Markdown::parseBlob( new Nife_StringBlob(
+		$doc = TOGoS_TS1009_Parser_MarkdownParser::parse( new Nife_StringBlob(
 			"- item\n  ```\ncode\n  ```\n" ), 'f.md' );
-		$md = TOGoS_TS1009_Emitter_Markdown::emit( $doc );
+		$md = (string)TOGoS_TS1009_Emitter_MarkdownEmitter::format( $doc );
 		$this->assertFalse( strpos( $md, 'itemcode' ) !== false, 'no glued text' );
 		$this->assertSame( "- item\n  ```\n  code\n  ```\n", $md );
-		$again = TOGoS_TS1009_Parser_Markdown::parseBlob( new Nife_StringBlob( $md ), 'f.md' );
+		$again = TOGoS_TS1009_Parser_MarkdownParser::parse( new Nife_StringBlob( $md ), 'f.md' );
 		$this->assertEquals(
 			TOGoS_TS1009_Common_TestSupport::stripLocations( $doc ),
 			TOGoS_TS1009_Common_TestSupport::stripLocations( $again ), 'reparse stable' );
@@ -64,11 +64,11 @@ class TOGoS_TS1009_Emitter_MarkdownTest extends TOGoS_SimplerTest_TestCase
 
 	public function testFenceCharChosenForBacktickContent() {
 		// Pickle 3 M3: interior ``` lines must not terminate the fence.
-		$doc = TOGoS_TS1009_Parser_Markdown::parseBlob( new Nife_StringBlob(
+		$doc = TOGoS_TS1009_Parser_MarkdownParser::parse( new Nife_StringBlob(
 			"~~~\na\n```\nb\n~~~\n" ), 't.md' );
-		$md = TOGoS_TS1009_Emitter_Markdown::emit( $doc );
+		$md = (string)TOGoS_TS1009_Emitter_MarkdownEmitter::format( $doc );
 		$this->assertTrue( strpos( $md, '~~~' ) === 0, 'tilde fence selected' );
-		$again = TOGoS_TS1009_Parser_Markdown::parseBlob( new Nife_StringBlob( $md ), 't.md' );
+		$again = TOGoS_TS1009_Parser_MarkdownParser::parse( new Nife_StringBlob( $md ), 't.md' );
 		$this->assertSame( [ 'CodeBlock' ], array_map( function ( $n ) {
 			return str_replace( 'tag:nuke24.net,2026-11:s46c15005:NodeType:', '', $n['classRef'] );
 		}, $again['children'] ), 'reparses as exactly one CodeBlock' );
@@ -78,20 +78,20 @@ class TOGoS_TS1009_Emitter_MarkdownTest extends TOGoS_SimplerTest_TestCase
 		// Pickle round-4 M3: the branch that used to reference parent-private
 		// state (warning + dead) is now honest — deep bullets are ALWAYS
 		// items (documented CommonMark deviation; keeps the fixpoint).
-		$doc = TOGoS_TS1009_Parser_Markdown::parseBlob( new Nife_StringBlob(
+		$doc = TOGoS_TS1009_Parser_MarkdownParser::parse( new Nife_StringBlob(
 			"text\n\n    - deep\n" ), 'd.md' );
 		$this->assertSame( [ 'Paragraph', 'Item' ], array_map( function ( $n ) {
 			return str_replace( 'tag:nuke24.net,2026-11:s46c15005:NodeType:', '', $n['classRef'] );
 		}, $doc['children'] ) );
-		$text = TOGoS_TS1009_Emitter_Markdown::emit( $doc );
-		$this->assertSame( $text, TOGoS_TS1009_Emitter_Markdown::emit(
-			TOGoS_TS1009_Parser_Markdown::parseBlob( new Nife_StringBlob( $text ), 'd.md' ) ), 'fixpoint holds' );
+		$text = (string)TOGoS_TS1009_Emitter_MarkdownEmitter::format( $doc );
+		$this->assertSame( $text, (string)TOGoS_TS1009_Emitter_MarkdownEmitter::format(
+			TOGoS_TS1009_Parser_MarkdownParser::parse( new Nife_StringBlob( $text ), 'd.md' ) ), 'fixpoint holds' );
 	}
 
 	public function testEmptyLinkLabelStaysEmpty() {
 		$type = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
-		$doc = TOGoS_TS1009_Parser_Markdown::parseBlob( new Nife_StringBlob( "[](u)\n" ), 'e.md' );
-		$this->assertSame( '[](u)', trim( TOGoS_TS1009_Emitter_Markdown::emit( $doc ) ) );
+		$doc = TOGoS_TS1009_Parser_MarkdownParser::parse( new Nife_StringBlob( "[](u)\n" ), 'e.md' );
+		$this->assertSame( '[](u)', trim( (string)TOGoS_TS1009_Emitter_MarkdownEmitter::format( $doc ) ) );
 	}
 
 	public function testUnderlineDegradesToEmphasisMarker() {
@@ -99,7 +99,7 @@ class TOGoS_TS1009_Emitter_MarkdownTest extends TOGoS_SimplerTest_TestCase
 		// spelling; reparse yields Emphasis, not Underline -- accepted
 		// one-way degradation for cross-format output, pinned as a known edge.
 		$type = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
-		$md = TOGoS_TS1009_Emitter_Markdown::emit( [
+		$md = (string)TOGoS_TS1009_Emitter_MarkdownEmitter::format( [
 			'classRef' => $type.'Document', 'children' => [
 				[ 'classRef' => $type.'Paragraph', 'children' => [
 					[ 'classRef' => $type.'Underline', 'children' => [
@@ -110,8 +110,8 @@ class TOGoS_TS1009_Emitter_MarkdownTest extends TOGoS_SimplerTest_TestCase
 
 	public function testHardBreakSameSpellingAsOrg() {
 		// Relocated from LineBreakTest: md uses the same ' \' hard-break idiom.
-		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( "first\\\nsecond\n" ), 'r.org' );
-		$this->assertSame( "first\\\nsecond\n", TOGoS_TS1009_Emitter_Markdown::emit( $doc ) );
+		$doc = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( "first\\\nsecond\n" ), 'r.org' );
+		$this->assertSame( "first\\\nsecond\n", (string)TOGoS_TS1009_Emitter_MarkdownEmitter::format( $doc ) );
 	}
 
 	public function testAssociatedTreeEmitsByteIdentically() {
@@ -119,14 +119,14 @@ class TOGoS_TS1009_Emitter_MarkdownTest extends TOGoS_SimplerTest_TestCase
 		// in their org spelling (canonical directive preservation).
 		$src = "#+TITLE: Doc\n\n#+NAME: t1\n| a |\n| 1 |\n#+TBLFM: x\n";
 		$assoc = TOGoS_TS1009_Parser_OrgTransform::associate(
-			TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $src ), 'a.org' ) );
-		$this->assertSame( $src, TOGoS_TS1009_Emitter_Markdown::emit( $assoc ) );
+			TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $src ), 'a.org' ) );
+		$this->assertSame( $src, (string)TOGoS_TS1009_Emitter_MarkdownEmitter::format( $assoc ) );
 	}
 
 	public function testDrawerSurvivesMdEmission() {
-		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob(
+		$doc = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob(
 			"* H\n:PROPERTIES:\n:CUSTOM_ID: abc\n:STATUS: go\n:END:\n\nbody\n" ), 'd.org' );
-		$md = TOGoS_TS1009_Emitter_Markdown::emit( $doc ); // heading converts to '# H'; drawer lines do not
+		$md = (string)TOGoS_TS1009_Emitter_MarkdownEmitter::format( $doc ); // heading converts to '# H'; drawer lines do not
 		$this->assertTrue(
 			strpos( $md, ":PROPERTIES:\n:CUSTOM_ID: abc\n:STATUS: go\n:END:" ) !== false,
 			'drawer survives the md emitter intact: '.str_replace( "\n", '\\n', $md ) );

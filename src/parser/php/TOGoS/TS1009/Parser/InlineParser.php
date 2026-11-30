@@ -13,7 +13,7 @@
  * (percent-decoding is the consumer's concern); flanking guards for
  * emphasis/code delimiters; regions must not be empty.
  */
-abstract class TOGoS_TS1009_Parser_Inline
+abstract class TOGoS_TS1009_Parser_InlineParser
 {
 	private function __construct() {} // static-only base
 	/**

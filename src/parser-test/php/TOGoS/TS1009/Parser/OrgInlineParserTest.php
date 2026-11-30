@@ -13,14 +13,14 @@
  * applies (new fold-spaces land in the first segment that spans a break,
  * including INSIDE a markup span's text -- pinned by testFoldSpaceInsideMarkup).
  *
- * @see TOGoS_TS1009_Parser_Org
+ * @see TOGoS_TS1009_Parser_OrgParser
  */
-class TOGoS_TS1009_Parser_OrgInlineTest extends TOGoS_SimplerTest_TestCase
+class TOGoS_TS1009_Parser_OrgInlineParserTest extends TOGoS_SimplerTest_TestCase
 {
 	private const T = 'tag:nuke24.net,2026-11:s46c15005:NodeType:';
 
 	private function paraChildren( $line ) {
-		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( $line."\n" ), 'i.org' );
+		$doc = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( $line."\n" ), 'i.org' );
 		return $doc['children'][0]['children']; // Paragraph
 	}
 
@@ -99,13 +99,13 @@ class TOGoS_TS1009_Parser_OrgInlineTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testItemsGetInlineToo() {
-		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( "- a *b* c\n" ), 'm.org' );
+		$doc = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( "- a *b* c\n" ), 'm.org' );
 		$item = $doc['children'][0];
 		$this->assertEquals( [ 'Text', 'Strong', 'Text' ], $this->refs( $item['children'] ) );
 	}
 
 	public function testHeadlineTitlesParseInline() {
-		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( "* The *big* day\n" ), 'h.org' );
+		$doc = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( "* The *big* day\n" ), 'h.org' );
 		$headline = $doc['children'][0]['children'][0];
 		$this->assertEquals( [ 'Text', 'Strong', 'Text' ], $this->refs( $headline['children'] ) );
 	}
@@ -129,7 +129,7 @@ class TOGoS_TS1009_Parser_OrgInlineTest extends TOGoS_SimplerTest_TestCase
 		// must throw, not fabricate a zero location.
 		$threw = false;
 		try {
-			TOGoS_TS1009_Parser_OrgInline::parse( 'x', [], 'z.org' );
+			TOGoS_TS1009_Parser_OrgInlineParser::parse( 'x', [], 'z.org' );
 		} catch( InvalidArgumentException $e ) {
 			$threw = true;
 		}
@@ -138,7 +138,7 @@ class TOGoS_TS1009_Parser_OrgInlineTest extends TOGoS_SimplerTest_TestCase
 
 	public function testBlankOnlyDocumentStillSpansItsLines() {
 		// Pickle 2 L7: blank lines are the document's whole content here.
-		$doc = TOGoS_TS1009_Parser_Org::parseBlob( new Nife_StringBlob( "\n\n" ), 'b.org' );
+		$doc = TOGoS_TS1009_Parser_OrgParser::parse( new Nife_StringBlob( "\n\n" ), 'b.org' );
 		$this->assertSame( [ 0, 1 ], [
 			$doc['sourceLocation']['startByte'], $doc['sourceLocation']['endByte'],
 		], 'first line start .. last line content end (terminators always excluded)' );

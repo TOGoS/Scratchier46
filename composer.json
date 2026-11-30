@@ -1,6 +1,6 @@
 {
-	"name": "togos/s46-c15005",
-	"description": "Structured document model with Org/Markdown/HTML parsers and emitters (Scratchier46-C15005)",
+	"name": "togos/tsoft1009",
+	"description": "Structured document model with Org/Markdown/HTML parsers and emitters",
 	"type": "library",
 	"license": "MIT",
 	"require": {

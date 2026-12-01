@@ -47,3 +47,16 @@ The merge may be assembled inside the object database with commit-tree
 and merge-tree --write-tree, so the working tree need not be
 touched at all; --checkout falls back to the classic reset+merge
 flow when (and only when) a real merge conflicts.
+
+=project C15007
+title: Single-pass File Scanner / Metadata Extractors
+created: 2026-12-01T13:51
+
+Java tool that streams a file once through a set of push-sink
+extractors (Consumer<Optional<ByteSequence>>) and emits one JSON
+object per file of derived properties: bitprint, first/last 16 bytes,
+CRC32, RFC 1071 internet checksum, shebang/#format line, PNG comments,
+image dimensions, ID3v2 metadata, etc.
+
+Bitprint is the stream's primary identifier; MultiSink fans chunks
+out to extractors which run in parallel at file granularity.

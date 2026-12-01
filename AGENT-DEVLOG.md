@@ -375,3 +375,15 @@ that starts `id3` and contains a dot.
 
 
 
+
+### Addendum 2026-12-01T17:55 - GIMP comment fixtures pinned
+
+Architect asked "does bitprint X have an embedded comment?" -- it
+didn't (chunk-dump cross-checked); bitprint Y did, a tEXt Comment
+authored in GIMP, which the scanner extracted verbatim -- including
+the delightful self-referential content about clankers building
+TOGETL tooling. Both pinned as fixtures `gimp-comment.png` (positive
+control for pngText:Comment + the pngComment alias) and
+`plain-control.png` (negative control: format predicates present, text
+predicates absent, so no phantom aliases). Comment byte-count sanity:
+tEXt len 154 = "Comment" + NUL + 146 bytes of prose. 153 tests green.

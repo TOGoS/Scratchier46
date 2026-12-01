@@ -145,4 +145,48 @@ public class RealCorpusTest extends TestCase {
 			NS + "first16Bytes|hex", "4f70656e53434144204d6f64656c0a00"
 		);
 	}
+	
+	// GIMP-authored tEXt "Comment" chunk -- the real-world proof that
+	// metadata embedded via GIMP's Image Metadata dialog round-trips.
+	// Provenance: architect chat 2026-12-01T17.
+	public void testGimpCommentPng() throws IOException {
+		String comment = "I got some clankers to help me build TOGETL\n"
+			+ "extractors the other day, and now they've built\n"
+			+ "me a nice web-based viewer.\n"
+			+ "\n"
+			+ "Or started on it, anyway.";
+		assertProps(scanOrSkip("gimp-comment.png"),
+			NS + "bitprint|urn", "urn:bitprint:QJWOLVHHK7WKMT3KLNYWX2S3OAKOQN5U.RF6WRMQKXDUJXWBMVJ7OJ3BJW3ONAUI6A7EYFXA",
+			NS + "gitObjectDigest|x-git-object", "x-git-object:da7d65564b41de967289f69063b24a8f09183de0",
+			NS + "md5Digest|hex", "1c3634a22fde2df86a3c56ec78071f08",
+			NS + "crc32|hex", "4a21743c",
+			NS + "crc32|signedDecimal", "1243706428",
+			NS + "inetChecksum|hex", "7e56",
+			NS + "imageFormat", "png",
+			NS + "imageDimensions", "1703px,1162px",
+			NS + "pngText:Comment", comment,
+			NS + "pngComment", comment // renderer alias of the dynamic predicate
+		);
+	}
+	
+	// Comment-free PNG control: same format, no text chunks -- guards
+	// against the text sinks producing phantom values (and JsonRenderer
+	// emitting aliases for absent predicates).
+	// Provenance: architect chat 2026-12-01T17.
+	public void testPlainControlPng() throws IOException {
+		Map<String, String> r = scanOrSkip("plain-control.png");
+		assertProps(r,
+			NS + "bitprint|urn", "urn:bitprint:AKXM2VQE6ZCPJNDGMI6YBUMOIWWP7DQQ.I2S2A3DZBAHZRTZH5OQQYWEJYBRPZMQ6MALKWYQ",
+			NS + "gitObjectDigest|x-git-object", "x-git-object:fc0c95282652919c2bcfa5df70bde22520fe4b8f",
+			NS + "md5Digest|hex", "79e202c6ee62216f83ac0b7c0172a48a",
+			NS + "crc32|hex", "dd65547f",
+			NS + "inetChecksum|hex", "9eca",
+			NS + "imageFormat", "png",
+			NS + "imageDimensions", "2552px,1392px"
+		);
+		if (r != null) {
+			assertEquals(null, r.get(NS + "pngText:Comment"));
+			assertEquals(null, r.get(NS + "pngComment"));
+		}
+	}
 }

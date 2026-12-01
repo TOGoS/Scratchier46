@@ -13,3 +13,9 @@ TOGoS-Mulker_12.ogg urn:bitprint:3RKJ4GVTGXZLP2AY6A4T5JRLJVAZBJQH.B7WY24VF6GLICY
 TOGoS-Phangheiser_2021.0.7.mp3 urn:bitprint:FRFDZRQDVEEGKZ6RL7XMNYH7UVDDY2XH.Q445DUOG4J2TPZSMF7E43GQG54D74MNVKOT7GVQ # music.txt; has an ID3v2.4 tag (Mulker_9 is ID3v1-only)
 TOGoS-Streamy-beta4.wav urn:bitprint:62PVGRRAHHXG44V6VHDQSHHDDKWZYGHY.FI5RUVWEBOUBT467Z6J2XFBDKECA2VIVO6O6WIA # music.txt
 p1060-TGx7.stl urn:bitprint:R7AGQHKFTNMWJQ352KZS4W4FSYH3KJFO.BGAOZL4H7UPECXJTRCLJXSYJDBY6LHLQY33NPTI # 3DPrintingData stl-file
+
+# GIMP-annotated test pair, provided by the architect 2026-12-01T17:
+# the first carries a tEXt "Comment" chunk (authored via GIMP's
+# Image Metadata dialog), the second is a comment-free control.
+gimp-comment.png urn:bitprint:QJWOLVHHK7WKMT3KLNYWX2S3OAKOQN5U.RF6WRMQKXDUJXWBMVJ7OJ3BJW3ONAUI6A7EYFXA # architect chat, 2026-12-01
+plain-control.png urn:bitprint:AKXM2VQE6ZCPJNDGMI6YBUMOIWWP7DQQ.I2S2A3DZBAHZRTZH5OQQYWEJYBRPZMQ6MALKWYQ # architect chat, 2026-12-01

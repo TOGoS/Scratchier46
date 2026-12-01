@@ -33,3 +33,17 @@ bytes, with re-emission of generated documents being stable.
 Source modules are separated so they can be extracted to their own
 projects later: src/doc, src/common, src/parser, src/emitter.
 Intended as the future home for C15004's stopgap description formatting.
+
+=project C15006
+title: Git Group-Merge (git-group-merge)
+created: 2026-12-01T09:50
+
+Shell tool for making 'useless merge commits';
+i.e. groups the commits since a base B under one merge commit
+with parents (B, H), keeping every commit reachable
+while keeping `git log --first-parent` tidy.
+
+The merge may be assembled inside the object database with commit-tree
+and merge-tree --write-tree, so the working tree need not be
+touched at all; --checkout falls back to the classic reset+merge
+flow when (and only when) a real merge conflicts.

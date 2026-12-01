@@ -1,0 +1,20 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+# We deliberately keep the block's indent on blank lines (see
+# java-style-guide.md), so trailing whitespace is not "trailing".
+trim_trailing_whitespace = false
+
+[*.{java,sh,mk}]
+indent_style = tab
+tab_width = 4
+
+[*.xml]
+indent_style = tab
+tab_width = 4
+
+[*.md]
+indent_style = space

@@ -24,8 +24,11 @@ Options:
 - `--jobs=N` -- process N files concurrently (default 1, which keeps
   output in path order)
 
-Directories are walked recursively. A file that fails to scan emits
-`{"file":...,"error":...}` instead of its properties.
+A directory is walked recursively. Each record's first key is
+`sourceUri` -- a `file:` URI for the scanned path (relative paths
+resolved, spaces percent-encoded; a future non-file input would
+occupy the same field with the same meaning). A file that fails to
+scan emits `{"sourceUri":...,"error":...}` instead of its properties.
 
 Current extractors: bitprint, sha1, md5, gitobject, crc32 (+ the
 `sfv` signed-decimal rendering), inetChecksum, first16, last16,

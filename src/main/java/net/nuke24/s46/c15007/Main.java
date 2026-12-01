@@ -118,7 +118,7 @@ public final class Main {
 	
 	private static boolean scanAndPrint(Path file, List<Extractors.Entry> extractors, PrintStream out) {
 		Map<String, String> record = new LinkedHashMap<String, String>();
-		record.put("file", file.toString());
+		record.put("sourceUri", sourceUriOf(file));
 		boolean ok = true;
 		try {
 			long size;
@@ -143,6 +143,23 @@ public final class Main {
 			out.println(JsonLines.encode(record));
 		}
 		return ok;
+	}
+	
+	/**
+	 * A `file:` URI for the scanned path. We emit a URI rather than the raw
+	 * path so the field is honestly a reference to the *source* (resolvable,
+	 * location-flavoured) and so that future non-file inputs -- http URIs,
+	 * bitprint URNs, pipes -- slot into the same `sourceUri` column.
+	 * Path.toUri yields an absolute file: URI (relative paths resolved
+	 * against the CWD, no link-following that could fail on absent files);
+	 * the fallback keeps us honest if an exotic provider balks.
+	 */
+	static String sourceUriOf(Path path) {
+		try {
+			return path.toUri().toString();
+		} catch (RuntimeException e) {
+			return path.toAbsolutePath().toUri().toString();
+		}
 	}
 	
 	private static String knownNames() { return Extractors.names(); }

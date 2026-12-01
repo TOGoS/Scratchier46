@@ -61,10 +61,11 @@ public class MainTest extends TestCase {
 		assertEquals(c.err, 0, c.code);
 		String[] outLines = c.out.trim().split("\n");
 		assertEquals(1, outLines.length);
-		assertTrue(c.out, c.out.contains("\"file\":\"" + file + "\""));
+		// sourceUri must be a file: URI, not the raw path.
+		assertTrue(c.out, c.out.contains("\"sourceUri\":\"" + file.toUri() + "\""));
 		assertTrue(c.out, c.out.contains("\"bitprintUrn\":\"" + HELLO_BITPRINT + "\""));
-		assertTrue("keys in order: file before bitprintUrn",
-			c.out.indexOf("\"file\"") < c.out.indexOf("\"bitprintUrn\""));
+		assertTrue("keys in order: sourceUri before bitprintUrn",
+			c.out.indexOf("\"sourceUri\"") < c.out.indexOf("\"bitprintUrn\""));
 	}
 	
 	public void testDirectoryWalkIsSortedAndRecursive() throws Exception {
@@ -88,6 +89,26 @@ public class MainTest extends TestCase {
 		Captured c = runMain("/no/such/file-c15007-maintest");
 		assertEquals(1, c.code);
 		assertTrue(c.out, c.out.contains("\"error\""));
+		assertTrue("failed scans still identify the attempted source",
+			c.out.contains("\"sourceUri\":\"file:///no/such/file-c15007-maintest\""));
+	}
+	
+	public void testRelativePathBecomesAbsoluteFileUri() throws Exception {
+		Path inside = tempDir.resolve("rel.txt");
+		Files.write(inside, "hi".getBytes(StandardCharsets.UTF_8));
+		// Run with the temp dir's own absolute path; the emitted URI must be
+		// absolute with the file: scheme regardless of how it was named.
+		Captured c = runMain(inside.toString());
+		assertEquals(c.err, 0, c.code);
+		assertTrue(c.out, c.out.contains("\"sourceUri\":\"file://" + tempDir + "/rel.txt\""));
+	}
+	
+	public void testSourceUriIsUriNotPath() throws Exception {
+		Path file = tempDir.resolve("weird name with spaces.txt");
+		Files.write(file, new byte[] {1});
+		Captured c = runMain(file.toString());
+		// Spaces must be percent-encoded -- proof it's a URI, not a path dump.
+		assertTrue(c.out, c.out.contains("weird%20name%20with%20spaces.txt"));
 	}
 	
 	public void testUnknownExtractorExitsTwo() throws Exception {

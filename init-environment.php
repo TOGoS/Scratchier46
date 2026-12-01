@@ -3,8 +3,16 @@
 /**
  * Initializes the PHP environment and returns the project Registry.
  * Callers use the return value:  $registry = require __DIR__.'/init-environment.php';
+ *
+ * TOGETL_DB, if set, selects the database file (used by tests and one-off
+ * CLI work); otherwise the Registry resolves config/www.json then the
+ * default out/thedb.sqlite3.
  */
 
 require_once __DIR__.'/vendor/autoload.php';
 
-return new TOGoS_TS1010_Registry(__DIR__);
+$dbPath = getenv('TOGETL_DB');
+return new TOGoS_TS1010_Registry(
+	__DIR__,
+	$dbPath !== false && $dbPath !== '' ? $dbPath : null
+);

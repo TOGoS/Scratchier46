@@ -13,7 +13,6 @@ import java.util.List;
  * own accept() call, before the driver may touch it again.
  */
 public final class MultiByteSink extends MultiSink<ByteSequence> implements ByteSink {
-	@SafeVarargs
 	public MultiByteSink(ByteSink... children) {
 		super(children);
 	}

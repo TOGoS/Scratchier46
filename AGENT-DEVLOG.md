@@ -65,12 +65,72 @@ Verification, all in `HashKnownAnswersTest` / `DigestSinkTest` /
   "\u-escape" must not actually write backslash-u (illegal-escape
   compile error).
 
-## Notes
+### Notes
 
-- Next commits: simple digests/checksums (crc32, RFC 1071 internet
-  checksum, sha1/md5, first/last 16, shebang/#format sniff, and the
-  x-git-object blob hash -- the last needs the pre-stat'ed size, which
-  is why `FileContext` exists); then PNG/JPEG/GIF/BMP sinks with the
-  Makefile-driven TJFetcher fixture pipeline (`fixtures/downloaded/`,
-  skip-if-absent); then ID3v2. `scripts/demo.sh` comes once there are
-  enough extractors to be worth demoing.
+- It turns out the "next commits" roadmap I sketched here was
+  optimistic about ordering; PNG/JPEG dimensions and ID3v2 are still
+  pending as of 2026-12-01T14 (see the entry below for what landed).
+  The crc32/inet/gitobject/first/last/format-line set and the fixture
+  pipeline did ship as planned.
+
+## 2026-12-01T14 - Simple extractors, fixture pipeline, demo - Spiker Qwen (Qwen3.8 Flash)
+
+Added to the registry: sha1, md5, gitobject, crc32, inetChecksum,
+first16, last16, formatLine. Plus Makefile / scripts/fetch-fixtures.sh
+/ scripts/fixtures.txt / scripts/demo.sh / tools/TJFetcher.jar.
+
+### Decisions and details
+
+- `x-git-object` (nuke24.net/docs/2014/GitObjectURIScheme.html) needs
+  the blob length to build its `"blob <len>\0"` digest prefix *before*
+  streaming starts, so it's the reason `FileContext.size()` exists.
+  On size/actual mismatch it reports nothing rather than a wrong hash.
+- inetChecksum folds only at EOF (long holds 2^47 fine); odd tail
+  carries across chunk boundaries; empty stream => 0xFFFF.
+- FormatLineSink: first line only; BOM stripped; no-newline short
+  stream = complete line, cap-filled no-newline = not-a-marker;
+  `%PDF-` magic gives `pdfVersion`. Keys: formatLine, formatUri,
+  shebang, pdfVersion.
+- TJFetcher vendored at tools/TJFetcher.jar
+  (urn:bitprint:6PCDGTXB2A5JHLWU7WBPPAVGFYEFH3NQ.Q2ZCB4V6END7JOGGO2F4NGJX3EAG5RVZQWPXTCI
+  per its own .urn file; local copy's sha1-base32 verified to match).
+  Its `-repo` must be given *including* the `/uri-res/N2R?` suffix --
+  this jar concatenates repo+urn directly (the `uri-res` line in
+  Fetcher.java belongs to another code path). `make test` chains
+  `fixtures:` first, so download+test is the one-liner requested;
+  fetch failures are warnings only and gated tests skip.
+
+### Wrong turns kept
+
+- testCarryFolding asserted 0001 for 3x 0xFFFF words; hand math was
+  wrong (0x2FFFD folds to 0xFFFF, complement 0x0000). Fixed the test,
+  not the (correct) sink.
+- The "append checksum verifies to zero" property test first used
+  1001 (odd) bytes -- data+cksum stays odd, breaking the alignment
+  assumption in the test's own comment. Switched to even length.
+- `@SafeVarargs` on MultiSink's constructor is silently ineffective on
+  Java 8 (constructors are only allowed that annotation since Java 9),
+  which the JDK-21 lint dutifully reported despite the annotation.
+  Now `@SuppressWarnings({"varargs","unchecked"})` with a why-comment;
+  the array is copied immediately so the suppression is honest.
+  (MultiByteSink's `ByteSink...` is reifiable but its @SafeVarargs was
+  redundant-in-final-class too; removed.)
+- Registry used `Crc32Sink::new` etc. as factories, but Factory.create
+  takes (Map, FileContext) -- constructor references only worked for
+  sinks whose single arg IS the map... which they're not; explicit
+  lambdas instead.
+
+### Verification
+
+RealCorpusTest: five corpus blobs (png/mp3/ogg/wav/stl) -- our full
+property set vs externally produced values: URNs from music.txt /
+3DPrintingData.tef, `git hash-object`, python crc32/inet, md5sum, od.
+All match; wav (127MB, deepest tree) included. `mvn test` offline
+without fixtures: all 92 unit tests still pass, gated ones skip.
+
+### Remaining
+
+PNG comment/dimensions, JPEG/GIF/BMP dimensions, ID3v2; then a devlog
+close-out pass.
+
+

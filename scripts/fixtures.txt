@@ -1,0 +1,14 @@
+# Fixture blobs for hash-verified integration tests.
+# Format: <local-name> <urn:bitprint:...> [# provenance]
+# Downloaded by scripts/fetch-fixtures.sh into fixtures/downloaded/
+# (gitignored); TJFetcher verifies the hash before accepting a fetch.
+# Provenance sources referenced below:
+#   music.txt         /home/tog/music/TOGoSMusicMetadata/music.txt
+#   3DPrintingData    /home/tog/docs/ProjectNotes2/2023/3DPrinting/3DPrintingData.tef
+
+# The architect's own corpus files (safe to fetch from togos-fbs):
+p1011.png urn:bitprint:FHIS33VEV5U6XL4VKJ76ZUEZX4LVHYLR.TIZHKHEP5MNIU3IPP3TBKW3BX77PWIZU6EYHYVY # 3DPrintingData openscad-rendering-ref
+TOGoS-Mulker_9.mp3 urn:bitprint:N5U7NQFEGGLXFTUUNU7RJVJDMZSYZPCB.33XCC3M4FPWA7VC5IEZYPBZVVUEACSN7E6EYWGQ # music.txt
+TOGoS-Mulker_12.ogg urn:bitprint:3RKJ4GVTGXZLP2AY6A4T5JRLJVAZBJQH.B7WY24VF6GLICYD2AAITC6SO7TX4LWLH3XOIJ3Y # music.txt
+TOGoS-Streamy-beta4.wav urn:bitprint:62PVGRRAHHXG44V6VHDQSHHDDKWZYGHY.FI5RUVWEBOUBT467Z6J2XFBDKECA2VIVO6O6WIA # music.txt
+p1060-TGx7.stl urn:bitprint:R7AGQHKFTNMWJQ352KZS4W4FSYH3KJFO.BGAOZL4H7UPECXJTRCLJXSYJDBY6LHLQY33NPTI # 3DPrintingData stl-file

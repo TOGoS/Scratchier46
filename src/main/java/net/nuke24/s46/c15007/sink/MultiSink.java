@@ -18,7 +18,10 @@ import java.util.Optional;
 public class MultiSink<T> implements Sink<T> {
 	private final List<Sink<T>> children;
 	
-	@SafeVarargs
+	// @SafeVarargs would be ideal but is ignored on a non-final constructor
+	// until Java 9; we target Java 8, and the array is never retained (the
+	// delegating constructor copies it), so suppressing both lints is honest.
+	@SuppressWarnings({"varargs", "unchecked"})
 	public MultiSink(Sink<T>... children) {
 		this(Arrays.asList(children));
 	}

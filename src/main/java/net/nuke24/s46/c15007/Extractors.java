@@ -5,9 +5,16 @@ import java.util.List;
 import java.util.Map;
 
 import net.nuke24.s46.c15007.hash.BitprintScheme;
+import net.nuke24.s46.c15007.hash.SHA1Scheme;
 import net.nuke24.s46.c15007.sink.ByteSink;
+import net.nuke24.s46.c15007.sink.Crc32Sink;
 import net.nuke24.s46.c15007.sink.DigestSink;
 import net.nuke24.s46.c15007.sink.FileContext;
+import net.nuke24.s46.c15007.sink.FirstBytesSink;
+import net.nuke24.s46.c15007.sink.FormatLineSink;
+import net.nuke24.s46.c15007.sink.GitObjectSink;
+import net.nuke24.s46.c15007.sink.InetChecksumSink;
+import net.nuke24.s46.c15007.sink.LastBytesSink;
 
 /**
  * The registry of extractors Main knows about. A factory builds one sink
@@ -34,7 +41,15 @@ public final class Extractors {
 	
 	// Bitprint first: it's the stream's primary identifier.
 	public static final List<Entry> ALL = Arrays.asList(
-		new Entry("bitprint", (results, file) -> DigestSink.forScheme(BitprintScheme.instance, "bitprint", results))
+		new Entry("bitprint", (results, file) -> DigestSink.forScheme(BitprintScheme.instance, "bitprint", results)),
+		new Entry("sha1", (results, file) -> DigestSink.forScheme(SHA1Scheme.instance, "sha1", results)),
+		new Entry("md5", (results, file) -> DigestSink.hexOf("MD5", "md5", results)),
+		new Entry("gitobject", (results, file) -> new GitObjectSink(file, results)),
+		new Entry("crc32", (results, file) -> new Crc32Sink(results)),
+		new Entry("inetChecksum", (results, file) -> new InetChecksumSink(results)),
+		new Entry("first16", (results, file) -> new FirstBytesSink(16, "first16", results)),
+		new Entry("last16", (results, file) -> new LastBytesSink(16, "last16", results)),
+		new Entry("formatLine", (results, file) -> new FormatLineSink(results))
 	);
 	
 	private Extractors() {}

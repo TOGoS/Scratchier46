@@ -20,7 +20,7 @@ public class MultiSinkTest extends TestCase {
 	public void testFanOutPreservesOrder() {
 		Recorder<String> a = new Recorder<String>();
 		Recorder<String> b = new Recorder<String>();
-		Sink<String> multi = new MultiSink<String>(a, b);
+		Sink<String> multi = new MultiSink<String>(Arrays.asList(a, b));
 		
 		multi.accept(Optional.of("one"));
 		multi.accept(Optional.of("two"));
@@ -32,13 +32,13 @@ public class MultiSinkTest extends TestCase {
 	
 	public void testEndMarkerForwardedOncePerChild() {
 		Recorder<Integer> only = new Recorder<Integer>();
-		Sink<Integer> multi = new MultiSink<Integer>(only);
+		Sink<Integer> multi = new MultiSink<Integer>(Arrays.asList(only));
 		multi.accept(Optional.empty());
 		assertEquals(Arrays.asList("<eof>"), only.log);
 	}
 	
 	public void testNoChildrenIsFine() {
-		Sink<String> multi = new MultiSink<String>();
+		Sink<String> multi = new MultiSink<String>(Arrays.asList());
 		multi.accept(Optional.of("ignored"));
 		multi.accept(Optional.empty());
 	}

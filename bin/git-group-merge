@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+#
+# git-squash-merge — squash the commits between B and H into a single merge
+# commit with B as first parent and H as second parent.
+#
+# Equivalent to:
+#   H=$(git rev-parse HEAD); git reset --hard $B; git merge --no-ff $H
+# but without ever touching the index or working tree. Because B is an
+# ancestor of H, the merge tree is simply H's tree, so the commit is built
+# with `git commit-tree` and the branch ref is moved at the end.
+#
+# Usage: git squash-merge <B> [H] [options]
+set -euo pipefail
+
+die() { echo "git-squash-merge: $*" >&2; exit 1; }
+
+usage() {
+	cat <<'EOF'
+usage: git squash-merge <B> [H] [options]
+
+Create a merge commit that groups all commits after base <B> up to <H>
+(default: HEAD): parents are (<B>, <H>), tree is <H>'s tree. Equivalent to
+`git reset --hard <B> && git merge --no-ff <H>`, but the index and working
+tree are never touched; only the ref moves.
+
+Arguments:
+  <B>              base commit (must be an ancestor of <H>)
+  <H>              head commit (default: HEAD)
+
+Options:
+  -H <rev>         same as passing <H> as the second argument
+  -m <msg>         commit message (repeatable, like git commit)
+  -F <file>        read commit message from file ('-' for stdin)
+  -e               edit the message before creating the commit
+  -n, --no-update-ref
+                   only create the commit object, print its hash;
+                   do not move any ref
+  -h, --help       show this help
+
+If no -m/-F is given, the message defaults to what `git merge --no-ff`
+would write, plus a one-line list of the squashed commits — so you can
+amend it as usual (git commit --amend works safely afterwards since the
+index is untouched).
+EOF
+	exit 0
+}
+
+base=""
+head_rev=""
+declare -a msg_parts=()
+msg_file=""
+edit=0
+no_update=0
+
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+		-h|--help) usage ;;
+		-H) [[ $# -ge 2 ]] || die "-H requires a value"; head_rev="$2"; shift 2 ;;
+		--head=*) head_rev="${1#*=}"; shift ;;
+		-m) [[ $# -ge 2 ]] || die "-m requires a value"; msg_parts+=("$2"); shift 2 ;;
+		--message=*) msg_parts+=("${1#*=}"); shift ;;
+		-F) [[ $# -ge 2 ]] || die "-F requires a value"; msg_file="$2"; shift 2 ;;
+		--file=*) msg_file="${1#*=}"; shift ;;
+		-e|--edit) edit=1; shift ;;
+		-n|--no-update-ref) no_update=1; shift ;;
+		--) shift; [[ $# -eq 0 ]] || { base="$1"; shift; }; break ;;
+		-*) die "unknown option: $1" ;;
+		*)
+			if [[ -z "$base" ]]; then base="$1"
+			elif [[ -z "$head_rev" ]]; then head_rev="$1"
+			else die "unexpected argument: $1"
+			fi
+			shift ;;
+	esac
+done
+
+[[ -n "$base" ]] || usage
+
+[[ ${#msg_parts[@]} -eq 0 || -z "$msg_file" ]] || die "-m and -F are mutually exclusive"
+
+git rev-parse --git-dir >/dev/null 2>&1 || die "not a git repository"
+
+B=$(git rev-parse --verify "${base}^{commit}" 2>/dev/null) || die "not a valid commit: $base"
+[[ -n "$head_rev" ]] || head_rev="HEAD"
+H=$(git rev-parse --verify "${head_rev}^{commit}" 2>/dev/null) || die "not a valid commit: $head_rev"
+
+git merge-base --is-ancestor "$B" "$H" || die "$base is not an ancestor of $head_rev (nothing to squash, or wrong order?)"
+[[ "$B" != "$H" ]] || die "base and head are the same commit ($base)"
+
+n=$(git rev-list --count "$B..$H")
+
+# Refuse to run in the middle of another operation, like git merge would.
+git_dir=$(git rev-parse --absolute-git-dir)
+for state in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do
+	[[ -e "$git_dir/$state" ]] && die "$state exists — finish the in-progress operation first"
+done
+
+TREE=$(git rev-parse "$H^{tree}")
+
+# Build the message.
+if [[ -n "$msg_file" ]]; then
+	if [[ "$msg_file" == "-" ]]; then message=$(cat) || true; else message=$(cat "$msg_file") || die "cannot read $msg_file"; fi
+	message=$(printf '%s\n' "$message" | git stripspace)
+elif [[ ${#msg_parts[@]} -gt 0 ]]; then
+	message=$(printf '%s\n\n' "${msg_parts[@]}" | git stripspace)
+else
+	short=$(git rev-parse --short "$H")
+	if ref=$(git symbolic-ref --quiet --short HEAD); then into="$ref"; else into="detached HEAD"; fi
+	message=$(
+		echo "Merge commit '$short' into $into"
+		echo
+		echo "Squashed $n commits:"
+		git log --oneline --reverse --no-decorate "$B..$H" | sed 's/^/* /'
+	)
+fi
+
+if (( edit )); then
+	tmp=$(mktemp) || die "mktemp failed"
+	trap 'rm -f "$tmp"' EXIT
+	printf '%s\n' "$message" > "$tmp"
+	editor=$(git var GIT_EDITOR)
+	sh -c "$editor \"\$1\"" _ "$tmp"
+	message=$(cat "$tmp")
+fi
+
+commit=$(git commit-tree "$TREE" -p "$B" -p "$H" -m "$message")
+
+if (( no_update )); then
+	echo "$commit"
+	exit 0
+fi
+
+# Move the current branch (or HEAD if detached) to the new commit.
+# Old-value check: fails safely if something moved the ref under us.
+prev=$(git rev-parse HEAD)
+if ref=$(git symbolic-ref HEAD 2>/dev/null); then
+	git update-ref -m "squash-merge: $B..$H" "$ref" "$commit" "$prev"
+else
+	git update-ref -m "squash-merge: $B..$H" HEAD "$commit" "$prev"
+fi
+
+short_b=$(git rev-parse --short "$B"); short_h=$(git rev-parse --short "$H")
+echo "squash-merge: $n commits ($short_b..$short_h) -> merge commit $(git rev-parse --short "$commit")"
+echo "working tree and index untouched; run 'git commit --amend' to rewrite the message"
+if [[ "$prev" != "$H" ]]; then
+	echo "note: H ($head_rev) was not the old HEAD ($prev) — your working tree still matches the old HEAD, not the new commit's tree"
+fi

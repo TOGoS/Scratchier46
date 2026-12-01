@@ -20,14 +20,15 @@ $paths = [];
 foreach( $args as $a ) {
 	if( $a === '--reset' ) $reset = true;
 	else if( $a === '-h' || $a === '--help' ) {
-		fwrite(STDERR, "Usage: util/load-togetltsv [--reset] <stream.togetltsv> [...]\n");
+		fwrite(STDOUT, "Usage: util/load-togetltsv [--reset] <stream.togetltsv> [...]\n");
+		fwrite(STDOUT, "Options:\n");
+		fwrite(STDOUT, " --reset  ; Delete the dataase file before writing new stuff to it\n");
 		exit(0);
 	} else $paths[] = $a;
 }
 
 if( empty($paths) ) {
 	fwrite(STDERR, "No TOGETLTSV streams given. Usage: util/load-togetltsv [--reset] <stream> [...]\n");
-	exit(2);
 }
 
 if( $reset ) {

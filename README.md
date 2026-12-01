@@ -2,10 +2,20 @@
 
 A read-only web browser over TOGETLTSV statement streams loaded into SQLite.
 
-Split out from Scratch38-S0036 (TOGETL), which converts source documents into
-TOGETLTSV. This project focuses on loading those streams and browsing them.
-(Developed as Scratchier46-C15004; renamed to the TOGSOFT number TSoft1010,
-like TSoft1009 before it, when preparing for standalone Composer packaging.)
+Split out from [Scratch38-S0036](https://github.com/TOGoS/Scratch38/tree/subtrees/s0036/master),
+a Java program for extracting data from various personal documents
+and emitting them as [TOGETLTSV](https://www.nuke24.net/docs/2026/TOGETLTSV202601.html).
+
+## Architecture
+
+Standard Phrebar project architecture:
+
+The whole project is usable standalone or as a library.
+
+The browser returns Nife `HTTP_Response`/`Blob` objects, so it can be embedded from another site.
+
+Functions are written in a 'mostly functional' style,
+where side-effects are delayed as long as possible.
 
 ## Layout
 
@@ -27,33 +37,38 @@ This follows the Phrebar / PHPTemplateProject conventions:
 
 ## Terminology
 
-Values are called **URIs** (not IRIs). Anything stored in the
-`source`/`subject`/`predicate`/`object` columns is an **IDB ref** by convention
-(see `DEVLOG.md`): a URI-shaped name owned by this database. The browser returns
-Nife `HTTP_Response`/`Blob` objects, so it can be embedded from another site.
+All values are referenced by URI.
+
+In general, "**reF**" is used to mean a by-name reference
+which may be a URI or some shorthand
+whose resolution rules depend on context.
+
+In the SQLite database, anything in the `source`/`subject`/`predicate`/`object` columns
+is an **IDB ref** by convention: a URI-shaped name owned by this database.
 
 ## Build and Run
 
 ```sh
-make            # composer install + lint, then load the demo streams
+make                  # composer install + lint, then load the demo streams
 make run-web-server   # load the demo DB and serve at http://localhost:8080/
 ```
 
 To load streams by hand:
 
 ```sh
-php util/load-togetltsv --reset fixtures/demo/3DPrintingData.togetltsv \
-                        fixtures/demo/namespaces.togetltsv
+php util/load-togetltsv \
+	fixtures/demo/3DPrintingData.togetltsv \
+    fixtures/demo/namespaces.togetltsv
 ```
 
-The database is disposable and recreated from the committed TOGETLTSV streams on
-demand. See [SETUP.md](SETUP.md) for prerequisites.
+The database is disposable and can be recreated from TOGETLTSV streams on demand.
+See [SETUP.md](SETUP.md) for prerequisites.
 
 ## Status
 
-- **PHP importer:** loads TOGETLTSV streams into the lean schema; exercised by
-  `util/load-togetltsv` (CLI) and the Makefile. (A prior Java loader was retired
-  once the PHP importer covered what the browser needs; see `DEVLOG.md`.)
-- **PHP browser:** minimal skeleton - imports list, per-import, and per-subject
-  pages. Special-purpose views come later.
-- **Schema:** lean 5-column `statement` table, no surrogate id.
+- **Importer**: loads TOGETLTSV streams into the SQLite database; exercised by
+  `util/load-togetltsv` (CLI) and the Makefile.
+- **Browser**: provides a web interface to look at the data.
+  Currently somewhat skeletal, but has specialized views for TOGoS's '3D Parts' data.
+  Goal is to be able to 'nicely' show information on various types of things.
+- **Schema**: lean 5-column `statement` table, no surrogate ID.

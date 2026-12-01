@@ -1,0 +1,67 @@
+package net.nuke24.s46.c15007;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+import net.nuke24.s46.c15007.hash.BitprintScheme;
+import net.nuke24.s46.c15007.sink.ByteSink;
+import net.nuke24.s46.c15007.sink.DigestSink;
+import net.nuke24.s46.c15007.sink.FileContext;
+
+/**
+ * The registry of extractors Main knows about. A factory builds one sink
+ * instance per scanned file, wiring it to push its derived properties
+ * into that file's shared results map when it sees end-of-input.
+ *
+ * <p>Order matters for output: results are emitted in the order sinks
+ * finalize, and MultiSink forwards the end marker in registration order.
+ */
+public final class Extractors {
+	public interface Factory {
+		ByteSink create(Map<String, String> results, FileContext file);
+	}
+	
+	public static final class Entry {
+		public final String name;
+		public final Factory factory;
+		
+		public Entry(String name, Factory factory) {
+			this.name = name;
+			this.factory = factory;
+		}
+	}
+	
+	// Bitprint first: it's the stream's primary identifier.
+	public static final List<Entry> ALL = Arrays.asList(
+		new Entry("bitprint", (results, file) -> DigestSink.forScheme(BitprintScheme.instance, "bitprint", results))
+	);
+	
+	private Extractors() {}
+	
+	/** Entries matching the given names (registry order); "all" = ALL. */
+	public static List<Entry> select(List<String> names) {
+		if (names.size() == 1 && names.get(0).equals("all")) return ALL;
+		for (final String name : names) {
+			boolean known = false;
+			for (Entry entry : ALL) {
+				if (entry.name.equals(name)) { known = true; break; }
+			}
+			if (!known) {
+				throw new IllegalArgumentException("unknown extractor '" + name + "'; known: " + names());
+			}
+		}
+		return ALL.stream()
+			.filter(entry -> names.contains(entry.name))
+			.collect(java.util.stream.Collectors.toList());
+	}
+	
+	public static String names() {
+		StringBuilder sb = new StringBuilder();
+		for (Entry entry : ALL) {
+			if (sb.length() > 0) sb.append(", ");
+			sb.append(entry.name);
+		}
+		return sb.toString();
+	}
+}

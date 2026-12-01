@@ -14,6 +14,7 @@ We use it as an example in the README.
 
 =project C15004
 title: TOGETLTSV SQLite Loader and Web Browser
+moved-to: TSoft1010
 
 Loads TOGETLTSV statement streams and importer reports into SQLite
 and provides a read-only PHP web browser over the loaded database.
@@ -21,6 +22,7 @@ Split out from Scratch38-S0036 (TOGETL).
 
 =project C15005
 title: Structured Document Library (Org/Markdown/HTML)
+moved-to: TSoft1009
 
 PHP library representing structured documents in a common in-memory
 format, with parsers that ingest .org, .md, and .html (as Nife_Blobs

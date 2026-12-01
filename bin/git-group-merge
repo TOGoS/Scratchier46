@@ -1,46 +1,71 @@
 #!/usr/bin/env bash
 #
-# git-squash-merge — squash the commits between B and H into a single merge
-# commit with B as first parent and H as second parent.
+# git-group-merge — group the commits since base B (up to H, default HEAD)
+# under a single merge commit with B as first parent and H as second.
 #
-# Equivalent to:
-#   H=$(git rev-parse HEAD); git reset --hard $B; git merge --no-ff $H
-# but without ever touching the index or working tree. Because B is an
-# ancestor of H, the merge tree is simply H's tree, so the commit is built
-# with `git commit-tree` and the branch ref is moved at the end.
+# The point is NOT to erase commits (a squash would); they stay reachable
+# through the second parent. The point is that `git log --first-parent`
+# then reads as one clean entry per group.
 #
-# Usage: git squash-merge <B> [H] [options]
+# Two shapes, neither of which touches the index or working tree:
+#
+#   B is an ancestor of H: the merge is trivially fast-forwardable, so the
+#   merged tree is exactly H's tree. The commit is built with
+#   `git commit-tree` — the whole thing is one command, no need to note H
+#   beforehand, nothing like `git reset --hard` is ever run.
+#
+#   B and H have diverged: it is an actual merge. `git merge-tree
+#   --write-tree` runs git's full merge machinery (ort, rename detection,
+#   multiple merge bases) entirely inside the object database. If the
+#   merge is clean, we get the tree with no checkout either.
+#
+# If a real merge conflicts, no tree exists yet, and *that* is the one
+# case that needs a working tree; the command refuses and points at
+# --checkout, which does the classic `git reset --hard B; git merge
+# --no-ff H` so you can resolve by hand.
+#
+# Usage: git group-merge <B> [H] [options]
 set -euo pipefail
 
-die() { echo "git-squash-merge: $*" >&2; exit 1; }
+NAME=git-group-merge
+die() { echo "$NAME: $*" >&2; exit 1; }
 
 usage() {
 	cat <<'EOF'
-usage: git squash-merge <B> [H] [options]
+usage: git group-merge <B> [H] [options]
 
-Create a merge commit that groups all commits after base <B> up to <H>
-(default: HEAD): parents are (<B>, <H>), tree is <H>'s tree. Equivalent to
-`git reset --hard <B> && git merge --no-ff <H>`, but the index and working
-tree are never touched; only the ref moves.
+Create a merge commit grouping all commits after <B> up to <H> (default:
+HEAD): first parent <B>, second parent <H>. The commits are kept, not
+squashed — this just gives `git log --first-parent` one node per group.
+
+If <B> is an ancestor of <H> the merge is trivial and its tree is H's
+tree. If they have diverged, an actual 3-way merge is computed via
+`git merge-tree`, still without touching the index or working tree. Only
+a *conflicting* merge needs a checkout (see --checkout).
 
 Arguments:
-  <B>              base commit (must be an ancestor of <H>)
-  <H>              head commit (default: HEAD)
+  <B>                    base commit (first parent)
+  <H>                    head commit (second parent; default: HEAD)
 
 Options:
-  -H <rev>         same as passing <H> as the second argument
-  -m <msg>         commit message (repeatable, like git commit)
-  -F <file>        read commit message from file ('-' for stdin)
-  -e               edit the message before creating the commit
-  -n, --no-update-ref
-                   only create the commit object, print its hash;
-                   do not move any ref
-  -h, --help       show this help
+  -H <rev>               same as passing <H> as the second argument
+  -m <msg>               commit message (repeatable, like git commit)
+  -F <file>              read commit message from file ('-' for stdin)
+  -e                     edit the message before creating the commit
+  -n, --no-update-ref    only create the commit object, print its hash;
+                         do not move any ref
+  -c, --checkout         classic flow: `git reset --hard <B>` followed by
+                         `git merge --no-ff <H>`; requires a clean index
+                         and working tree; leaves conflicts in the
+                         working tree for manual resolution
+  -h, --help             show this help
 
-If no -m/-F is given, the message defaults to what `git merge --no-ff`
-would write, plus a one-line list of the squashed commits — so you can
-amend it as usual (git commit --amend works safely afterwards since the
-index is untouched).
+Without -m/-F the message mimics `git merge --no-ff` plus a list of the
+grouped commits, so amending it afterwards (git commit --amend) works as
+usual and safely: the index is untouched, so an amend only rewrites the
+message.
+
+Requires git >= 2.38 (for `git merge-tree --write-tree`).
 EOF
 	exit 0
 }
@@ -51,6 +76,7 @@ declare -a msg_parts=()
 msg_file=""
 edit=0
 no_update=0
+checkout=0
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
@@ -63,6 +89,7 @@ while [[ $# -gt 0 ]]; do
 		--file=*) msg_file="${1#*=}"; shift ;;
 		-e|--edit) edit=1; shift ;;
 		-n|--no-update-ref) no_update=1; shift ;;
+		-c|--checkout) checkout=1; shift ;;
 		--) shift; [[ $# -eq 0 ]] || { base="$1"; shift; }; break ;;
 		-*) die "unknown option: $1" ;;
 		*)
@@ -75,19 +102,24 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -n "$base" ]] || usage
-
 [[ ${#msg_parts[@]} -eq 0 || -z "$msg_file" ]] || die "-m and -F are mutually exclusive"
+if (( checkout )); then
+	(( !no_update )) || die "-n and --checkout are mutually exclusive"
+	(( !edit )) || die "-e is not supported with --checkout"
+fi
 
 git rev-parse --git-dir >/dev/null 2>&1 || die "not a git repository"
+git rev-parse --verify -q HEAD >/dev/null || die "HEAD is unborn — nothing to group here"
+
+# true if the running git is at least $1 (no --compare-versions arg-order traps)
+git_at_least() { printf '%s\n%s\n' "$1" "$(git --version | awk '{print $3}')" | sort -V -C; }
 
 B=$(git rev-parse --verify "${base}^{commit}" 2>/dev/null) || die "not a valid commit: $base"
-[[ -n "$head_rev" ]] || head_rev="HEAD"
-H=$(git rev-parse --verify "${head_rev}^{commit}" 2>/dev/null) || die "not a valid commit: $head_rev"
-
-git merge-base --is-ancestor "$B" "$H" || die "$base is not an ancestor of $head_rev (nothing to squash, or wrong order?)"
+short_b=$(git rev-parse --short "$B")
+head_arg="$head_rev"
+[[ -n "$head_arg" ]] || head_arg="HEAD"
+H=$(git rev-parse --verify "${head_arg}^{commit}" 2>/dev/null) || die "not a valid commit: $head_arg"
 [[ "$B" != "$H" ]] || die "base and head are the same commit ($base)"
-
-n=$(git rev-list --count "$B..$H")
 
 # Refuse to run in the middle of another operation, like git merge would.
 git_dir=$(git rev-parse --absolute-git-dir)
@@ -95,21 +127,42 @@ for state in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do
 	[[ -e "$git_dir/$state" ]] && die "$state exists — finish the in-progress operation first"
 done
 
-TREE=$(git rev-parse "$H^{tree}")
+if git merge-base --is-ancestor "$H" "$B"; then
+	die "$head_arg ($H) is already contained in $base ($B) — nothing to group (Already up to date.)"
+fi
+
+n=$(git rev-list --count "$B..$H")
+(( n > 0 )) || die "no commits between $base and $head_arg"
+
+trivial=0
+git merge-base --is-ancestor "$B" "$H" && trivial=1
+
+# index and worktree match HEAD? (untracked files are harmless)
+working_clean() {
+	git update-index -q --refresh 2>/dev/null || true
+	git diff-files --quiet -- && git diff-index --cached --quiet HEAD --
+}
+
+# Describe the merge target the way git merge would: branch name if it is one.
+short_h=$(git rev-parse --short "$H")
+if git show-ref --verify --quiet "refs/heads/$head_arg"; then
+	what="branch '$head_arg'"
+else
+	what="commit '$short_h'"
+fi
+if ref=$(git symbolic-ref --quiet --short HEAD); then into="$ref"; else into="detached HEAD"; fi
 
 # Build the message.
 if [[ -n "$msg_file" ]]; then
-	if [[ "$msg_file" == "-" ]]; then message=$(cat) || true; else message=$(cat "$msg_file") || die "cannot read $msg_file"; fi
+	if [[ "$msg_file" == "-" ]]; then message=$(cat); else message=$(cat "$msg_file") || die "cannot read $msg_file"; fi
 	message=$(printf '%s\n' "$message" | git stripspace)
 elif [[ ${#msg_parts[@]} -gt 0 ]]; then
 	message=$(printf '%s\n\n' "${msg_parts[@]}" | git stripspace)
 else
-	short=$(git rev-parse --short "$H")
-	if ref=$(git symbolic-ref --quiet --short HEAD); then into="$ref"; else into="detached HEAD"; fi
 	message=$(
-		echo "Merge commit '$short' into $into"
+		echo "Merge $what into $into"
 		echo
-		echo "Squashed $n commits:"
+		echo "Grouped $n commits:"
 		git log --oneline --reverse --no-decorate "$B..$H" | sed 's/^/* /'
 	)
 fi
@@ -123,6 +176,43 @@ if (( edit )); then
 	message=$(cat "$tmp")
 fi
 
+# Classic flow: let git's own merge run, in the working tree.
+if (( checkout )); then
+	working_clean || die "--checkout requires a clean index and working tree (commit or stash first)"
+	git reset --hard -q "$B"
+	if git merge --no-ff -m "$message" "$H"; then
+		echo "group-merge: $n commits ($short_b..$short_h) -> merge commit $(git rev-parse --short HEAD)"
+		exit 0
+	else
+		echo "$NAME: conflicts left in the working tree — resolve them, then 'git commit'" >&2
+		exit 1
+	fi
+fi
+
+# Compute the merged tree without any checkout.
+if (( trivial )); then
+	TREE=$(git rev-parse "$H^{tree}")
+else
+	if ! git_at_least 2.38; then
+		die "diverged histories need git >= 2.38 for a checkout-free merge (or use --checkout)"
+	fi
+	mt_out=$(git merge-tree --write-tree "$B" "$H" 2>/dev/null) && mt_rc=0 || mt_rc=$?
+	case $mt_rc in
+		0) TREE=$mt_out ;;
+		1)	# nb: merge-tree exits 1 on conflicts, like the call above
+			names=$(git merge-tree --write-tree --name-only "$B" "$H" | tail -n +2 || true)
+			{
+				echo "$NAME: Can't do this without a checkout: the merge conflicts."
+				echo "Conflicted paths:"
+				sed 's/^/  /' <<<"$names"
+				echo "Re-run with --checkout to do the classic"
+				echo "'git reset --hard $base && git merge --no-ff $head_arg' and resolve by hand."
+			} >&2
+			exit 1 ;;
+		*) die "git merge-tree failed (rc $mt_rc)" ;;
+	esac
+fi
+
 commit=$(git commit-tree "$TREE" -p "$B" -p "$H" -m "$message")
 
 if (( no_update )); then
@@ -133,15 +223,24 @@ fi
 # Move the current branch (or HEAD if detached) to the new commit.
 # Old-value check: fails safely if something moved the ref under us.
 prev=$(git rev-parse HEAD)
+clean=1; working_clean || clean=0   # must sample BEFORE the ref moves
 if ref=$(git symbolic-ref HEAD 2>/dev/null); then
-	git update-ref -m "squash-merge: $B..$H" "$ref" "$commit" "$prev"
+	git update-ref -m "group-merge: $B..$H" "$ref" "$commit" "$prev"
 else
-	git update-ref -m "squash-merge: $B..$H" HEAD "$commit" "$prev"
+	git update-ref -m "group-merge: $B..$H" HEAD "$commit" "$prev"
 fi
+echo "group-merge: $n commits ($short_b..$short_h) -> merge commit $(git rev-parse --short "$commit")"
 
-short_b=$(git rev-parse --short "$B"); short_h=$(git rev-parse --short "$H")
-echo "squash-merge: $n commits ($short_b..$short_h) -> merge commit $(git rev-parse --short "$commit")"
-echo "working tree and index untouched; run 'git commit --amend' to rewrite the message"
-if [[ "$prev" != "$H" ]]; then
-	echo "note: H ($head_rev) was not the old HEAD ($prev) — your working tree still matches the old HEAD, not the new commit's tree"
+# Bring the working tree in line, but only when nothing can be lost:
+# if the tree changed and index/worktree were clean, reset --hard is safe.
+if [[ "$(git rev-parse "$commit^{tree}")" != "$(git rev-parse "$prev^{tree}")" ]]; then
+	if (( clean )); then
+		git reset --hard -q "$commit"
+		echo "working tree updated to the merged result"
+	else
+		echo "note: index/working tree were dirty; they still match $prev, not the new commit" >&2
+		echo "note: review with 'git status', sync with 'git reset --hard' when safe" >&2
+	fi
+else
+	echo "working tree and index untouched; run 'git commit --amend' to rewrite the message"
 fi

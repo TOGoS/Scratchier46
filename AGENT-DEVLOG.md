@@ -180,6 +180,8 @@ id3v2.<FRAME> plus id3.{title,artist,album,genre,track,year} aliases
   on all five frames, and Mulker_9 (ID3v1-tail-only) correctly yields
   no id3 keys -- pinned in RealCorpusTest as a no-false-positive guard.
 - 129 tests green.
+  (Correction 2026-12-01T14:35 - the commit message for 810154a says
+  "130 tests"; actual count is 129. Not amending per the no-rewrite rule.)
 
 ### Wrong turns kept
 

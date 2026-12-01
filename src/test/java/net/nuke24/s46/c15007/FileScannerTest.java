@@ -7,17 +7,16 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 
 import junit.framework.TestCase;
-import net.nuke24.s46.c15007.hash.BitprintDigest;
-import net.nuke24.s46.c15007.hash.BitprintScheme;
+import net.nuke24.s46.c15007.grok.GrokResults;
+import net.nuke24.s46.c15007.grok.Predicates;
 import net.nuke24.s46.c15007.sink.ByteSequence;
 import net.nuke24.s46.c15007.sink.ByteSink;
 import net.nuke24.s46.c15007.sink.DigestSink;
+import net.nuke24.s46.c15007.hash.BitprintDigest;
 
 /** The driver loop: block feeding, the single end marker, error behavior. */
 public class FileScannerTest extends TestCase {
@@ -78,7 +77,7 @@ public class FileScannerTest extends TestCase {
 	public void testFeedDeliversWholeStreamThenOneEof() throws IOException {
 		byte[] data = pseudoRandom(FileScanner.BLOCK_SIZE * 5 + 999);
 		Accumulator acc = new Accumulator();
-		FileScanner.feed(new ByteArrayInputStream(data), Arrays.asList(acc));
+		FileScanner.feed(new ByteArrayInputStream(data), acc);
 		assertTrue("multi-block stream should arrive in >1 chunk", acc.chunks > 1);
 		assertEquals(1, acc.eofs);
 		assertTrue(Arrays.equals(data, acc.out.toByteArray()));
@@ -86,7 +85,7 @@ public class FileScannerTest extends TestCase {
 	
 	public void testEmptyStreamStillTerminates() throws IOException {
 		Accumulator acc = new Accumulator();
-		FileScanner.feed(new ByteArrayInputStream(new byte[0]), Arrays.asList(acc));
+		FileScanner.feed(new ByteArrayInputStream(new byte[0]), acc);
 		assertEquals(0, acc.chunks);
 		assertEquals(1, acc.eofs);
 	}
@@ -95,46 +94,29 @@ public class FileScannerTest extends TestCase {
 		byte[] data = pseudoRandom(FileScanner.BLOCK_SIZE * 3);
 		Accumulator acc = new Accumulator();
 		try {
-			FileScanner.feed(new TruncatedStream(new ByteArrayInputStream(data), FileScanner.BLOCK_SIZE + 10), Arrays.asList(acc));
+			FileScanner.feed(new TruncatedStream(new ByteArrayInputStream(data), FileScanner.BLOCK_SIZE + 10), acc);
 			fail("should have propagated the IOException");
 		} catch (IOException expected) {}
 		assertEquals("failed stream must not deliver the end marker", 0, acc.eofs);
 		assertTrue("some data should have arrived before the failure", acc.chunks >= 1);
 	}
 	
-	public void testScanFileBitprintMatchesDirectDigestOracle() throws Exception {
-		// Oracle: run BitprintDigest straight over the whole file bytes.
-		// Subject-under-test here is the driver+sink chunking path, not the
-		// Tiger implementation (that has its own known-answer tests).
+	public void testBitprintAcrossBlocksMatchesWholeInputOracle() {
+		// Oracle: BitprintDigest over the whole array in one update().
+		// Subject: the chunked driver path through DigestSink. (Tiger
+		// correctness itself is HashKnownAnswersTest's problem.)
 		byte[] data = pseudoRandom(FileScanner.BLOCK_SIZE * 2 + 777);
 		BitprintDigest oracle = new BitprintDigest();
 		oracle.update(data);
-		String expected = BitprintScheme.instance.hashToUri(oracle.digest());
+		byte[] expected = oracle.digest();
 		
-		Path temp = Files.createTempFile("c15007-scan", ".bin");
+		GrokResults results = new GrokResults();
 		try {
-			Files.write(temp, data);
-			Map<String, String> results = new LinkedHashMap<String, String>();
-			FileScanner.scan(temp, Arrays.asList(
-				DigestSink.forScheme(BitprintScheme.instance, "bitprint", results)
-			));
-			assertEquals(expected, results.get("bitprint"));
-		} finally {
-			Files.deleteIfExists(temp);
-		}
-	}
-	
-	public void testScanMissingFileThrowsAndNeverTerminatesSinks() {
-		Accumulator acc = new Accumulator();
-		try {
-			FileScanner.scan(java.nio.file.Paths.get("/no/such/file-c15007"), Arrays.asList(acc));
-			fail("missing file should throw");
-		} catch (java.nio.file.NoSuchFileException expected) {
-			// Files.newInputStream signals absence with NoSuchFileException;
-			// the stream never started, so sinks must not have been terminated.
+			FileScanner.feed(new ByteArrayInputStream(data),
+				new DigestSink(new BitprintDigest(), Predicates.BITPRINT, results));
 		} catch (IOException e) {
-			fail("expected NoSuchFileException, got " + e);
+			fail(e.toString());
 		}
-		assertEquals(0, acc.eofs);
+		assertTrue(Arrays.equals(expected, results.value(Predicates.BITPRINT)));
 	}
 }

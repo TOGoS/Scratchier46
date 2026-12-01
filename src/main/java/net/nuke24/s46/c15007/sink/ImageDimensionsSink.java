@@ -1,15 +1,18 @@
 package net.nuke24.s46.c15007.sink;
 
-import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
+
+import net.nuke24.s46.c15007.grok.GrokResult;
+import net.nuke24.s46.c15007.grok.Predicates;
 
 /**
  * Dimensions for the common non-PNG raster formats: GIF, BMP, and JPEG.
  * (PNG dimensions come from {@link PngSink}, which parses deeper than
  * this sink does; input identifying itself as PNG is ignored here so the
- * two never write the same keys.)
+ * two never write the same predicates.)
  *
- * <p>Result keys on a hit: imageFormat ("gif"|"bmp"|"jpeg") and
+ * <p>Pushes, on a hit: imageFormat ("gif"|"bmp"|"jpeg") and
  * imageDimensions ("&lt;w&gt;px,&lt;h&gt;px"). Anything else produces
  * nothing, and the sink quits early once the leading bytes rule out
  * every supported signature.
@@ -37,9 +40,9 @@ public final class ImageDimensionsSink implements ByteSink {
 	private int collectNeed = 0, collectFilled = 0;
 	private long skipRemaining = 0;
 	
-	private final Map<String, String> results;
+	private final Consumer<GrokResult<?>> results;
 	
-	public ImageDimensionsSink(Map<String, String> results) {
+	public ImageDimensionsSink(Consumer<GrokResult<?>> results) {
 		this.results = results;
 	}
 	
@@ -97,19 +100,19 @@ public final class ImageDimensionsSink implements ByteSink {
 	}
 	
 	private void finishGif() {
-		results.put("imageFormat", "gif");
-		results.put("imageDimensions", le16(6) + "px," + le16(8) + "px");
+		results.accept(Predicates.IMAGE_FORMAT.result("gif"));
+		results.accept(Predicates.IMAGE_DIMENSIONS.result(le16(6) + "px," + le16(8) + "px"));
 		phase = DONE;
 	}
 	
 	private void finishBmp() {
 		long dibSize = le32(14) & 0xFFFFFFFFL;
 		if (dibSize == 12) { // classic BITMAPCOREHEADER: 16-bit dimensions
-			results.put("imageFormat", "bmp");
-			results.put("imageDimensions", le16(18) + "px," + le16(20) + "px");
+			results.accept(Predicates.IMAGE_FORMAT.result("bmp"));
+			results.accept(Predicates.IMAGE_DIMENSIONS.result(le16(18) + "px," + le16(20) + "px"));
 		} else if (dibSize >= 40) { // NT BITMAPINFOHEADER and later: 32-bit dimensions
-			results.put("imageFormat", "bmp");
-			results.put("imageDimensions", le32(18) + "px," + le32(22) + "px");
+			results.accept(Predicates.IMAGE_FORMAT.result("bmp"));
+			results.accept(Predicates.IMAGE_DIMENSIONS.result(le32(18) + "px," + le32(22) + "px"));
 		}
 	}
 	
@@ -168,8 +171,8 @@ public final class ImageDimensionsSink implements ByteSink {
 	private void parseSof() {
 		int height = (collect[3] & 0xFF) << 8 | collect[4] & 0xFF;
 		int width = (collect[5] & 0xFF) << 8 | collect[6] & 0xFF;
-		results.put("imageFormat", "jpeg");
-		results.put("imageDimensions", width + "px," + height + "px");
+		results.accept(Predicates.IMAGE_FORMAT.result("jpeg"));
+		results.accept(Predicates.IMAGE_DIMENSIONS.result(width + "px," + height + "px"));
 		phase = DONE;
 	}
 	

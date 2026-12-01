@@ -2,9 +2,13 @@ package net.nuke24.s46.c15007.sink;
 
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
+
+import net.nuke24.s46.c15007.grok.GrokResult;
+import net.nuke24.s46.c15007.grok.Predicates;
 
 /**
  * ID3v2 text-frame metadata for streams leading with an "ID3" header
@@ -14,34 +18,26 @@ import java.util.Optional;
  * region; extended headers and binary frames (APIC etc.) are skipped
  * by byte count without being stored.
  *
- * <p>Result keys: {@code id3v2.<FRAMEID>} per text frame (T*), plus
- * {@code id3.<friendly>} aliases for the common six (title, artist,
- * album, genre, track, year). Non-ID3 input yields nothing; a truncated
- * tag yields whatever frames completed.
+ * <p>Pushes one dynamic {@code id3v2.<FRAMEID>} predicate per distinct
+ * text frame (T*, literal string values), folded last-wins internally
+ * and flushed at end-of-input. The friendly {@code id3.title} style
+ * aliases are a presentation concern (see JsonRenderer). Non-ID3
+ * input yields nothing; a truncated tag yields whatever frames
+ * completed.
  *
  * <p>Skipped rather than trusted: frames bigger than {@link
  * #TEXT_FRAME_CAP}, and frames with grouping/compression/encryption
  * flags (their content isn't plain text anyway, and guessing wrong is
  * worse than saying nothing).
  *
- * <p>Unsynchronisation de-stuffing in one place: the spec says stuffed
- * zeros count toward every declared size (tag, ext header, frame), so
- * the filter decrements those counters when it drops a byte.
+ * <p>Unsynchronisation de-stuffing is in one place: the spec says
+ * stuffed zeros count toward every declared size (tag, ext header,
+ * frame), so the filter decrements those counters when it drops one.
  */
 public final class Id3v2Sink implements ByteSink {
 	public static final int TEXT_FRAME_CAP = 64 * 1024;
 	
 	private static final int HEAD = 0, EXT_LEN = 1, EXT_SKIP = 2, FID = 3, FSZ = 4, FFL = 5, BODY = 6, SKIP = 7, DEAD = 8;
-	
-	private static final Map<String, String> FRIENDLY = new HashMap<String, String>();
-	static {
-		FRIENDLY.put("TT2", "id3.title"); FRIENDLY.put("TIT2", "id3.title");
-		FRIENDLY.put("TP1", "id3.artist"); FRIENDLY.put("TPE1", "id3.artist");
-		FRIENDLY.put("TAL", "id3.album"); FRIENDLY.put("TALB", "id3.album");
-		FRIENDLY.put("TCO", "id3.genre"); FRIENDLY.put("TCON", "id3.genre");
-		FRIENDLY.put("TRK", "id3.track"); FRIENDLY.put("TRCK", "id3.track");
-		FRIENDLY.put("TYE", "id3.year"); FRIENDLY.put("TYER", "id3.year"); FRIENDLY.put("TDRC", "id3.year");
-	}
 	
 	private int state = HEAD;
 	private final byte[] head = new byte[10];
@@ -75,14 +71,21 @@ public final class Id3v2Sink implements ByteSink {
 	private int dliRemaining = 0;    // data-length-indicator bytes still to discard
 	private boolean prevWasFF = false;
 	
-	private final Map<String, String> results;
+	private final Map<String, String> frames = new LinkedHashMap<String, String>(); // fold last-wins
+	private final Consumer<GrokResult<?>> results;
 	
-	public Id3v2Sink(Map<String, String> results) {
+	public Id3v2Sink(Consumer<GrokResult<?>> results) {
 		this.results = results;
 	}
 	
 	public @Override void accept(Optional<ByteSequence> item) {
-		if (!item.isPresent()) return; // frames finalize eagerly; EOF truncates silently
+		if (!item.isPresent()) {
+			// Even if parsing hit DEAD (tag exhausted its declared size on a
+			// frame boundary -- the common clean end), frames collected so
+			// far must still flush.
+			flushFrames();
+			return;
+		}
 		if (state == DEAD) return;
 		ByteSequence chunk = item.get();
 		final byte[] a = chunk.array();
@@ -91,6 +94,13 @@ public final class Id3v2Sink implements ByteSink {
 		while (pos < end && state != DEAD) {
 			step(a[pos++] & 0xFF);
 		}
+	}
+	
+	private void flushFrames() {
+		for (Map.Entry<String, String> frame : frames.entrySet()) {
+			results.accept(Predicates.id3v2Frame(frame.getKey()).result(frame.getValue()));
+		}
+		frames.clear();
 	}
 	
 	private void step(int raw) {
@@ -301,9 +311,7 @@ public final class Id3v2Sink implements ByteSink {
 		int enc = body[0] & 0xFF;
 		String value = decodeText(body, 1, bodyFilled, enc);
 		if (value == null || value.isEmpty()) return;
-		results.put("id3v2." + frameId, value);
-		String alias = FRIENDLY.get(frameId);
-		if (alias != null) results.put(alias, value);
+		frames.put(frameId, value); // last-wins fold within the sink; flushed at EOF
 	}
 	
 	private static String decodeText(byte[] b, int from, int len, int enc) {

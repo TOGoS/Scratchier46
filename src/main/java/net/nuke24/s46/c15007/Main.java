@@ -16,25 +16,29 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
-import net.nuke24.s46.c15007.sink.ByteSink;
-import net.nuke24.s46.c15007.sink.FileContext;
+import net.nuke24.s46.c15007.grok.Grokker;
+import net.nuke24.s46.c15007.grok.Scan;
+import net.nuke24.s46.c15007.grok.Scan.ScanResult;
+import net.nuke24.s46.c15007.output.JsonRenderer;
 import net.nuke24.s46.c15007.util.JsonLines;
 
 /**
  * CLI: scan each given file (or each file under each given directory,
- * recursively) once through the selected extractors; print one JSON
+ * recursively) once through the selected grokkers; print one JSON
  * object per file, as JSON-lines, to stdout.
+ *
+ * <p>Every field comes from the SAME path a library caller uses:
+ * {@link Scan#grokFile} to collect typed {@code GrokResults}, and
+ * {@link JsonRenderer#render} to spell them as predicate-URI keys with
+ * {@code |encoding} annotations. Main adds only the {@code sourceUri}
+ * header field and the per-file {@code error} fallback.
  *
  * <p>Usage: {@code scan [options] path...}
  * <ul>
- *   <li>{@code --extractors=name,name} -- default: all</li>
- *   <li>{@code --jobs=N} -- file-level parallelism; 1 (default) keeps
- *       output in path order, N>1 emits in completion order</li>
+ *   <li>{@code --extractors=name,name} -- which grokkers to run (default: all)</li>
+ *   <li>{@code --jobs=N} -- file-level parallelism; 1 (default) keeps output
+ *       in path order, N>1 emits in completion order</li>
  * </ul>
- *
- * <p>A file that fails to open/scan mid-way produces
- * {@code {"file":...,"error":...}} instead of properties, and sets exit
- * code 1. Usage errors exit with code 2.
  */
 public final class Main {
 	public static void main(String[] args) throws Exception {
@@ -70,15 +74,11 @@ public final class Main {
 		}
 		if (jobs < 1) jobs = 1;
 		
-		List<Extractors.Entry> selected;
+		final Grokker grokker;
 		try {
-			selected = Extractors.select(extractorNames);
+			grokker = Extractors.select(extractorNames);
 		} catch (IllegalArgumentException e) {
 			err.println(e.getMessage());
-			return 2;
-		}
-		if (selected.isEmpty()) {
-			err.println("No extractors selected (known: " + Extractors.names() + ")");
 			return 2;
 		}
 		
@@ -93,19 +93,14 @@ public final class Main {
 			}
 		}
 		
-		// Parallelism is per-file; each file's sinks run inline in its task.
 		ExecutorService pool = jobs == 1 ? null : Executors.newFixedThreadPool(jobs);
 		final AtomicInteger errorCount = new AtomicInteger();
 		for (final Path file : files) {
-			final List<Extractors.Entry> extractorList = selected;
 			Runnable task = () -> {
-				if (!scanAndPrint(file, extractorList, out)) errorCount.incrementAndGet();
+				if (!scanAndPrint(file, grokker, out)) errorCount.incrementAndGet();
 			};
-			if (pool == null) {
-				task.run();
-			} else {
-				pool.submit(task);
-			}
+			if (pool == null) task.run();
+			else pool.submit(task);
 		}
 		if (pool != null) {
 			pool.shutdown();
@@ -116,25 +111,13 @@ public final class Main {
 	
 	private static final Object outLock = new Object();
 	
-	private static boolean scanAndPrint(Path file, List<Extractors.Entry> extractors, PrintStream out) {
+	private static boolean scanAndPrint(Path file, Grokker grokker, PrintStream out) {
 		Map<String, String> record = new LinkedHashMap<String, String>();
-		record.put("sourceUri", sourceUriOf(file));
+		record.put("sourceUri", Scan.sourceUriOf(file).toString());
 		boolean ok = true;
 		try {
-			long size;
-			try {
-				size = Files.size(file);
-			} catch (IOException e) {
-				size = -1;
-			}
-			FileContext context = new FileContext(file, size);
-			Map<String, String> results = new LinkedHashMap<String, String>();
-			List<ByteSink> sinks = new ArrayList<ByteSink>();
-			for (Extractors.Entry entry : extractors) {
-				sinks.add(entry.factory.create(results, context));
-			}
-			FileScanner.scan(file, sinks);
-			record.putAll(results);
+			ScanResult result = Scan.grokFile(file, grokker);
+			record.putAll(JsonRenderer.render(result.results));
 		} catch (Exception e) {
 			record.put("error", e.getClass().getSimpleName() + ": " + e.getMessage());
 			ok = false;
@@ -145,26 +128,7 @@ public final class Main {
 		return ok;
 	}
 	
-	/**
-	 * A `file:` URI for the scanned path. We emit a URI rather than the raw
-	 * path so the field is honestly a reference to the *source* (resolvable,
-	 * location-flavoured) and so that future non-file inputs -- http URIs,
-	 * bitprint URNs, pipes -- slot into the same `sourceUri` column.
-	 * Path.toUri yields an absolute file: URI (relative paths resolved
-	 * against the CWD, no link-following that could fail on absent files);
-	 * the fallback keeps us honest if an exotic provider balks.
-	 */
-	static String sourceUriOf(Path path) {
-		try {
-			return path.toUri().toString();
-		} catch (RuntimeException e) {
-			return path.toAbsolutePath().toUri().toString();
-		}
-	}
-	
-	private static String knownNames() { return Extractors.names(); }
-	
 	private static void usage(PrintStream err) {
-		err.println("usage: scan [--extractors=" + knownNames() + "|all] [--jobs=N] path...");
+		err.println("usage: scan [--extractors=" + Extractors.names() + "|all] [--jobs=N] path...");
 	}
 }

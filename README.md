@@ -30,28 +30,39 @@ resolved, spaces percent-encoded; a future non-file input would
 occupy the same field with the same meaning). A file that fails to
 scan emits `{"sourceUri":...,"error":...}` instead of its properties.
 
-Current extractors: bitprint, sha1, md5, gitobject, crc32 (+ the
-`sfv` signed-decimal rendering), inetChecksum, first16, last16,
-formatLine (`#format` URI / shebang / `%PDF-`), png (dimensions +
-tEXt/zTXt/iTXt comments), imageDimensions (GIF/BMP/JPEG), id3v2 (text
-frames + friendly aliases). More land as needed; FLAC/OGG metadata and
-PDF fields are natural next additions.
+Current extractors (CLI selectors): bitprint, sha1, md5, gitobject,
+crc32, inetChecksum, first16, last16, formatLine (`#format` URI /
+shebang / `%PDF-`), png (dimensions + tEXt/zTXt/iTXt comments),
+imageDimensions (GIF/BMP/JPEG), id3v2 (text frames). More land as
+needed; FLAC/OGG metadata and PDF fields are natural next additions.
 
 ## Output property naming
 
-Keys carry their representation where that's not already obvious:
+Each record's first key is `sourceUri`. Everything else is keyed by a
+**predicate URI**: "what is X of the thing" -- X is the key, the value
+is the thing itself in its most natural Java representation (raw digest
+bytes, a number, a literal string). Keys live in a dated tag namespace,
+e.g. `tag:nuke24.net,2026-12:s46.c15007.bitprint`.
 
-- URI/URN-shaped values end in `Uri`/`Urn`: `bitprintUrn`, `sha1Urn`,
-  `gitObjectUri`, and (when present) `formatUri` -- the suffix marks
-  that the value is a self-identifying URI, not bare bytes.
-- Hex encodings of byte sequences or numbers end in `Hex`: `md5Hex`,
-  `crc32Hex`, `inetChecksumHex`, `first16Hex`, `last16Hex`.
-- Plain literals take no suffix: `shebang`, `formatLine`, `imageFormat`,
-  `pdfVersion`, `pngComment`, `pngText.*`, `id3v2.*`, `id3.*`.
-- A few are self-describing or convention-bound: `sfv` is the CRC-32
-  as signed decimal (some .sfv writers' style; classic QuickSFV .sfv
-  hex lines match `crc32Hex` directly), and `imageDimensions` is
-  `"&lt;width&gt;px,&lt;height&gt;px"`.
+When a value's natural type needs an encoding to be textual, the key
+carries a URI-like `|<encoding>` annotation rather than a glommed-on
+suffix:
+
+```
+"tag:nuke24.net,2026-12:s46.c15007.sha1Digest|hex": "a9993e..."
+```
+
+One predicate may fan out to several encodings. `crc32` yields both
+`crc32|hex` (what classic QuickSFV `.sfv` lines record) and
+`crc32|signedDecimal` (the variant some `.sfv` writers emit) from a
+single computed value. Literal-valued predicates -- `shebang`,
+`imageFormat`, `pngText.*`, `id3v2.*` -- need no annotation, and
+`imageDimensions` rides as the self-describing `"<w>px,<h>px"`.
+
+Crucially, sinks push bare predicates and typed values; all naming and
+encoding lives in `output/JsonRenderer.java`. A future packed-octet
+format consumes that same typed bag, so nothing about the extraction
+layer changes when we add one.
 
 ## Development
 

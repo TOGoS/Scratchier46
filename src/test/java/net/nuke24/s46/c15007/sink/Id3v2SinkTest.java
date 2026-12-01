@@ -3,11 +3,11 @@ package net.nuke24.s46.c15007.sink;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Optional;
 
 import junit.framework.TestCase;
+import net.nuke24.s46.c15007.grok.GrokResults;
+import net.nuke24.s46.c15007.grok.Predicates;
 
 /** ID3v2.2/2.3/2.4 text frames, unsync de-stuffing, flags, and robustness. */
 public class Id3v2SinkTest extends TestCase {
@@ -67,8 +67,8 @@ public class Id3v2SinkTest extends TestCase {
 		return full;
 	}
 	
-	private static Map<String, String> scan(byte[] data, int chunkSize) {
-		Map<String, String> results = new LinkedHashMap<String, String>();
+	private static GrokResults scan(byte[] data, int chunkSize) {
+		GrokResults results = new GrokResults();
 		ByteSink sink = new Id3v2Sink(results);
 		ByteSequence window = new ByteSequence();
 		for (int off = 0; off < data.length; off += chunkSize) {
@@ -83,7 +83,7 @@ public class Id3v2SinkTest extends TestCase {
 	// ---- tests ----
 	
 	public void testNotId3() {
-		assertTrue(scan("abcdefgh".getBytes(StandardCharsets.US_ASCII), 4).isEmpty());
+		assertTrue(scan("abcdefgh".getBytes(StandardCharsets.US_ASCII), 4).asMap().isEmpty());
 	}
 	
 	public void testV23Latin1FramesAndAliases() {
@@ -92,11 +92,12 @@ public class Id3v2SinkTest extends TestCase {
 			frame(3, "TPE1", 0, textContent(0, "Tester", true)),
 			frame(3, "TRCK", 0, textContent(0, "4/12", true))
 		);
-		Map<String, String> r = scan(t, 4096);
-		assertEquals("Test Title", r.get("id3v2.TIT2"));
-		assertEquals("Test Title", r.get("id3.title"));
-		assertEquals("Tester", r.get("id3.artist"));
-		assertEquals("4/12", r.get("id3.track"));
+		GrokResults r = scan(t, 4096);
+		assertEquals("Test Title", r.value(Predicates.id3v2Frame("TIT2")));
+		assertEquals("Tester", r.value(Predicates.id3v2Frame("TPE1")));
+		assertEquals("4/12", r.value(Predicates.id3v2Frame("TRCK")));
+		// friendly id3.* spellings are the renderer's business, not pushes:
+		assertEquals(null, r.value(Predicates.id3Friendly("title")));
 	}
 	
 	public void testV24Utf8Synchsafe() {
@@ -104,9 +105,9 @@ public class Id3v2SinkTest extends TestCase {
 			frame(4, "TIT2", 0, textContent(3, "caf\u00e9 \u2603 utf8", true)),
 			frame(4, "TDRC", 0, textContent(3, "2022-10-08", true))
 		);
-		Map<String, String> r = scan(t, 9);
-		assertEquals("caf\u00e9 \u2603 utf8", r.get("id3v2.TIT2"));
-		assertEquals("2022-10-08", r.get("id3.year"));
+		GrokResults r = scan(t, 9);
+		assertEquals("caf\u00e9 \u2603 utf8", r.value(Predicates.id3v2Frame("TIT2")));
+		assertEquals("2022-10-08", r.value(Predicates.id3v2Frame("TDRC")));
 	}
 	
 	public void testV22ThreeCharIds() {
@@ -114,10 +115,9 @@ public class Id3v2SinkTest extends TestCase {
 			frame(2, "TT2", 0, textContent(0, "old school", true)),
 			frame(2, "TP1", 0, textContent(0, "OG", true))
 		);
-		Map<String, String> r = scan(t, 5);
-		assertEquals("old school", r.get("id3v2.TT2"));
-		assertEquals("old school", r.get("id3.title"));
-		assertEquals("OG", r.get("id3.artist"));
+		GrokResults r = scan(t, 5);
+		assertEquals("old school", r.value(Predicates.id3v2Frame("TT2")));
+		assertEquals("OG", r.value(Predicates.id3v2Frame("TP1")));
 	}
 	
 	public void testUtf16BomEncoding() {
@@ -135,7 +135,7 @@ public class Id3v2SinkTest extends TestCase {
 			bommed = out.toByteArray();
 		}
 		byte[] t = tag(3, 0, frame(3, "TIT2", 0, bommed));
-		assertEquals("wide", scan(t, 7).get("id3.title"));
+		assertEquals("wide", scan(t, 7).value(Predicates.id3v2Frame("TIT2")));
 	}
 	
 	public void testPaddingStopsParsing() {
@@ -145,8 +145,8 @@ public class Id3v2SinkTest extends TestCase {
 		byte[] pad = new byte[16]; // zeros
 		frames.write(pad, 0, pad.length);
 		byte[] t = tag(3, 0, frames.toByteArray());
-		Map<String, String> r = scan(t, 6);
-		assertEquals("Padded Album", r.get("id3.album"));
+		GrokResults r = scan(t, 6);
+		assertEquals("Padded Album", r.value(Predicates.id3v2Frame("TALB")));
 	}
 	
 	public void testWholeTagUnsyncDestuffsContentAndHeaders() {
@@ -173,8 +173,8 @@ public class Id3v2SinkTest extends TestCase {
 		fr.write(0); fr.write(0);
 		fr.write(st, 0, st.length);
 		byte[] full = tag(3, 0x80, fr.toByteArray());
-		Map<String, String> r = scan(full, 3);
-		assertEquals("x\u00FFy", r.get("id3v2.TIT2")); // latin-1: 0xFF is ÿ
+		GrokResults r = scan(full, 3);
+		assertEquals("x\u00FFy", r.value(Predicates.id3v2Frame("TIT2"))); // latin-1: 0xFF is ÿ
 	}
 	
 	public void testV24FrameLevelUnsyncAndDli() {
@@ -190,8 +190,8 @@ public class Id3v2SinkTest extends TestCase {
 		content.write(stuffed, 0, stuffed.length);
 		byte[] body = content.toByteArray();
 		byte[] t = tag(4, 0, frame(4, "TIT2", 0x0004 | 0x0002, body)); // unsync + DLI
-		Map<String, String> r = scan(t, 4);
-		assertEquals("a\uFFFDb", r.get("id3v2.TIT2"));
+		GrokResults r = scan(t, 4);
+		assertEquals("a\uFFFDb", r.value(Predicates.id3v2Frame("TIT2")));
 	}
 	
 	public void testBinaryFrameSkippedTextStillFound() {
@@ -201,9 +201,9 @@ public class Id3v2SinkTest extends TestCase {
 			frame(3, "APIC", 0, apic),
 			frame(3, "TIT2", 0, textContent(0, "after art", true))
 		);
-		Map<String, String> r = scan(t, 512);
-		assertEquals("after art", r.get("id3.title"));
-		assertEquals(null, r.get("id3v2.APIC"));
+		GrokResults r = scan(t, 512);
+		assertEquals("after art", r.value(Predicates.id3v2Frame("TIT2")));
+		assertEquals(null, r.value(Predicates.id3v2Frame("APIC")));
 	}
 	
 	public void testEncryptedFlagSkipsFrameButParsingContinues() {
@@ -211,14 +211,14 @@ public class Id3v2SinkTest extends TestCase {
 			frame(4, "TIT2", 0x4000, textContent(3, "secret", true)), // encrypted flag
 			frame(4, "TPE1", 0, textContent(3, "visible", true))
 		);
-		Map<String, String> r = scan(t, 11);
-		assertEquals(null, r.get("id3v2.TIT2"));
-		assertEquals("visible", r.get("id3.artist"));
+		GrokResults r = scan(t, 11);
+		assertEquals(null, r.value(Predicates.id3v2Frame("TIT2")));
+		assertEquals("visible", r.value(Predicates.id3v2Frame("TPE1")));
 	}
 	
 	public void testUnsupportedVersionDies() {
 		byte[] t = new byte[] {'I', 'D', '3', 1, 0, 0, 0, 0, 0, 10}; // v2.1-era version byte: unsupported
-		assertTrue(scan(t, 4).isEmpty());
+		assertTrue(scan(t, 4).asMap().isEmpty());
 	}
 	
 	public void testTruncatedTagYieldsCompletedFrames() {
@@ -227,9 +227,9 @@ public class Id3v2SinkTest extends TestCase {
 			frame(3, "TALB", 0, textContent(0, "cut off", true))
 		);
 		byte[] cut = Arrays.copyOf(t, t.length - 3);
-		Map<String, String> r = scan(cut, 5);
-		assertEquals("complete", r.get("id3.title"));
-		assertEquals(null, r.get("id3.album"));
+		GrokResults r = scan(cut, 5);
+		assertEquals("complete", r.value(Predicates.id3v2Frame("TIT2")));
+		assertEquals(null, r.value(Predicates.id3v2Frame("TALB")));
 	}
 	
 	public void testByteAtATimeParity() {
@@ -237,6 +237,6 @@ public class Id3v2SinkTest extends TestCase {
 			frame(4, "TIT2", 0, textContent(3, "parity", true)),
 			frame(4, "TCON", 0, textContent(3, "Synthwave", true))
 		);
-		assertEquals(scan(t, 4096), scan(t, 1));
+		assertEquals(scan(t, 4096).asMap(), scan(t, 1).asMap());
 	}
 }

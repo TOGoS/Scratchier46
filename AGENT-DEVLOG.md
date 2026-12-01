@@ -274,6 +274,87 @@ split (selector name vs property name) is now visible in
 
 132 tests green after the rename sweep.
 
+## 2026-12-01T17 - Library-shaped core: Grokker, predicate URIs, typed results - Spiker Qwen (Qwen3.8 Flash)
+
+The design conversation (architect + me) landed on a new result model;
+this entry records the final shape and the traps hit implementing it.
+
+### What changed
+
+- `grok/` package: `Grokker` =
+  `(ScanContext, Consumer<GrokResult<?>>) -> ByteSink`, closed under
+  composition via `Grokkers.all`; `Scan.grok(in, ctx, grokker)` is THE
+  entry point (grokFile is path -> (stream, ctx) construction, not a
+  second front door -- architect: "no facades"). `ScanContext
+  {sourceUri, size}` replaces FileContext (whose path field no sink
+  ever used).
+- `GrokResultKey<V>`: predicate URIs in
+  `tag:nuke24.net,2026-12:s46.c15007.` (dated-tag naming per TSoft40),
+  type-token'd; `key.result(value)` throws on runtime type mismatch,
+  correctly-typed misuse doesn't compile. Dynamic keys (pngText.*,
+  id3v2.*) are minted by sinks -- this is what the enum-based sketch
+  couldn't do.
+- `GrokResults` bag: LinkedHashMap-backed, Consumer-compatible,
+  duplicate predicate = throw.
+- `output/JsonRenderer`: the ONLY place wire names exist. Table of
+  (predicate, |encoding, encoder); crc32 fans to `|hex` +
+  `|signedDecimal` (retires the two-factories Crc32Sink hack AND the
+  `sfv` registry entry -- one value, two spellings); id3 friendly
+  aliases + pngComment alias are fan-outs here, not pushes; sink-order
+  accidents replaced by table order, then dynamic families.
+- Digest values are raw bytes end-to-end; BitprintScheme/SHA1Scheme
+  demoted from sink constructor args to renderer table entries;
+  DigestSink lost its renderer parameter entirely. This is the packed-
+  octet door, now actually open.
+
+### Traps hit
+
+- **DEAD-before-flush**: folding results internally and flushing on
+  EOF interacts with early-`state == DEAD` guards: an ID3 tag whose
+  last frame exactly consumes the declared tag size sets DEAD in
+  finishFrame(), then `accept(empty)` returned at the DEAD guard and
+  the flush never ran -- every ID3 test went null. Fix: EOF branch
+  (flush) checked BEFORE the DEAD guard, in both Id3v2Sink and PngSink
+  (which had the same latent shape; its old eager-put code masked it).
+  General lesson: when sinks defer emission to EOF, DEAD is not a
+  reason to skip the emission.
+- A sed-style test transformation chained `.isEmpty());` ->
+  `.asMap().isEmpty());` across whole files and silently rewrote a
+  few assertions it never meant to touch; caught by reading the two
+  stragglers' lines (`r.get(...)`) rather than trusting the sweep.
+  Bulk text surgery over generated test edits needs an eyeball pass.
+- The friendly-alias assertions sed'd INTO the sink tests
+  (id3Friendly(...)) asserted renderer behavior at the sink level --
+  inverted expectations; the sink tests now check `id3v2.TIT2`
+  presence/absence, and aliases belong to JsonRendererTest. There they
+  are, green: 150 tests.
+- ScanTest carried over a `0xcbf4326`-style check value for the wrong
+  input ("123456789" vs "Hello, world!") -- recomputed from python
+  rather than my memory, twice, because the first replaceAll matched
+  only one of the two copies (different variable names).
+
+### Decisions (architect's, recorded)
+
+- Predicate URIs over key-enum; `URN < URI < ref` connotation ladder
+  justifies `|urn` on the bitprint/sha1 renderings.
+- Duplicate predicate push: throw, "for implementation simplicity, not
+  on principle".
+- Dimensions: width+height always travel together => one GrokResult,
+  self-describing "128px,128px" string, no |encoding needed.
+- Presentation may throw on type disagreements (Map handed to a
+  byte[]-expecting encoder); unknown predicates with String values
+  render under their own URI (self-describing names pay rent); unknown
+  typed predicates throw.
+
+### Post-cooking consistency tweaks
+
+- `select()` now dedupes repeated names and follows request order
+  (registry-order doc was a lie); output ordering is the renderer's
+  table anyway.
+- README/AGENTS.md rewritten around the predicate model; `make demo`
+  shows full predicate-URI lines.
+
+
 
 
 

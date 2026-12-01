@@ -1,24 +1,26 @@
 package net.nuke24.s46.c15007.sink;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
+
+import net.nuke24.s46.c15007.grok.GrokResult;
+import net.nuke24.s46.c15007.grok.Predicates;
 
 /**
  * Sniffs the head of the stream for a format-identifying line: the
  * "#format &lt;uri&gt;" first line of TOGoS hash-formats (TEF, TOGETLTSV,
  * TSVFileManifestV1...; see TSoft40 README), a "#!" shebang, or the
- * "%PDF-" magic (which is the binary-format analogue of a first-line
- * format marker).
+ * "%PDF-" magic (the binary-format analogue of a first-line marker).
  *
  * <p>Only the first line is consulted, matching the convention that
- * such markers must appear at the very start ("#!"-followed-by-a-space
- * is a comment, and "# format" likewise). A UTF-8 BOM is skipped; if no
- * newline is found within the sniff cap, no line is assumed (a first
- * "line" of 4 KiB of binary is not a format marker).
+ * such markers appear at the very start ("#!"-followed-by-space and
+ * "# format" are comments). A UTF-8 BOM is skipped; if the sniff cap
+ * fills without a newline, no line is assumed (4 KiB of binary is not
+ * a format marker).
  *
- * <p>Properties: formatLine (the whole line) and formatUri for hash-
- * formats; shebang (the whole line, "#!" included) for scripts;
+ * <p>Pushes (all literal strings, so no encoding annotation needed):
+ * formatLine + formatUri for hash-formats, shebang for scripts,
  * pdfVersion for PDFs.
  */
 public final class FormatLineSink implements ByteSink {
@@ -27,9 +29,9 @@ public final class FormatLineSink implements ByteSink {
 	private final byte[] head = new byte[SNIFF_CAP];
 	private int filled = 0;
 	private boolean fullHead = false;
-	private final Map<String, String> results;
+	private final Consumer<GrokResult<?>> results;
 	
-	public FormatLineSink(Map<String, String> results) {
+	public FormatLineSink(Consumer<GrokResult<?>> results) {
 		this.results = results;
 	}
 	
@@ -56,7 +58,8 @@ public final class FormatLineSink implements ByteSink {
 		if (len >= 5 && new String(bytes, 0, 5, StandardCharsets.US_ASCII).equals("%PDF-")) {
 			int nl = indexOfNewline(bytes, len);
 			int end = nl >= 0 ? nl : Math.min(len, 5 + 8);
-			results.put("pdfVersion", new String(bytes, 5, end - 5, StandardCharsets.US_ASCII));
+			results.accept(Predicates.PDF_VERSION.result(
+				new String(bytes, 5, end - 5, StandardCharsets.US_ASCII)));
 			return;
 		}
 		int nl = indexOfNewline(bytes, len);
@@ -71,10 +74,10 @@ public final class FormatLineSink implements ByteSink {
 		String line = new String(bytes, 0, nl, StandardCharsets.UTF_8);
 		if (line.endsWith("\r")) line = line.substring(0, line.length() - 1);
 		if (line.startsWith("#format ")) {
-			results.put("formatLine", line);
-			results.put("formatUri", line.substring("#format ".length()).trim());
+			results.accept(Predicates.FORMAT_LINE.result(line));
+			results.accept(Predicates.FORMAT_URI.result(line.substring("#format ".length()).trim()));
 		} else if (line.startsWith("#!")) {
-			results.put("shebang", line);
+			results.accept(Predicates.SHEBANG.result(line));
 		}
 	}
 	

@@ -4,14 +4,15 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.zip.CRC32;
 import java.util.zip.Deflater;
 
 import junit.framework.TestCase;
+import net.nuke24.s46.c15007.grok.GrokResultKey;
+import net.nuke24.s46.c15007.grok.GrokResults;
+import net.nuke24.s46.c15007.grok.Predicates;
 
 /** The PNG chunk-walker: IHDR dims, tEXt/zTXt/iTXt comments, robustness. */
 public class PngSinkTest extends TestCase {
@@ -55,8 +56,8 @@ public class PngSinkTest extends TestCase {
 		return out.toByteArray();
 	}
 	
-	private static Map<String, String> scan(byte[] png, int chunkSize) {
-		Map<String, String> results = new LinkedHashMap<String, String>();
+	private static GrokResults scan(byte[] png, int chunkSize) {
+		GrokResults results = new GrokResults();
 		ByteSink sink = new PngSink(results);
 		ByteSequence window = new ByteSequence();
 		for (int off = 0; off < png.length; off += chunkSize) {
@@ -68,24 +69,28 @@ public class PngSinkTest extends TestCase {
 		return results;
 	}
 	
+	private static GrokResultKey<String> pngText(String keyword) {
+		return Predicates.pngText(keyword);
+	}
+	
 	// -- tests --
 	
 	public void testNonPngProducesNothing() {
-		assertTrue(scan(ascii("RIFFjunkjunknot a png at all, is it?"), 4).isEmpty());
+		assertTrue(scan(ascii("RIFFjunkjunknot a png at all, is it?"), 4).asMap().isEmpty());
 	}
 	
 	public void testTruncatedSignatureProducesNothing() {
-		assertTrue(scan(Arrays.copyOf(SIGNATURE, 5), 4).isEmpty());
+		assertTrue(scan(Arrays.copyOf(SIGNATURE, 5), 4).asMap().isEmpty());
 	}
 	
 	public void testIhdrDimensions() {
 		byte[] png = concat(Arrays.asList(SIGNATURE, chunk("IHDR", ihdr(640, 480)), chunk("IEND", new byte[0])));
-		Map<String, String> r = scan(png, 4096);
-		assertEquals("png", r.get("imageFormat"));
-		assertEquals("640px,480px", r.get("imageDimensions"));
+		GrokResults r = scan(png, 4096);
+		assertEquals("png", r.value(Predicates.IMAGE_FORMAT));
+		assertEquals("640px,480px", r.value(Predicates.IMAGE_DIMENSIONS));
 	}
 	
-	public void testTextComment() {
+	public void testTextChunks() {
 		byte[] png = concat(Arrays.asList(
 			SIGNATURE,
 			chunk("IHDR", ihdr(2, 3)),
@@ -93,11 +98,23 @@ public class PngSinkTest extends TestCase {
 			chunk("tEXt", concat(Arrays.asList(ascii("Author"), new byte[] {0}, ascii("Spiker Qwen")))),
 			chunk("IEND", new byte[0])
 		));
-		Map<String, String> r = scan(png, 7);
-		assertEquals("made by tests", r.get("pngComment"));
-		assertEquals("made by tests", r.get("pngText.Comment"));
-		assertEquals("Spiker Qwen", r.get("pngText.Author"));
-		assertEquals("2px,3px", r.get("imageDimensions"));
+		GrokResults r = scan(png, 7);
+		assertEquals("made by tests", r.value(pngText("Comment")));
+		assertEquals("Spiker Qwen", r.value(pngText("Author")));
+		assertEquals("2px,3px", r.value(Predicates.IMAGE_DIMENSIONS));
+		// the pngComment convenience is presentation-side, not a pushed predicate:
+		assertEquals(null, r.value(Predicates.PNG_COMMENT));
+	}
+	
+	public void testRepeatedKeywordFoldsLastWins() {
+		byte[] png = concat(Arrays.asList(
+			SIGNATURE, chunk("IHDR", ihdr(1, 1)),
+			chunk("tEXt", concat(Arrays.asList(ascii("Author"), new byte[] {0}, ascii("first")))),
+			chunk("tEXt", concat(Arrays.asList(ascii("Author"), new byte[] {0}, ascii("second")))),
+			chunk("IEND", new byte[0])
+		));
+		GrokResults r = scan(png, 6); // would throw on duplicate push without the fold
+		assertEquals("second", r.value(pngText("Author")));
 	}
 	
 	public void testZtxInflates() {
@@ -115,8 +132,8 @@ public class PngSinkTest extends TestCase {
 		parts.add(new byte[] {0}); // compression method: deflate
 		parts.add(deflated.toByteArray());
 		byte[] png = concat(Arrays.asList(SIGNATURE, chunk("IHDR", ihdr(1, 1)), chunk("zTXt", concat(parts)), chunk("IEND", new byte[0])));
-		Map<String, String> r = scan(png, 5);
-		assertEquals("compressed comment, hello", r.get("pngComment"));
+		GrokResults r = scan(png, 5);
+		assertEquals("compressed comment, hello", r.value(pngText("Comment")));
 	}
 	
 	public void testItxtUncompressed() {
@@ -129,8 +146,8 @@ public class PngSinkTest extends TestCase {
 		parts.add(new byte[] {0});
 		parts.add("caf\u00e9 unicode \u2603".getBytes(StandardCharsets.UTF_8));
 		byte[] png = concat(Arrays.asList(SIGNATURE, chunk("IHDR", ihdr(10, 20)), chunk("iTXt", concat(parts)), chunk("IEND", new byte[0])));
-		Map<String, String> r = scan(png, 3);
-		assertEquals("caf\u00e9 unicode \u2603", r.get("pngText.Description"));
+		GrokResults r = scan(png, 3);
+		assertEquals("caf\u00e9 unicode \u2603", r.value(pngText("Description")));
 	}
 	
 	public void testHugeIdatIsSkippedNotStored() {
@@ -141,13 +158,12 @@ public class PngSinkTest extends TestCase {
 			chunk("tEXt", concat(Arrays.asList(ascii("Comment"), new byte[] {0}, ascii("after idat")))),
 			chunk("IEND", new byte[0])
 		));
-		Map<String, String> r = scan(png, 8192);
-		assertEquals("32px,32px", r.get("imageDimensions"));
-		assertEquals("after idat", r.get("pngComment"));
+		GrokResults r = scan(png, 8192);
+		assertEquals("32px,32px", r.value(Predicates.IMAGE_DIMENSIONS));
+		assertEquals("after idat", r.value(pngText("Comment")));
 	}
 	
 	public void testOversizedTextChunkSkipped() {
-		// A tEXt claiming more than the cap is skipped; parsing continues after it.
 		byte[] over = new byte[PngSink.TEXT_CHUNK_CAP + 8];
 		List<byte[]> pngParts = new ArrayList<byte[]>();
 		pngParts.add(SIGNATURE);
@@ -155,9 +171,9 @@ public class PngSinkTest extends TestCase {
 		pngParts.add(chunk("tEXt", over));
 		pngParts.add(chunk("tEXt", concat(Arrays.asList(ascii("Keyword"), new byte[] {0}, ascii("survivor")))));
 		pngParts.add(chunk("IEND", new byte[0]));
-		Map<String, String> r = scan(concat(pngParts), 1000);
-		assertEquals(null, r.get("pngText.Comment"));
-		assertEquals("survivor", r.get("pngText.Keyword"));
+		GrokResults r = scan(concat(pngParts), 1000);
+		assertEquals(null, r.value(pngText("Comment")));
+		assertEquals("survivor", r.value(pngText("Keyword")));
 	}
 	
 	public void testByteAtATimeFeedingMatchesWholeFeed() {
@@ -166,9 +182,7 @@ public class PngSinkTest extends TestCase {
 			chunk("tEXt", concat(Arrays.asList(ascii("Title"), new byte[] {0}, ascii("boundary test")))),
 			chunk("IEND", new byte[0])
 		));
-		Map<String, String> whole = scan(png, png.length);
-		Map<String, String> dribbled = scan(png, 1);
-		assertEquals(whole, dribbled);
+		assertEquals(scan(png, png.length).asMap(), scan(png, 1).asMap());
 	}
 	
 	public void testTruncatedMidChunkKeepsEarlierResults() {
@@ -177,8 +191,8 @@ public class PngSinkTest extends TestCase {
 			chunk("tEXt", concat(Arrays.asList(ascii("Comment"), new byte[] {0}, ascii("never completes"))))
 		));
 		byte[] cut = Arrays.copyOf(png, png.length - 5); // lop off tail of the tEXt
-		Map<String, String> r = scan(cut, 6);
-		assertEquals("7px,8px", r.get("imageDimensions"));
-		assertEquals(null, r.get("pngComment"));
+		GrokResults r = scan(cut, 6);
+		assertEquals("7px,8px", r.value(Predicates.IMAGE_DIMENSIONS));
+		assertEquals(null, r.value(pngText("Comment")));
 	}
 }

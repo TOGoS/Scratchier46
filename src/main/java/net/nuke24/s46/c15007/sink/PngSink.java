@@ -2,10 +2,15 @@ package net.nuke24.s46.c15007.sink;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
+
+import net.nuke24.s46.c15007.grok.GrokResult;
+import net.nuke24.s46.c15007.grok.Predicates;
 
 /**
  * PNG metadata: dimensions from IHDR, and text from tEXt/zTXt/iTXt
@@ -15,18 +20,18 @@ import java.util.zip.Inflater;
  * reused chunk windows; IDAT et al. are skipped by byte-count without
  * being stored. Text chunks larger than {@link #TEXT_CHUNK_CAP} are
  * skipped too (comments are small; a giant one is not worth the
- * buffer). Chunks are processed on completion, so results may appear
- * before the end-of-input marker; a truncated trailing chunk simply
- * contributes nothing.
+ * buffer). A truncated trailing chunk simply contributes nothing.
  *
  * <p>Chunk CRCs are deliberately NOT verified: we're deriving
  * information, not validating transport, and verification would force
  * retaining/feeding bytes we otherwise skip.
  *
- * <p>Result keys: imageFormat ("png"), imageDimensions
- * ("&lt;w&gt;px,&lt;h&gt;px"), pngComment (from the "Comment" keyword), and
- * pngText.&lt;keyword&gt; for every text chunk. Non-PNG input produces
- * nothing.
+ * <p>Pushes: imageFormat ("png"), imageDimensions ("&lt;w&gt;px,&lt;h&gt;px"),
+ * and one dynamic pngText.&lt;keyword&gt; per distinct keyword (values
+ * literal strings; repeated keywords fold last-wins HERE so the results
+ * bag's duplicate predicate check stays about cross-sunk disagreements).
+ * The pngComment convenience name is a presentation alias, not a push.
+ * Non-PNG input produces nothing.
  */
 public final class PngSink implements ByteSink {
 	public static final int TEXT_CHUNK_CAP = 64 * 1024;
@@ -45,12 +50,13 @@ public final class PngSink implements ByteSink {
 	private int chunkLen;          // declared body length of the current chunk
 	private byte[] body;           // non-null when we're capturing this chunk's body
 	private int bodyFilled;
-	private long discardRemaining; // bytes to skip in DISCARD (body overflow and/or CRC)
+	private long discardRemaining; // bytes to skip in DISCARD (body overflow + CRC)
 	private int stateAfterDiscard; // LEN once discard drains (i.e. next chunk)
 	
-	private final Map<String, String> results;
+	private final Map<String, String> textChunks = new LinkedHashMap<String, String>();
+	private final Consumer<GrokResult<?>> results;
 	
-	public PngSink(Map<String, String> results) {
+	public PngSink(Consumer<GrokResult<?>> results) {
 		this.results = results;
 	}
 	
@@ -60,7 +66,11 @@ public final class PngSink implements ByteSink {
 	}
 	
 	public @Override void accept(Optional<ByteSequence> item) {
-		if (!item.isPresent() || state == DEAD) return; // chunks finalize eagerly
+		if (!item.isPresent()) {
+			flushText(); // run even past DEAD: collected chunks flush, no-op if none
+			return;
+		}
+		if (state == DEAD) return;
 		ByteSequence chunk = item.get();
 		int pos = chunk.offset();
 		final int end = pos + chunk.length();
@@ -136,12 +146,20 @@ public final class PngSink implements ByteSink {
 		return pos + take;
 	}
 	
+	private void flushText() {
+		for (Map.Entry<String, String> text : textChunks.entrySet()) {
+			results.accept(Predicates.pngText(text.getKey()).result(text.getValue()));
+		}
+		textChunks.clear();
+	}
+	
 	private void processChunk() {
 		String type = new String(typeAccum, StandardCharsets.US_ASCII);
 		if (type.equals("IHDR")) {
 			if (bodyFilled >= 13) {
-				results.put("imageFormat", "png");
-				results.put("imageDimensions", be32(body, 0) + "px," + be32(body, 4) + "px");
+				results.accept(Predicates.IMAGE_FORMAT.result("png"));
+				results.accept(Predicates.IMAGE_DIMENSIONS.result(
+					be32(body, 0) + "px," + be32(body, 4) + "px"));
 			}
 			return;
 		}
@@ -152,8 +170,7 @@ public final class PngSink implements ByteSink {
 		if (keyword.isEmpty()) return;
 		String text = extractText(type, nul + 1);
 		if (text == null) return;
-		results.put("pngText." + keyword, text);
-		if (keyword.equals("Comment")) results.put("pngComment", text);
+		textChunks.put(keyword, text); // last-wins fold; pushed at EOF
 	}
 	
 	private String extractText(String type, int from) {

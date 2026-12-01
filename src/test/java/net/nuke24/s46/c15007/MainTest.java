@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import junit.framework.TestCase;
+import net.nuke24.s46.c15007.grok.Predicates;
 
 /** End-to-end CLI behavior, exercised through Main.run (no subprocess). */
 public class MainTest extends TestCase {
@@ -63,9 +64,9 @@ public class MainTest extends TestCase {
 		assertEquals(1, outLines.length);
 		// sourceUri must be a file: URI, not the raw path.
 		assertTrue(c.out, c.out.contains("\"sourceUri\":\"" + file.toUri() + "\""));
-		assertTrue(c.out, c.out.contains("\"bitprintUrn\":\"" + HELLO_BITPRINT + "\""));
-		assertTrue("keys in order: sourceUri before bitprintUrn",
-			c.out.indexOf("\"sourceUri\"") < c.out.indexOf("\"bitprintUrn\""));
+		assertTrue(c.out, c.out.contains("\"" + Predicates.NS + "bitprint|urn\":\"" + HELLO_BITPRINT + "\""));
+		assertTrue("keys in order: sourceUri before bitprint",
+			c.out.indexOf("\"sourceUri\"") < c.out.indexOf(Predicates.NS + "bitprint|urn"));
 	}
 	
 	public void testDirectoryWalkIsSortedAndRecursive() throws Exception {
@@ -77,7 +78,7 @@ public class MainTest extends TestCase {
 		assertEquals(c.err, 0, c.code);
 		String[] lines = c.out.trim().split("\n");
 		assertEquals(3, lines.length);
-		for (String line : lines) assertTrue(line, line.contains("\"bitprintUrn\""));
+		for (String line : lines) assertTrue(line, line.contains(Predicates.NS + "bitprint|urn"));
 		// Files.walk order is not guaranteed sorted across dirs interleaving, so
 		// we only pin: exactly these three paths appear.
 		assertTrue(c.out, c.out.contains("a.txt"));

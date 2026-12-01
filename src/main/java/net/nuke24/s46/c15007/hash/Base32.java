@@ -79,7 +79,7 @@ public class Base32 {
 	// (C15007 note: vendored code kept verbatim except package/attribution
 	// lines; this method's `byte |= int` compound assignments predate strict
 	// -Xlint:all on modern javac and are intentionally correct.)
-	@SuppressWarnings("cast")
+	@SuppressWarnings("lossy-conversions")
 	static public byte[] decode(final String base32) {
 		int i, index, lookup, offset, digit;
 		byte[] bytes = new byte[base32.length() * 5 / 8];

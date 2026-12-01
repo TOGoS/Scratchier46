@@ -1,24 +1,27 @@
 package net.nuke24.s46.c15007.sink;
 
-import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
+
+import net.nuke24.s46.c15007.grok.GrokResult;
+import net.nuke24.s46.c15007.grok.Predicates;
 
 /**
- * The "internet checksum" of RFC 1071: the one's complement of the one's
- * complement sum of 16-bit big-endian words, with a trailing odd byte
- * zero-padded on the low side. Reported as 4 lowercase hex digits.
+ * The "internet checksum" of RFC 1071: the one's complement of the
+ * one's complement sum of 16-bit big-endian words, trailing odd byte
+ * zero-padded on the low side. Pushed as an Integer in [0, 65535];
+ * hex rendering is the presentation layer's job.
  *
- * <p>Accumulation happens without intermediate folding (a long easily
- * holds the sum over any realistic stream: 2^47 at 4 GiB), folding only
- * at end-of-input.
+ * <p>Accumulation folds only at end-of-input (a long easily holds the
+ * sum over any realistic stream: 2^47 at 4 GiB).
  */
 public final class InetChecksumSink implements ByteSink {
 	private long sum = 0;
 	private boolean oddBytePending = false; // chunk boundaries must not break word alignment
 	private int oddByte = 0;
-	private final Map<String, String> results;
+	private final Consumer<GrokResult<?>> results;
 	
-	public InetChecksumSink(Map<String, String> results) {
+	public InetChecksumSink(Consumer<GrokResult<?>> results) {
 		this.results = results;
 	}
 	
@@ -28,7 +31,7 @@ public final class InetChecksumSink implements ByteSink {
 			while ((folded >>> 16) != 0) {
 				folded = (folded & 0xFFFF) + (folded >>> 16);
 			}
-			results.put("inetChecksumHex", String.format("%04x", (~folded) & 0xFFFF));
+			results.accept(Predicates.INET_CHECKSUM.result((int) (~folded & 0xFFFF)));
 			return;
 		}
 		ByteSequence chunk = item.get();

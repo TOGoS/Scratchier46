@@ -3,34 +3,34 @@ package net.nuke24.s46.c15007.sink;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
-import net.nuke24.s46.c15007.util.Hex;
+import net.nuke24.s46.c15007.grok.GrokResult;
+import net.nuke24.s46.c15007.grok.Predicates;
+import net.nuke24.s46.c15007.grok.ScanContext;
 
 /**
- * The hash Git assigns a blob: SHA-1 over "blob &lt;len&gt;\0" followed by the
- * content, reported as {@code x-git-object:<hex>} per
+ * The hash Git assigns a blob: SHA-1 over "blob &lt;len&gt;\0" followed by
+ * the content. Pushed as the raw 20 digest bytes; the presentation
+ * layer renders the {@code x-git-object:<hex>} URI per
  * nuke24.net/docs/2014/GitObjectURIScheme.html.
  *
- * <p>Single-pass-ness has a price here: the header embeds the content
- * length, which an unknown-length stream doesn't know up front. So this
- * sink requires a pre-stat'ed size via {@link FileContext}; if the size
- * is unknown (negative) nothing is reported, and if the actual byte
- * count disagrees with the stat (file shrank mid-scan, say) nothing is
- * reported rather than a wrong hash.
+ * <p>Single-pass-ness has a price: the header embeds the content
+ * length, so this sink requires a size known up front via
+ * {@link ScanContext}. Unknown size (negative) reports nothing, and a
+ * byte count that disagrees with the declared size (file shrank
+ * mid-scan) reports nothing rather than a wrong hash.
  */
 public final class GitObjectSink implements ByteSink {
-	public static final String SCHEME_PREFIX = "x-git-object:";
-	
 	private final MessageDigest sha1;
 	private final long declaredSize;
 	private long bytesFed = 0;
-	private final Map<String, String> results;
+	private final Consumer<GrokResult<?>> results;
 	
-	public GitObjectSink(FileContext file, Map<String, String> results) {
+	public GitObjectSink(ScanContext context, Consumer<GrokResult<?>> results) {
 		this.results = results;
-		this.declaredSize = file.size();
+		this.declaredSize = context.size();
 		MessageDigest digest = null;
 		if (declaredSize >= 0) {
 			try {
@@ -50,7 +50,7 @@ public final class GitObjectSink implements ByteSink {
 			sha1.update(chunk.array(), chunk.offset(), chunk.length());
 			bytesFed += chunk.length();
 		} else if (sha1 != null && bytesFed == declaredSize) {
-			results.put("gitObjectUri", SCHEME_PREFIX + Hex.encode(sha1.digest()));
+			results.accept(Predicates.GIT_OBJECT_DIGEST.result(sha1.digest()));
 		}
 	}
 }

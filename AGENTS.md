@@ -12,7 +12,14 @@ are all in play.
 
 - Java 8 (target; builds with `--release 8` on modern JDKs), Maven.
 - Push-sink stream processing (TSoft40 `2026/ai-coding/push-sinks.md`);
-  extractors implement `ByteSink` and finalize results on end-of-input.
+  extractors are `Grokker`s -- functions `(ScanContext,
+  Consumer<GrokResult<?>>) -> ByteSink` that push typed,
+  predicate-URI-keyed results on end-of-input. Sinks stay
+  `@FunctionalInterface`; composition is `Grokkers.all(...)`; the one
+  entry point is `Scan.grok` (`Scan.grokFile` builds the context).
+- Output naming/encoding is exclusively `output/JsonRenderer`'s job
+  (predicate URIs + `|encoding` annotations). Sinks never spell out
+  hex or URN strings; keep it that way.
 - Tests: JUnit 3 (`junit.framework.TestCase`). Write the test first.
   Tests must not touch the network; tests needing real files go
   through the gated fixture mechanism (see below).

@@ -2,16 +2,16 @@ package net.nuke24.s46.c15007.sink;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Optional;
 
 import junit.framework.TestCase;
+import net.nuke24.s46.c15007.grok.GrokResults;
+import net.nuke24.s46.c15007.grok.Predicates;
 
 /** GIF/BMP/JPEG dimension extraction, including adversarial byte placement. */
 public class ImageDimensionsSinkTest extends TestCase {
-	private static Map<String, String> scan(byte[] data, int chunkSize) {
-		Map<String, String> results = new LinkedHashMap<String, String>();
+	private static GrokResults scan(byte[] data, int chunkSize) {
+		GrokResults results = new GrokResults();
 		ByteSink sink = new ImageDimensionsSink(results);
 		ByteSequence window = new ByteSequence();
 		for (int off = 0; off < data.length; off += chunkSize) {
@@ -42,22 +42,22 @@ public class ImageDimensionsSinkTest extends TestCase {
 	
 	public void testGif89a() {
 		byte[] data = cat("GIF89a".getBytes(StandardCharsets.US_ASCII), b(0x80, 0x02, 0xe0, 0x01), new byte[64]);
-		Map<String, String> r = scan(data, 4096);
-		assertEquals("gif", r.get("imageFormat"));
-		assertEquals("640px,480px", r.get("imageDimensions")); // LE 0x0280, 0x01E0
-		assertEquals(r, scan(data, 1));        // dribble parity
+		GrokResults r = scan(data, 4096);
+		assertEquals("gif", r.value(Predicates.IMAGE_FORMAT));
+		assertEquals("640px,480px", r.value(Predicates.IMAGE_DIMENSIONS)); // LE 0x0280, 0x01E0
+		assertEquals(r.asMap(), scan(data, 1).asMap());        // dribble parity
 	}
 	
 	public void testGif87aAlso() {
 		byte[] data = cat("GIF87a".getBytes(StandardCharsets.US_ASCII), b(1, 0, 2, 0), new byte[10]);
-		Map<String, String> r = scan(data, 3);
-		assertEquals("gif", r.get("imageFormat"));
-		assertEquals("1px,2px", r.get("imageDimensions"));
+		GrokResults r = scan(data, 3);
+		assertEquals("gif", r.value(Predicates.IMAGE_FORMAT));
+		assertEquals("1px,2px", r.value(Predicates.IMAGE_DIMENSIONS));
 	}
 	
 	public void testGifishButWrongMagic() {
 		byte[] data = cat("GIF80a".getBytes(StandardCharsets.US_ASCII), b(1, 0, 2, 0), new byte[30]);
-		assertTrue(scan(data, 4).isEmpty());
+		assertTrue(scan(data, 4).asMap().isEmpty());
 	}
 	
 	// ---- BMP ----
@@ -68,9 +68,9 @@ public class ImageDimensionsSinkTest extends TestCase {
 		putLe32(data, 14, 40);               // BITMAPINFOHEADER
 		putLe32(data, 18, 1234);             // width
 		putLe32(data, 22, 567);              // height
-		Map<String, String> r = scan(data, 9);
-		assertEquals("bmp", r.get("imageFormat"));
-		assertEquals("1234px,567px", r.get("imageDimensions"));
+		GrokResults r = scan(data, 9);
+		assertEquals("bmp", r.value(Predicates.IMAGE_FORMAT));
+		assertEquals("1234px,567px", r.value(Predicates.IMAGE_DIMENSIONS));
 	}
 	
 	public void testBmpCoreHeader() {
@@ -79,16 +79,16 @@ public class ImageDimensionsSinkTest extends TestCase {
 		putLe32(data, 14, 12);               // classic BITMAPCOREHEADER: 16-bit dims
 		putLe16(data, 18, 320);
 		putLe16(data, 20, 200);
-		Map<String, String> r = scan(data, 13);
-		assertEquals("bmp", r.get("imageFormat"));
-		assertEquals("320px,200px", r.get("imageDimensions"));
+		GrokResults r = scan(data, 13);
+		assertEquals("bmp", r.value(Predicates.IMAGE_FORMAT));
+		assertEquals("320px,200px", r.value(Predicates.IMAGE_DIMENSIONS));
 	}
 	
 	public void testBmpUnknownDibSizeGivesNothing() {
 		byte[] data = new byte[100];
 		data[0] = 'B'; data[1] = 'M';
 		putLe32(data, 14, 8);                // neither 12 nor >= 40 (my first attempt, 99, is >=40 -- a bad vector)
-		Map<String, String> r = scan(data, 7);
+		GrokResults r = scan(data, 7);
 		assertTrue(r.toString(), r.isEmpty());
 	}
 	
@@ -101,10 +101,10 @@ public class ImageDimensionsSinkTest extends TestCase {
 			b(0xFF, 0xC0, 0x00, 0x11, 0x08, 0x01, 0x2C, 0x01, 0x90), // SOF0: h=300 w=400
 			new byte[50]
 		);
-		Map<String, String> r = scan(data, 4096);
-		assertEquals("jpeg", r.get("imageFormat"));
-		assertEquals("400px,300px", r.get("imageDimensions"));
-		assertEquals(r, scan(data, 1));
+		GrokResults r = scan(data, 4096);
+		assertEquals("jpeg", r.value(Predicates.IMAGE_FORMAT));
+		assertEquals("400px,300px", r.value(Predicates.IMAGE_DIMENSIONS));
+		assertEquals(r.asMap(), scan(data, 1).asMap());
 	}
 	
 	public void testJpegFillBytesAndLongSegments() {
@@ -115,9 +115,9 @@ public class ImageDimensionsSinkTest extends TestCase {
 			b(0xFF, 0xC2, 0x00, 0x0D, 0x08, 0x00, 0x10, 0x00, 0x20),
 			b(0xFF, 0xD9)
 		);
-		Map<String, String> r = scan(data, 60);
-		assertEquals("jpeg", r.get("imageFormat"));
-		assertEquals("32px,16px", r.get("imageDimensions"));
+		GrokResults r = scan(data, 60);
+		assertEquals("jpeg", r.value(Predicates.IMAGE_FORMAT));
+		assertEquals("32px,16px", r.value(Predicates.IMAGE_DIMENSIONS));
 	}
 	
 	public void testFfByteInsideSofDimensionsNotMistakenForMarker() {
@@ -128,18 +128,18 @@ public class ImageDimensionsSinkTest extends TestCase {
 			b(0xFF, 0xC0, 0x00, 0x0D, 0x08, 0x01, 0x00, 0xFF, 0xF0),
 			b(0xFF, 0xD9)
 		);
-		Map<String, String> r = scan(data, 5);
-		assertEquals("65520px,256px", r.get("imageDimensions"));
+		GrokResults r = scan(data, 5);
+		assertEquals("65520px,256px", r.value(Predicates.IMAGE_DIMENSIONS));
 	}
 	
 	public void testJpegEoiWithoutSofGivesNothing() {
 		byte[] data = cat(b(0xFF, 0xD8), b(0xFF, 0xDB, 0x00, 0x05, 1, 2, 3), b(0xFF, 0xD9), new byte[20]);
-		assertTrue(scan(data, 4).isEmpty());
+		assertTrue(scan(data, 4).asMap().isEmpty());
 	}
 	
 	public void testMalformedSegmentLengthStopsInsteadOfWandering() {
 		byte[] data = cat(b(0xFF, 0xD8), b(0xFF, 0xE0, 0x00, 0x01), new byte[200]); // len < 2
-		Map<String, String> r = scan(data, 40);
+		GrokResults r = scan(data, 40);
 		assertTrue(r.isEmpty()); // and we simply stopped
 	}
 	
@@ -151,7 +151,7 @@ public class ImageDimensionsSinkTest extends TestCase {
 	public void testRandomBytesQuicklyGivesUp() {
 		byte[] data = new byte[1000];
 		new java.util.Random(9L).nextBytes(data);
-		Map<String, String> r = scan(data, 64);
+		GrokResults r = scan(data, 64);
 		assertTrue(r.isEmpty());
 	}
 	

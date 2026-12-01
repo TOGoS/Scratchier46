@@ -79,7 +79,8 @@ public class RealCorpusTest extends TestCase {
 	// 11.6 MB mp3, ID3v2-prefixed and ID3v1-suffixed; multi-layer Tiger tree.
 	// Provenance: music.txt.
 	public void testMulkerMp3() throws IOException {
-		assertProps(scanOrSkip("TOGoS-Mulker_9.mp3"),
+		Map<String, String> r = scanOrSkip("TOGoS-Mulker_9.mp3");
+		assertProps(r,
 			"bitprint", "urn:bitprint:N5U7NQFEGGLXFTUUNU7RJVJDMZSYZPCB.33XCC3M4FPWA7VC5IEZYPBZVVUEACSN7E6EYWGQ",
 			"sha1", "urn:sha1:N5U7NQFEGGLXFTUUNU7RJVJDMZSYZPCB",
 			"md5", "0842a94a222777ff917b0f6a0b9c4051",
@@ -88,6 +89,28 @@ public class RealCorpusTest extends TestCase {
 			"inetChecksum", "0975",
 			"first16", "fffb9004000000000000000000000000",
 			"last16", "00000000000000000000000000000012"
+		);
+		if (r != null) {
+			// This one carries ID3v1 (tail) only -- the ID3v2 sink must not
+			// false-positive on the raw frame sync leading the file.
+			assertEquals(null, r.get("id3.title"));
+		}
+	}
+	
+	// 5 MB mp3 with a genuine ID3v2.4 tag (UTF-8 text frames, no unsync/ext).
+	// Provenance: music.txt; values cross-checked against a Python parse.
+	public void testPhangheiserMp3() throws IOException {
+		assertProps(scanOrSkip("TOGoS-Phangheiser_2021.0.7.mp3"),
+			"bitprint", "urn:bitprint:FRFDZRQDVEEGKZ6RL7XMNYH7UVDDY2XH.Q445DUOG4J2TPZSMF7E43GQG54D74MNVKOT7GVQ",
+			"id3v2.TIT2", "Phangheiser 2021.0.7",
+			"id3.title", "Phangheiser 2021.0.7",
+			"id3v2.TPE1", "TOGoS",
+			"id3.artist", "TOGoS",
+			"id3v2.TCON", "Progressive Techno",
+			"id3.genre", "Progressive Techno",
+			"id3v2.TDRC", "2022-10-08",
+			"id3.year", "2022-10-08",
+			"id3v2.TSSE", "Lavf58.29.100"
 		);
 	}
 	

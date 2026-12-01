@@ -27,9 +27,12 @@ Options:
 Directories are walked recursively. A file that fails to scan emits
 `{"file":...,"error":...}` instead of its properties.
 
-Current extractors: see `Extractors.java` (bitprint first; more land in
-following commits -- crc32, inetChecksum, gitobject, first16/last16,
-format-line sniffing, PNG comments, image dimensions, ID3v2 metadata).
+Current extractors: bitprint, sha1, md5, gitobject (x-git-object blob
+hash), crc32, inetChecksum (RFC 1071), first16, last16, formatLine
+(`#format` URI / shebang / `%PDF-`), png (dimensions + tEXt/zTXt/iTXt
+comments), imageDimensions (GIF/BMP/JPEG), id3v2 (text frames +
+friendly aliases). More land as needed; FLAC/OGG metadata and PDF
+fields are natural next additions.
 
 ## Development
 

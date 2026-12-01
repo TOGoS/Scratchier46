@@ -133,4 +133,74 @@ without fixtures: all 92 unit tests still pass, gated ones skip.
 PNG comment/dimensions, JPEG/GIF/BMP dimensions, ID3v2; then a devlog
 close-out pass.
 
+## 2026-12-01T14 - Format extractors: PNG, rasters, ID3v2 - Spiker Qwen (Qwen3.8 Flash)
+
+Registry now: bitprint, sha1, md5, gitobject, crc32, inetChecksum,
+first16, last16, formatLine, png, imageDimensions, id3v2.
+
+### PngSink
+
+Chunk-walking FSM (SIG/LEN/TYPE/BODY/DISCARD); IDAT and oversized text
+chunks skipped by byte count without buffering; IHDR -> imageFormat/
+width/height; tEXt/zTXt/iTXt -> pngText.<keyword> (+ pngComment for
+"Comment"); zTXt/iTXt inflate capped at 4x TEXT_CHUNK_CAP with a
+zip-bomb-ish guard. Chunk CRCs deliberately not verified (we derive,
+not validate). Truncated tail chunk contributes nothing; earlier
+results survive.
+
+### ImageDimensionsSink
+
+GIF87a/89a and BMP (core 16-bit dims when dibSize==12, 32-bit when
+>=40, nothing for unknown dib sizes) from a 26-byte head buffer with
+early give-up; JPEG via a mode FSM -- FIND/CODE/LEN/SKIP/SOF -- that
+consumes 0xFF literally inside collected fields (a width like 0xFFF0
+can't be mistaken for a marker) and gives up on malformed segment
+lengths. PNG deliberately ignored here (PngSink owns it).
+
+### Id3v2Sink
+
+v2.2 (3-byte ids/sizes), v2.3, v2.4 (synchsafe). Whole-tag
+unsynchronisation as a global de-stuff filter (dropped stuffed zeros
+still count against declared tag/frame sizes); v2.4 per-frame unsync
+and data-length-indicator; extended headers skipped (v2.3 size
+excludes itself, v2.4's includes -- handled asymmetrically).
+Encrypted/compressed/grouping frames skipped; text frames > 64 KiB
+skipped; APIC-sized binary blobs counted past without storing. Keys
+id3v2.<FRAME> plus id3.{title,artist,album,genre,track,year} aliases
+(v2.2 and v2.3/4 id spellings mapped; TDRC counts as year).
+
+### Verification
+
+- 12 Id3v2Sink synthetic tests incl. both unsync flavours, DLI, v2.2,
+  padding stop, truncation, byte-at-a-time parity; 12 Png tests incl.
+  real-CRC synthetic PNGs, huge IDAT skip, over-cap text skip; 13
+  raster tests incl. FF-in-SOF-width and fill-byte runs.
+- New fixture TOGoS-Phangheiser_2021.0.7.mp3 (fifth via TJFetcher,
+  verified) carries a genuine ID3v2.4 tag; a python cross-parse agreed
+  on all five frames, and Mulker_9 (ID3v1-tail-only) correctly yields
+  no id3 keys -- pinned in RealCorpusTest as a no-false-positive guard.
+- 129 tests green.
+
+### Wrong turns kept
+
+- First Id3v2Sink draft put de-stuffing in bodyByte AND a global
+  filter (double-drop bug) and guessed frame-flag bits wrong (used
+  0x01 for v2.4 encryption; it's byte2: 0x8000 compress, 0x4000
+  encrypt, 0x2000 grouping; v2.3 uses low-byte bits 0x00E0). Rewritten
+  with one filter in step().
+- A malformed edit inserted a bogus import (`sick_placeholder.NOPE`)
+  and ate the ImageDimensionsSink import; caught at compile.
+- Test vector dibSize "unknown 99" was actually >=40 (valid!) -- the
+  sink was right, the vector changed to 8.
+- First PNG draft's skip path forgot the 4-byte CRC trailer; fixed by
+  discarding chunkLen+4.
+
+### Remaining ideas
+
+ID3v1 (trailing 128 bytes -- same 128-byte ring as last16 could feed
+it), Vorbis comments for ogg/flac, RIFF INFO, PDF outline/title,
+STL solid-name header, maybe FLAC picture presence. Demo script now
+includes an mp3 with real tags.
+
+
 

@@ -22,6 +22,7 @@ $root/scripts/fixtures.txt
 $root/tools/TJFetcher.jar
 $root/fixtures/downloaded/p1011.png
 $root/fixtures/downloaded/TOGoS-Mulker_9.mp3
+$root/fixtures/downloaded/TOGoS-Phangheiser_2021.0.7.mp3
 $root/fixtures/downloaded/p1060-TGx7.stl
 $root/fixtures/downloaded/TOGoS-Mulker_12.ogg
 "

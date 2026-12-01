@@ -20,7 +20,7 @@ public class ExtractorsTest extends TestCase {
 			if (names.length() > 0) names.append(',');
 			names.append(e.name);
 		}
-		assertEquals("bitprint,sha1,md5,gitobject,crc32,inetChecksum,first16,last16,formatLine,png,imageDimensions", names.toString());
+		assertEquals("bitprint,sha1,md5,gitobject,crc32,inetChecksum,first16,last16,formatLine,png,imageDimensions,id3v2", names.toString());
 	}
 	
 	public void testSelect() {

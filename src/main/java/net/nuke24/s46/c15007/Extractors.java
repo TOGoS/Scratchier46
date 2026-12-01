@@ -13,6 +13,7 @@ import net.nuke24.s46.c15007.sink.FileContext;
 import net.nuke24.s46.c15007.sink.FirstBytesSink;
 import net.nuke24.s46.c15007.sink.FormatLineSink;
 import net.nuke24.s46.c15007.sink.GitObjectSink;
+import net.nuke24.s46.c15007.sink.Id3v2Sink;
 import net.nuke24.s46.c15007.sink.ImageDimensionsSink;
 import net.nuke24.s46.c15007.sink.InetChecksumSink;
 import net.nuke24.s46.c15007.sink.LastBytesSink;
@@ -53,7 +54,8 @@ public final class Extractors {
 		new Entry("last16", (results, file) -> new LastBytesSink(16, "last16", results)),
 		new Entry("formatLine", (results, file) -> new FormatLineSink(results)),
 		new Entry("png", (results, file) -> new PngSink(results)),
-		new Entry("imageDimensions", (results, file) -> new ImageDimensionsSink(results))
+		new Entry("imageDimensions", (results, file) -> new ImageDimensionsSink(results)),
+		new Entry("id3v2", (results, file) -> new Id3v2Sink(results))
 	);
 	
 	private Extractors() {}

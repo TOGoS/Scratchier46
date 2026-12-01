@@ -1,23 +1,26 @@
 <?php
 
 /**
- * Central component factory and config loader.
+ * Central component factory.
  *
- * Lazily constructs and caches components (database, importer, router).
- * A component reached as $registry->foo is built by loadFoo() or by
- * instantiating TOGoS_TS1010_Foo, mirroring the Phrebar Registry.
+ * Lazily constructs and caches components (database, importer, router),
+ * mirroring the Phrebar Registry: $registry->foo hits getFoo() (computed
+ * settings), then loadFoo() or TOGoS_TS1010_Foo (components).
  *
- * Construction settings arrive as a config array (currently: dbPath);
- * withX() mutators are sugar for withConfig() over that array, which
- * rebuilds the Registry with an EMPTY component cache so components are
- * reconstructed against the updated settings. Not to be confused with
- * getConfig(), which reads the separate config/*.json documents.
+ * Configuration is environment variables, full stop: the constructor's
+ * $config is a small map of the env vars this app reads (keys exactly as
+ * they appear in the environment, e.g. TOGETL_DB), already resolved to
+ * usable values by init-environment.php. Components access them through
+ * getFoo() accessors or requireConfig(), never via getenv() — so a Registry built by tests,
+ * the CLI, or an embedding host behaves identically regardless of ambient
+ * environment. withConfig() returns a Registry with the overrides merged
+ * and an EMPTY component cache, so components rebuild against the update.
  */
 class TOGoS_TS1010_Registry
 {
 	protected $projectRootDir;
 
-	/** Construction settings; see withConfig(). */
+	/** Environment-derived settings; keys are env var names. */
 	protected $config;
 
 	/** Lazily constructed, reusable components. */
@@ -25,7 +28,8 @@ class TOGoS_TS1010_Registry
 
 	/**
 	 * @param string $projectRootDir absolute path to the project root.
-	 * @param array  $config         construction settings (e.g. ['dbPath' => ...]).
+	 * @param array  $config         settings map, env-var names as keys
+	 *                               (init-environment.php supplies this).
 	 */
 	public function __construct( $projectRootDir, array $config = [] ) {
 		$this->projectRootDir = rtrim($projectRootDir, '/');
@@ -34,16 +38,17 @@ class TOGoS_TS1010_Registry
 
 	/**
 	 * @return static a Registry over the same root with $overrides merged
-	 *   over the current config (override values win). Cached components
-	 *   are not carried over, so they rebuild against the new settings.
+	 *   over the current config (override values win; null/'' means unset).
+	 *   Cached components are not carried over.
 	 */
 	public function withConfig( array $overrides ) {
-		return new self($this->projectRootDir, $overrides + $this->config);
+		$config = $overrides + $this->config;
+		return new self($this->projectRootDir, $config);
 	}
 
-	/** @return static this Registry's config, but pointing at $dbPath. */
+	/** @return static this Registry, but with TOGETL_DB pointed at $dbPath. */
 	public function withDbPath( $dbPath ) {
-		return $this->withConfig(['dbPath' => $dbPath]);
+		return $this->withConfig(['TOGETL_DB' => $dbPath]);
 	}
 
 	/** Resolve a possibly-relative path against the project root. */
@@ -53,46 +58,43 @@ class TOGoS_TS1010_Registry
 		return $this->projectRootDir.'/'.$path;
 	}
 
+	/** @return string the database file path, from TOGETL_DB. */
+	public function getDatabasePath() {
+		return $this->requireConfig('TOGETL_DB');
+	}
+
 	/**
-	 * @return string absolute path to the database file, honoring the
-	 *   dbPath config (constructor or withDbPath) first, then config/www.json,
-	 *   then the default out/thedb.sqlite3.
+	 * @return string a required config (environment) value. Throws if
+	 *   absent: construction (init-environment.php) owns defaults and
+	 *   resolution, so a missing key here means someone built a Registry
+	 *   without going through it. Somebody fucted up.
 	 */
-	public function databasePath() {
-		$dbPath = $this->config['dbPath'] ?? null;
-		if( $dbPath !== null && $dbPath !== '' ) return $dbPath;
-		$configured = $this->getConfig('www/db/path');
-		if( $configured ) return $this->rootPath($configured);
-		return $this->rootPath('out/thedb.sqlite3');
-	}
-
-	/** @return mixed config value at "<file>/<slash/separated/key>", or null. */
-	public function getConfig( $name ) {
-		$parts = explode('/', $name);
-		$file = array_shift($parts);
-		$path = $this->projectRootDir.'/config/'.$file.'.json';
-		if( !file_exists($path) ) return null;
-		$json = file_get_contents($path);
-		$data = json_decode($json, true);
-		if( !is_array($data) ) {
-			throw new Exception("Failed to parse config from '$path'");
+	public function requireConfig( $key ) {
+		$value = $this->config[$key] ?? null;
+		if( $value === null || $value === '' ) {
+			throw new RuntimeException(
+				"TOGoS_TS1010_Registry: required config '{$key}' is unset; "
+				."construct via init-environment.php (or withConfig() to override it)"
+			);
 		}
-		foreach( $parts as $p ) {
-			if( is_array($data) && array_key_exists($p, $data) ) $data = $data[$p];
-			else return null;
-		}
-		return $data;
+		return $value;
 	}
 
 	/**
-	 * Magic property access to lazily-built components.
-	 * Not intended for arbitrary attributes; unknown names throw.
+	 * Magic property access: getFoo() computed settings first, then
+	 * lazily-built components via loadFoo() or class instantiation.
+	 * Getter results are not cached (they're cheap lookups); component
+	 * values are. Unknown names throw.
 	 */
 	public function __get( $attrName ) {
+		$ucf = ucfirst($attrName);
+		$getter = "get{$ucf}";
+		if( method_exists($this, $getter) ) {
+			return $this->$getter();
+		}
 		if( isset($this->cachedComponents[$attrName]) ) {
 			return $this->cachedComponents[$attrName];
 		}
-		$ucf = ucfirst($attrName);
 		$loader = "load{$ucf}";
 		if( method_exists($this, $loader) ) {
 			return $this->cachedComponents[$attrName] = $this->$loader();
@@ -104,7 +106,7 @@ class TOGoS_TS1010_Registry
 		throw new Exception("No such component: TOGoS_TS1010_Registry#{$attrName}");
 	}
 
-	public function loadDatabase() { return new TOGoS_TS1010_Database($this->databasePath()); }
+	public function loadDatabase() { return new TOGoS_TS1010_Database($this->getDatabasePath()); }
 	public function loadImporter() { return new TOGoS_TS1010_TOGETLTSVImporter($this); }
 	public function loadRouter()  { return new TOGoS_TS1010_Router($this); }
 

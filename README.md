@@ -26,7 +26,7 @@ This follows the Phrebar / PHPTemplateProject conventions:
 - `init-environment.php` - loads the autoloader and builds the Registry.
 - `init-error-handling.php` - robust early error/exception logging.
 - `init-test-environment.php` - bootstrap for the test runner.
-- `config/` - deployment config; only `*.example` files are checked in.
+- Environment: `TOGETL_DB` selects the database file (default `out/thedb.sqlite3`); no JSON config files anymore.
 - `www/` - web document root (`bootstrap.php`, static assets).
 - `util/` - thin command-line entry points (executables, no `.php` extension).
 - `src/main/php/TOGoS/TS1010/` - application components (Registry, Router,

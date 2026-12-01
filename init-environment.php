@@ -4,20 +4,24 @@
  * Initializes the PHP environment and returns the project Registry.
  * Callers use the return value:  $registry = require __DIR__.'/init-environment.php';
  *
- * TOGETL_DB, if set, selects the database file (used by tests and one-off
- * CLI work); otherwise the Registry resolves config/www.json then the
- * default out/thedb.sqlite3.
+ * This is the ONE place that consults the ambient environment (and, in the
+ * future, any other un-trimmed source of truth): it reads the environment
+ * variables this app actually uses, applies defaults, and hands the Registry
+ * a small resolved config map keyed by env var name. Registry consumers then
+ * never call getenv() and never do fallback logic — missing keys are
+ * construction bugs, and requireConfig() says so loudly.
  *
- * NB: everything is wrapped in a closure because top-level `require` shares
- * the includer's variable scope — a bare `$dbPath` here once silently
- * clobbered the CLI script's own $dbPath. Keep this file side-effect-free
- * with respect to globals.
+ * NB: the body stays inside a closure — top-level code in an included file
+ * shares the includer's variable scope, and a leaked $dbPath once silently
+ * clobbered the CLI script's own variable of that name.
  */
 
 return (function() {
 	require_once __DIR__.'/vendor/autoload.php';
 	$dbPath = getenv('TOGETL_DB');
 	return new TOGoS_TS1010_Registry(__DIR__, [
-		'dbPath' => $dbPath !== false && $dbPath !== '' ? $dbPath : null,
+		'TOGETL_DB' => $dbPath !== false && $dbPath !== ''
+			? $dbPath
+			: __DIR__.'/out/thedb.sqlite3',
 	]);
 })();

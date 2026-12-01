@@ -337,3 +337,21 @@ match:
   `src/.../TOGoS/S46C15123/`; TSoft-numbered ones use `TOGoS_TS1234_`.
 
 Renamed with git mv + sed over 36 files; no behavior changes.
+
+### Config collapses to environment variables (2026-11-30T23 - Master Qwen)
+
+The JSON config mechanism (`config/www.json`, `getConfig('file/key/path')`)
+and the `dbPath` config key are retired. The Registry's `$config` is now
+simply *the environment variables this app uses*, keys spelled exactly as in
+the environment (`TOGETL_DB`), resolved to final values by
+`init-environment.php` — the single place that touches `getenv()` or knows
+defaults. `requireConfig($key)` throws if a key is unset/empty: fallback
+logic in components is gone by design; a missing value means somebody
+constructed a Registry wrong, and we'd rather hear about it than silently
+import into a plausible-but-unintended database file.
+
+`__get` now checks `getFoo()` accessors before `loadFoo()` components, so
+`$registry->databasePath` is a config read while `$registry->database` is a
+cached component. Phrebar-era apps carried layered fallbacks (env > file >
+default) inside the Registry; with entry-point resolution that complexity
+buys nothing.

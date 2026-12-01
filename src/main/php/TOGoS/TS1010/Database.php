@@ -3,8 +3,8 @@
 /**
  * A read-only connection to a SQLite database file.
  *
- * Deliberately dumb: the path arrives fully resolved from
- * TOGoS_TS1010_Registry (see its constructor/withDbPath()/databasePath()).
+ * Deliberately dumb: the path arrives fully resolved, via
+ * TOGoS_TS1010_Registry::getDatabasePath() (the TOGETL_DB config entry).
  * The connection opens lazily with PRAGMA query_only so pages cannot mutate
  * the database.
  */

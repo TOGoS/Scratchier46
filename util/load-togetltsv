@@ -7,34 +7,48 @@
  * All real work is in the TOGoS_TS1010_TOGETLTSVImporter component, which is also
  * what a web-triggered reload would call. This script only builds the Registry
  * from the arguments and prints a summary.
- *
- * Usage: util/load-togetltsv [--reset] <stream.togetltsv> [...]
  */
 
 require_once __DIR__.'/../init-error-handling.php';
-$registry = require __DIR__.'/../init-environment.php';
 
 $args = array_slice($argv, 1);
-$reset = false;
+$selfName = basename($argv[0]);
+$usageErrors = [];
 $paths = [];
+$argMode = 'normal';
+$dbPath = null;
 foreach( $args as $a ) {
-	if( $a === '--reset' ) $reset = true;
-	else if( $a === '-h' || $a === '--help' ) {
-		fwrite(STDOUT, "Usage: util/load-togetltsv [--reset] <stream.togetltsv> [...]\n");
-		fwrite(STDOUT, "Options:\n");
-		fwrite(STDOUT, " --reset  ; Delete the dataase file before writing new stuff to it\n");
+	if( $argMode === 'dbpath' ) {
+		$dbPath = $a; // Last one wins
+		$argMode = 'normal';
+	} else if( $a === '-' || $a[0] !== '-' ) {
+		$paths[] = $a;
+	} else if( $a === '-h' || $a === '--help' ) {
+		fwrite(STDOUT, "$selfName: Usage: util/load-togetltsv [-o <path to database.sqlite>] <stream.togetltsv> [...]\n");
 		exit(0);
-	} else $paths[] = $a;
+	} else if( $a === '-o' ) {
+		$argMode = 'dbpath';
+	} else {
+		$usageErrors[] = "Unrecognized argument: '" . $a . "'";
+	}
+}
+if( $argMode == 'dbpath' ) {
+	$usageErrors[] = "'-o' must be followed by database filename, but was last argument";
+}
+
+if( count($usageErrors) > 0 ) {
+	fwrite( STDERR, "$selfName: Your arguments are invalid:\n");
+	foreach( $usageErrors as $err ) fwrite(STDERR, "  {$err}\n");
+	exit(1);
 }
 
 if( empty($paths) ) {
-	fwrite(STDERR, "No TOGETLTSV streams given. Usage: util/load-togetltsv [--reset] <stream> [...]\n");
+	fwrite(STDERR, "$selfName: Warning: No TOGETLTSV streams given, so this is a no-op.\n");
 }
 
-if( $reset ) {
-	$dbPath = $registry->database->path();
-	if( file_exists($dbPath) ) unlink($dbPath);
-}
+$registry = require __DIR__.'/../init-environment.php';
+if( $dbPath != null ) $registry = $registry->withDbPath($dbPath);
+// Otherwise hopefully the one initialized by init-environment.php is right!
 
 $result = $registry->importer->importFiles($paths);
 printf(

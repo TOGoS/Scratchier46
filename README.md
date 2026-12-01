@@ -27,14 +27,28 @@ Options:
 Directories are walked recursively. A file that fails to scan emits
 `{"file":...,"error":...}` instead of its properties.
 
-Current extractors: bitprint, sha1, md5, gitobject (x-git-object blob
-hash), crc32, sfv (same value; signed-decimal rendering used by some
-SFV writers -- classic .sfv hex lines match `crc32` directly),
-inetChecksum (RFC 1071), first16, last16, formatLine
-(`#format` URI / shebang / `%PDF-`), png (dimensions + tEXt/zTXt/iTXt
-comments), imageDimensions (GIF/BMP/JPEG), id3v2 (text frames +
-friendly aliases). More land as needed; FLAC/OGG metadata and PDF
-fields are natural next additions.
+Current extractors: bitprint, sha1, md5, gitobject, crc32 (+ the
+`sfv` signed-decimal rendering), inetChecksum, first16, last16,
+formatLine (`#format` URI / shebang / `%PDF-`), png (dimensions +
+tEXt/zTXt/iTXt comments), imageDimensions (GIF/BMP/JPEG), id3v2 (text
+frames + friendly aliases). More land as needed; FLAC/OGG metadata and
+PDF fields are natural next additions.
+
+## Output property naming
+
+Keys carry their representation where that's not already obvious:
+
+- URI/URN-shaped values end in `Uri`/`Urn`: `bitprintUrn`, `sha1Urn`,
+  `gitObjectUri`, and (when present) `formatUri` -- the suffix marks
+  that the value is a self-identifying URI, not bare bytes.
+- Hex encodings of byte sequences or numbers end in `Hex`: `md5Hex`,
+  `crc32Hex`, `inetChecksumHex`, `first16Hex`, `last16Hex`.
+- Plain literals take no suffix: `shebang`, `formatLine`, `imageFormat`,
+  `pdfVersion`, `pngComment`, `pngText.*`, `id3v2.*`, `id3.*`.
+- A few are self-describing or convention-bound: `sfv` is the CRC-32
+  as signed decimal (some .sfv writers' style; classic QuickSFV .sfv
+  hex lines match `crc32Hex` directly), and `imageDimensions` is
+  `"&lt;width&gt;px,&lt;height&gt;px"`.
 
 ## Development
 

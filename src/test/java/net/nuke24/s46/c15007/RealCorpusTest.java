@@ -62,17 +62,16 @@ public class RealCorpusTest extends TestCase {
 	// openscad-rendering-ref (also the file behind p1011 in the notes).
 	public void testP1011Png() throws IOException {
 		assertProps(scanOrSkip("p1011.png"),
-			"bitprint", "urn:bitprint:FHIS33VEV5U6XL4VKJ76ZUEZX4LVHYLR.TIZHKHEP5MNIU3IPP3TBKW3BX77PWIZU6EYHYVY",
-			"sha1", "urn:sha1:FHIS33VEV5U6XL4VKJ76ZUEZX4LVHYLR",
-			"md5", "dd70fade79252721dcd2f09942359051",
-			"gitObject", "x-git-object:59deb1c48dd2ce20d9ff9cbbba65471705b556ff",
-			"crc32", "e608fb7a",
-			"inetChecksum", "2f98",
-			"first16", "89504e470d0a1a0a0000000d49484452",
-			"last16", "654f6fb10000000049454e44ae426082",
+			"bitprintUrn", "urn:bitprint:FHIS33VEV5U6XL4VKJ76ZUEZX4LVHYLR.TIZHKHEP5MNIU3IPP3TBKW3BX77PWIZU6EYHYVY",
+			"sha1Urn", "urn:sha1:FHIS33VEV5U6XL4VKJ76ZUEZX4LVHYLR",
+			"md5Hex", "dd70fade79252721dcd2f09942359051",
+			"gitObjectUri", "x-git-object:59deb1c48dd2ce20d9ff9cbbba65471705b556ff",
+			"crc32Hex", "e608fb7a",
+			"inetChecksumHex", "2f98",
+			"first16Hex", "89504e470d0a1a0a0000000d49484452",
+			"last16Hex", "654f6fb10000000049454e44ae426082",
 			"imageFormat", "png",
-			"width", "256",
-			"height", "256",
+			"imageDimensions", "256px,256px",
 			"sfv", "-435618950"
 		);
 	}
@@ -82,14 +81,14 @@ public class RealCorpusTest extends TestCase {
 	public void testMulkerMp3() throws IOException {
 		Map<String, String> r = scanOrSkip("TOGoS-Mulker_9.mp3");
 		assertProps(r,
-			"bitprint", "urn:bitprint:N5U7NQFEGGLXFTUUNU7RJVJDMZSYZPCB.33XCC3M4FPWA7VC5IEZYPBZVVUEACSN7E6EYWGQ",
-			"sha1", "urn:sha1:N5U7NQFEGGLXFTUUNU7RJVJDMZSYZPCB",
-			"md5", "0842a94a222777ff917b0f6a0b9c4051",
-			"gitObject", "x-git-object:d8de783a5ea7eef4b27602eff8c23f01e55a6362",
-			"crc32", "5415b202",
-			"inetChecksum", "0975",
-			"first16", "fffb9004000000000000000000000000",
-			"last16", "00000000000000000000000000000012"
+			"bitprintUrn", "urn:bitprint:N5U7NQFEGGLXFTUUNU7RJVJDMZSYZPCB.33XCC3M4FPWA7VC5IEZYPBZVVUEACSN7E6EYWGQ",
+			"sha1Urn", "urn:sha1:N5U7NQFEGGLXFTUUNU7RJVJDMZSYZPCB",
+			"md5Hex", "0842a94a222777ff917b0f6a0b9c4051",
+			"gitObjectUri", "x-git-object:d8de783a5ea7eef4b27602eff8c23f01e55a6362",
+			"crc32Hex", "5415b202",
+			"inetChecksumHex", "0975",
+			"first16Hex", "fffb9004000000000000000000000000",
+			"last16Hex", "00000000000000000000000000000012"
 		);
 		if (r != null) {
 			// This one carries ID3v1 (tail) only -- the ID3v2 sink must not
@@ -102,7 +101,7 @@ public class RealCorpusTest extends TestCase {
 	// Provenance: music.txt; values cross-checked against a Python parse.
 	public void testPhangheiserMp3() throws IOException {
 		assertProps(scanOrSkip("TOGoS-Phangheiser_2021.0.7.mp3"),
-			"bitprint", "urn:bitprint:FRFDZRQDVEEGKZ6RL7XMNYH7UVDDY2XH.Q445DUOG4J2TPZSMF7E43GQG54D74MNVKOT7GVQ",
+			"bitprintUrn", "urn:bitprint:FRFDZRQDVEEGKZ6RL7XMNYH7UVDDY2XH.Q445DUOG4J2TPZSMF7E43GQG54D74MNVKOT7GVQ",
 			"id3v2.TIT2", "Phangheiser 2021.0.7",
 			"id3.title", "Phangheiser 2021.0.7",
 			"id3v2.TPE1", "TOGoS",
@@ -119,22 +118,22 @@ public class RealCorpusTest extends TestCase {
 	// 11.5 MB ogg. Provenance: music.txt.
 	public void testMulkerOgg() throws IOException {
 		assertProps(scanOrSkip("TOGoS-Mulker_12.ogg"),
-			"bitprint", "urn:bitprint:3RKJ4GVTGXZLP2AY6A4T5JRLJVAZBJQH.B7WY24VF6GLICYD2AAITC6SO7TX4LWLH3XOIJ3Y",
-			"gitObject", "x-git-object:c9c41dc9d4070f1a697946eb519d78d2b25b6903",
-			"crc32", "c3422efa",
-			"inetChecksum", "20e6",
-			"first16", "4f67675300020000000000000000b075"
+			"bitprintUrn", "urn:bitprint:3RKJ4GVTGXZLP2AY6A4T5JRLJVAZBJQH.B7WY24VF6GLICYD2AAITC6SO7TX4LWLH3XOIJ3Y",
+			"gitObjectUri", "x-git-object:c9c41dc9d4070f1a697946eb519d78d2b25b6903",
+			"crc32Hex", "c3422efa",
+			"inetChecksumHex", "20e6",
+			"first16Hex", "4f67675300020000000000000000b075"
 		);
 	}
 	
 	// 127 MB wav -- deepest Tiger tree in the fixture set. Provenance: music.txt.
 	public void testStreamyWav() throws IOException {
 		assertProps(scanOrSkip("TOGoS-Streamy-beta4.wav"),
-			"bitprint", "urn:bitprint:62PVGRRAHHXG44V6VHDQSHHDDKWZYGHY.FI5RUVWEBOUBT467Z6J2XFBDKECA2VIVO6O6WIA",
-			"gitObject", "x-git-object:1cf3a9be721979e495feb2fea076f41aed67ddc1",
-			"crc32", "db0694c7",
-			"inetChecksum", "4e0e",
-			"first16", "524946465406920757415645666d7420"
+			"bitprintUrn", "urn:bitprint:62PVGRRAHHXG44V6VHDQSHHDDKWZYGHY.FI5RUVWEBOUBT467Z6J2XFBDKECA2VIVO6O6WIA",
+			"gitObjectUri", "x-git-object:1cf3a9be721979e495feb2fea076f41aed67ddc1",
+			"crc32Hex", "db0694c7",
+			"inetChecksumHex", "4e0e",
+			"first16Hex", "524946465406920757415645666d7420"
 		);
 	}
 	
@@ -142,11 +141,11 @@ public class RealCorpusTest extends TestCase {
 	public void testP1060Stl() throws IOException {
 		Map<String, String> results = scanOrSkip("p1060-TGx7.stl");
 		assertProps(results,
-			"bitprint", "urn:bitprint:R7AGQHKFTNMWJQ352KZS4W4FSYH3KJFO.BGAOZL4H7UPECXJTRCLJXSYJDBY6LHLQY33NPTI",
-			"gitObject", "x-git-object:60c55b42db94cd9b4a2be72a8610dad097736d3a",
-			"crc32", "84b9d870",
-			"inetChecksum", "8db3",
-			"first16", "4f70656e53434144204d6f64656c0a00"
+			"bitprintUrn", "urn:bitprint:R7AGQHKFTNMWJQ352KZS4W4FSYH3KJFO.BGAOZL4H7UPECXJTRCLJXSYJDBY6LHLQY33NPTI",
+			"gitObjectUri", "x-git-object:60c55b42db94cd9b4a2be72a8610dad097736d3a",
+			"crc32Hex", "84b9d870",
+			"inetChecksumHex", "8db3",
+			"first16Hex", "4f70656e53434144204d6f64656c0a00"
 		);
 	}
 }

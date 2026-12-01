@@ -23,9 +23,10 @@ import java.util.zip.Inflater;
  * information, not validating transport, and verification would force
  * retaining/feeding bytes we otherwise skip.
  *
- * <p>Result keys: imageFormat ("png"), width, height, pngComment (from
- * the "Comment" keyword), and pngText.&lt;keyword&gt; for every text
- * chunk. Non-PNG input produces nothing.
+ * <p>Result keys: imageFormat ("png"), imageDimensions
+ * ("&lt;w&gt;px,&lt;h&gt;px"), pngComment (from the "Comment" keyword), and
+ * pngText.&lt;keyword&gt; for every text chunk. Non-PNG input produces
+ * nothing.
  */
 public final class PngSink implements ByteSink {
 	public static final int TEXT_CHUNK_CAP = 64 * 1024;
@@ -140,8 +141,7 @@ public final class PngSink implements ByteSink {
 		if (type.equals("IHDR")) {
 			if (bodyFilled >= 13) {
 				results.put("imageFormat", "png");
-				results.put("width", String.valueOf(be32(body, 0)));
-				results.put("height", String.valueOf(be32(body, 4)));
+				results.put("imageDimensions", be32(body, 0) + "px," + be32(body, 4) + "px");
 			}
 			return;
 		}

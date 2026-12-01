@@ -233,6 +233,48 @@ exercised for real, and a rehearsal for the packed-octet future.
 
 132 tests green.
 
+## 2026-12-01T14 - Representation-suffixed keys + combined dimensions - Spiker Qwen (Qwen3.8 Flash)
+
+Architect-requested output changes:
+
+- width/height merged: `imageDimensions` = `"<w>px,<h>px"` (self-
+  describing units, one key per file).
+- Encoding suffixes on keys: URI/URN-shaped -> `Uri`/`Urn`
+  (`bitprintUrn`, `sha1Urn`, `gitObjectUri`), hex renderings -> `Hex`
+  (`md5Hex`, `crc32Hex`, `inetChecksumHex`, `first16Hex`,
+  `last16Hex`), literals unadorned (`shebang`, `sfv`, `pngComment`,
+  `id3.*`, ...).
+
+### Judgment call for review
+
+The rule said "append `Uri`" but the example said `bitprintUrn`. I
+followed the example's spirit -- use the encoding-natural suffix:
+`urn:`-prefixed values get `Urn`, the `x-git-object:` URI-scheme value
+gets `Uri`. One edit renames all if `Uri`-everywhere is preferred.
+
+Registry *entry* (CLI) names deliberately unchanged (`--extractors=
+bitprint,crc32` still typeable); only output keys gained suffixes. The
+split (selector name vs property name) is now visible in
+`Extractors.ALL` where e.g. entry "crc32" writes key "crc32Hex".
+
+### Wrong turns kept
+
+- The Crc32Sink refactor double-defined `crc32Hex` (insertion next to
+  the original factory instead of replacing it) -- compile error
+  caught it.
+- My sed pass over test files renamed factory *arguments* in
+  DigestSinkTest-style explicit-key tests too -- harmless (those
+  tests own their keys) but it meant the failures were only in
+  Crc32SinkTest, where the `of()` helper's key argument drifted from
+  what the sink actually wrote.
+- A hurried PngSinkTest edit anchored on the wrong test method and
+  left a nonsense ternary assertion line; removed next breath.
+- My own devlog `## Notes` anchor lesson from earlier repeated:
+  substring-match risk when heading levels differ by one `#`.
+
+132 tests green after the rename sweep.
+
+
 
 
 

@@ -55,15 +55,16 @@ public class ExtractorsTest extends TestCase {
 			}
 			FileScanner.scan(temp, sinks);
 			for (String key : Arrays.asList(
-				"bitprint", "sha1", "md5", "gitObject", "crc32", "sfv", "inetChecksum", "first16", "last16", "shebang"
+				"bitprintUrn", "sha1Urn", "md5Hex", "gitObjectUri", "crc32Hex", "sfv",
+				"inetChecksumHex", "first16Hex", "last16Hex", "shebang"
 			)) {
 				assertNotNull("missing key " + key + " in " + results, results.get(key));
 			}
 			// Cross-extractor coherence: every extractor saw the same stream,
 			// so first16 (file is 20 bytes: full head) starts where sha1-hex...
 			// simpler coherence: prefix length sanity.
-			assertEquals(32, results.get("first16").length()); // 20-byte file -> all 16 leading bytes
-			assertEquals(data.length < 16 ? data.length * 2 : 32, results.get("last16").length());
+			assertEquals(32, results.get("first16Hex").length()); // 20-byte file -> all 16 leading bytes
+			assertEquals(data.length < 16 ? data.length * 2 : 32, results.get("last16Hex").length());
 		} finally {
 			Files.deleteIfExists(temp);
 		}

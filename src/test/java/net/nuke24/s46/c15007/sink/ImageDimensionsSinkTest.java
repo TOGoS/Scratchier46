@@ -44,8 +44,7 @@ public class ImageDimensionsSinkTest extends TestCase {
 		byte[] data = cat("GIF89a".getBytes(StandardCharsets.US_ASCII), b(0x80, 0x02, 0xe0, 0x01), new byte[64]);
 		Map<String, String> r = scan(data, 4096);
 		assertEquals("gif", r.get("imageFormat"));
-		assertEquals("640", r.get("width"));   // LE 0x0280
-		assertEquals("480", r.get("height"));  // LE 0x01E0
+		assertEquals("640px,480px", r.get("imageDimensions")); // LE 0x0280, 0x01E0
 		assertEquals(r, scan(data, 1));        // dribble parity
 	}
 	
@@ -53,8 +52,7 @@ public class ImageDimensionsSinkTest extends TestCase {
 		byte[] data = cat("GIF87a".getBytes(StandardCharsets.US_ASCII), b(1, 0, 2, 0), new byte[10]);
 		Map<String, String> r = scan(data, 3);
 		assertEquals("gif", r.get("imageFormat"));
-		assertEquals("1", r.get("width"));
-		assertEquals("2", r.get("height"));
+		assertEquals("1px,2px", r.get("imageDimensions"));
 	}
 	
 	public void testGifishButWrongMagic() {
@@ -72,8 +70,7 @@ public class ImageDimensionsSinkTest extends TestCase {
 		putLe32(data, 22, 567);              // height
 		Map<String, String> r = scan(data, 9);
 		assertEquals("bmp", r.get("imageFormat"));
-		assertEquals("1234", r.get("width"));
-		assertEquals("567", r.get("height"));
+		assertEquals("1234px,567px", r.get("imageDimensions"));
 	}
 	
 	public void testBmpCoreHeader() {
@@ -84,8 +81,7 @@ public class ImageDimensionsSinkTest extends TestCase {
 		putLe16(data, 20, 200);
 		Map<String, String> r = scan(data, 13);
 		assertEquals("bmp", r.get("imageFormat"));
-		assertEquals("320", r.get("width"));
-		assertEquals("200", r.get("height"));
+		assertEquals("320px,200px", r.get("imageDimensions"));
 	}
 	
 	public void testBmpUnknownDibSizeGivesNothing() {
@@ -107,8 +103,7 @@ public class ImageDimensionsSinkTest extends TestCase {
 		);
 		Map<String, String> r = scan(data, 4096);
 		assertEquals("jpeg", r.get("imageFormat"));
-		assertEquals("400", r.get("width"));
-		assertEquals("300", r.get("height"));
+		assertEquals("400px,300px", r.get("imageDimensions"));
 		assertEquals(r, scan(data, 1));
 	}
 	
@@ -122,8 +117,7 @@ public class ImageDimensionsSinkTest extends TestCase {
 		);
 		Map<String, String> r = scan(data, 60);
 		assertEquals("jpeg", r.get("imageFormat"));
-		assertEquals("32", r.get("width"));
-		assertEquals("16", r.get("height"));
+		assertEquals("32px,16px", r.get("imageDimensions"));
 	}
 	
 	public void testFfByteInsideSofDimensionsNotMistakenForMarker() {
@@ -135,8 +129,7 @@ public class ImageDimensionsSinkTest extends TestCase {
 			b(0xFF, 0xD9)
 		);
 		Map<String, String> r = scan(data, 5);
-		assertEquals("65520", r.get("width"));
-		assertEquals("256", r.get("height"));
+		assertEquals("65520px,256px", r.get("imageDimensions"));
 	}
 	
 	public void testJpegEoiWithoutSofGivesNothing() {

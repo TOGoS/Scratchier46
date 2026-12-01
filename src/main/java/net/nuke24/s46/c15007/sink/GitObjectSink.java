@@ -50,7 +50,7 @@ public final class GitObjectSink implements ByteSink {
 			sha1.update(chunk.array(), chunk.offset(), chunk.length());
 			bytesFed += chunk.length();
 		} else if (sha1 != null && bytesFed == declaredSize) {
-			results.put("gitObject", SCHEME_PREFIX + Hex.encode(sha1.digest()));
+			results.put("gitObjectUri", SCHEME_PREFIX + Hex.encode(sha1.digest()));
 		}
 	}
 }

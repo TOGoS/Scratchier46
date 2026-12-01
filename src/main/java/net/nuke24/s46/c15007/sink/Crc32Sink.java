@@ -11,8 +11,8 @@ import java.util.zip.CRC32;
  * practice:
  *
  * <ul>
- *   <li>{@code crc32}: 8 lowercase hex digits -- which is what classic
- *       .sfv files (QuickSFV etc.) record verbatim.</li>
+ *   <li>{@code crc32Hex}: 8 lowercase hex digits -- which is what
+ *       classic .sfv files (QuickSFV etc.) record verbatim.</li>
  *   <li>{@code sfv}: signed 32-bit decimal -- the variant some SFV
  *       writers emit; useful when diffing against odd .sfv files
  *       found in the wild.</li>
@@ -28,7 +28,7 @@ public final class Crc32Sink implements ByteSink {
 	private final Map<String, String> results;
 	
 	public Crc32Sink(Map<String, String> results) {
-		this("crc32", new Function<Long, String>() {
+		this("crc32Hex", new Function<Long, String>() {
 			public String apply(Long v) { return String.format("%08x", v); }
 		}, results);
 	}
@@ -39,7 +39,7 @@ public final class Crc32Sink implements ByteSink {
 		this.results = results;
 	}
 	
-	/** Key "crc32", lowercase hex. */
+	/** Key "crc32Hex", lowercase hex. */
 	public static Crc32Sink crc32Hex(Map<String, String> results) {
 		return new Crc32Sink(results);
 	}

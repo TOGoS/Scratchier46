@@ -20,7 +20,7 @@ public class InetChecksumSinkTest extends TestCase {
 			sink.accept(Optional.of(window));
 		}
 		sink.accept(Optional.empty());
-		return results.get("inetChecksum");
+		return results.get("inetChecksumHex");
 	}
 	
 	private static byte[] bytes(int... vals) {

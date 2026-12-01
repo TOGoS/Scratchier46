@@ -82,8 +82,7 @@ public class PngSinkTest extends TestCase {
 		byte[] png = concat(Arrays.asList(SIGNATURE, chunk("IHDR", ihdr(640, 480)), chunk("IEND", new byte[0])));
 		Map<String, String> r = scan(png, 4096);
 		assertEquals("png", r.get("imageFormat"));
-		assertEquals("640", r.get("width"));
-		assertEquals("480", r.get("height"));
+		assertEquals("640px,480px", r.get("imageDimensions"));
 	}
 	
 	public void testTextComment() {
@@ -98,7 +97,7 @@ public class PngSinkTest extends TestCase {
 		assertEquals("made by tests", r.get("pngComment"));
 		assertEquals("made by tests", r.get("pngText.Comment"));
 		assertEquals("Spiker Qwen", r.get("pngText.Author"));
-		assertEquals("2", r.get("width"));
+		assertEquals("2px,3px", r.get("imageDimensions"));
 	}
 	
 	public void testZtxInflates() {
@@ -143,7 +142,7 @@ public class PngSinkTest extends TestCase {
 			chunk("IEND", new byte[0])
 		));
 		Map<String, String> r = scan(png, 8192);
-		assertEquals("32", r.get("height"));
+		assertEquals("32px,32px", r.get("imageDimensions"));
 		assertEquals("after idat", r.get("pngComment"));
 	}
 	
@@ -179,7 +178,7 @@ public class PngSinkTest extends TestCase {
 		));
 		byte[] cut = Arrays.copyOf(png, png.length - 5); // lop off tail of the tEXt
 		Map<String, String> r = scan(cut, 6);
-		assertEquals("7", r.get("width"));
+		assertEquals("7px,8px", r.get("imageDimensions"));
 		assertEquals(null, r.get("pngComment"));
 	}
 }

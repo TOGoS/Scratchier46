@@ -19,7 +19,7 @@ public class GitObjectSinkTest extends TestCase {
 			sink.accept(Optional.of(window));
 		}
 		sink.accept(Optional.empty());
-		return results.get("gitObject");
+		return results.get("gitObjectUri");
 	}
 	
 	private static byte[] ascii(String s) {

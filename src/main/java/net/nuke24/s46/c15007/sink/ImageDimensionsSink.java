@@ -9,9 +9,10 @@ import java.util.Optional;
  * this sink does; input identifying itself as PNG is ignored here so the
  * two never write the same keys.)
  *
- * <p>Result keys on a hit: imageFormat ("gif"|"bmp"|"jpeg"), width,
- * height. Anything else produces nothing, and the sink quits early once
- * the leading bytes rule out every supported signature.
+ * <p>Result keys on a hit: imageFormat ("gif"|"bmp"|"jpeg") and
+ * imageDimensions ("&lt;w&gt;px,&lt;h&gt;px"). Anything else produces
+ * nothing, and the sink quits early once the leading bytes rule out
+ * every supported signature.
  *
  * <p>GIF/BMP dimensions sit in the first 26 bytes; JPEG needs a marker
  * walk (the SOF holding dimensions can hide behind arbitrary APP
@@ -97,8 +98,7 @@ public final class ImageDimensionsSink implements ByteSink {
 	
 	private void finishGif() {
 		results.put("imageFormat", "gif");
-		results.put("width", String.valueOf(le16(6)));
-		results.put("height", String.valueOf(le16(8)));
+		results.put("imageDimensions", le16(6) + "px," + le16(8) + "px");
 		phase = DONE;
 	}
 	
@@ -106,12 +106,10 @@ public final class ImageDimensionsSink implements ByteSink {
 		long dibSize = le32(14) & 0xFFFFFFFFL;
 		if (dibSize == 12) { // classic BITMAPCOREHEADER: 16-bit dimensions
 			results.put("imageFormat", "bmp");
-			results.put("width", String.valueOf(le16(18)));
-			results.put("height", String.valueOf(le16(20)));
+			results.put("imageDimensions", le16(18) + "px," + le16(20) + "px");
 		} else if (dibSize >= 40) { // NT BITMAPINFOHEADER and later: 32-bit dimensions
 			results.put("imageFormat", "bmp");
-			results.put("width", String.valueOf(le32(18)));
-			results.put("height", String.valueOf(le32(22)));
+			results.put("imageDimensions", le32(18) + "px," + le32(22) + "px");
 		}
 	}
 	
@@ -171,8 +169,7 @@ public final class ImageDimensionsSink implements ByteSink {
 		int height = (collect[3] & 0xFF) << 8 | collect[4] & 0xFF;
 		int width = (collect[5] & 0xFF) << 8 | collect[6] & 0xFF;
 		results.put("imageFormat", "jpeg");
-		results.put("width", String.valueOf(width));
-		results.put("height", String.valueOf(height));
+		results.put("imageDimensions", width + "px," + height + "px");
 		phase = DONE;
 	}
 	

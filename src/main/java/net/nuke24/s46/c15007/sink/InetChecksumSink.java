@@ -28,7 +28,7 @@ public final class InetChecksumSink implements ByteSink {
 			while ((folded >>> 16) != 0) {
 				folded = (folded & 0xFFFF) + (folded >>> 16);
 			}
-			results.put("inetChecksum", String.format("%04x", (~folded) & 0xFFFF));
+			results.put("inetChecksumHex", String.format("%04x", (~folded) & 0xFFFF));
 			return;
 		}
 		ByteSequence chunk = item.get();

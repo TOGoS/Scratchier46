@@ -62,9 +62,9 @@ public class MainTest extends TestCase {
 		String[] outLines = c.out.trim().split("\n");
 		assertEquals(1, outLines.length);
 		assertTrue(c.out, c.out.contains("\"file\":\"" + file + "\""));
-		assertTrue(c.out, c.out.contains("\"bitprint\":\"" + HELLO_BITPRINT + "\""));
-		assertTrue("keys in order: file before bitprint",
-			c.out.indexOf("\"file\"") < c.out.indexOf("\"bitprint\""));
+		assertTrue(c.out, c.out.contains("\"bitprintUrn\":\"" + HELLO_BITPRINT + "\""));
+		assertTrue("keys in order: file before bitprintUrn",
+			c.out.indexOf("\"file\"") < c.out.indexOf("\"bitprintUrn\""));
 	}
 	
 	public void testDirectoryWalkIsSortedAndRecursive() throws Exception {
@@ -76,7 +76,7 @@ public class MainTest extends TestCase {
 		assertEquals(c.err, 0, c.code);
 		String[] lines = c.out.trim().split("\n");
 		assertEquals(3, lines.length);
-		for (String line : lines) assertTrue(line, line.contains("\"bitprint\""));
+		for (String line : lines) assertTrue(line, line.contains("\"bitprintUrn\""));
 		// Files.walk order is not guaranteed sorted across dirs interleaving, so
 		// we only pin: exactly these three paths appear.
 		assertTrue(c.out, c.out.contains("a.txt"));

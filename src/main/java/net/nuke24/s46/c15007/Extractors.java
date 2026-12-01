@@ -43,16 +43,18 @@ public final class Extractors {
 	}
 	
 	// Bitprint first: it's the stream's primary identifier.
+	// (CLI entry names stay short; output property keys carry encoding
+	// suffixes -- see the architect's key-naming convention.)
 	public static final List<Entry> ALL = Arrays.asList(
-		new Entry("bitprint", (results, file) -> DigestSink.forScheme(BitprintScheme.instance, "bitprint", results)),
-		new Entry("sha1", (results, file) -> DigestSink.forScheme(SHA1Scheme.instance, "sha1", results)),
-		new Entry("md5", (results, file) -> DigestSink.hexOf("MD5", "md5", results)),
+		new Entry("bitprint", (results, file) -> DigestSink.forScheme(BitprintScheme.instance, "bitprintUrn", results)),
+		new Entry("sha1", (results, file) -> DigestSink.forScheme(SHA1Scheme.instance, "sha1Urn", results)),
+		new Entry("md5", (results, file) -> DigestSink.hexOf("MD5", "md5Hex", results)),
 		new Entry("gitobject", (results, file) -> new GitObjectSink(file, results)),
 		new Entry("crc32", (results, file) -> new Crc32Sink(results)),
 		new Entry("sfv", (results, file) -> Crc32Sink.sfv(results)),
 		new Entry("inetChecksum", (results, file) -> new InetChecksumSink(results)),
-		new Entry("first16", (results, file) -> new FirstBytesSink(16, "first16", results)),
-		new Entry("last16", (results, file) -> new LastBytesSink(16, "last16", results)),
+		new Entry("first16", (results, file) -> new FirstBytesSink(16, "first16Hex", results)),
+		new Entry("last16", (results, file) -> new LastBytesSink(16, "last16Hex", results)),
 		new Entry("formatLine", (results, file) -> new FormatLineSink(results)),
 		new Entry("png", (results, file) -> new PngSink(results)),
 		new Entry("imageDimensions", (results, file) -> new ImageDimensionsSink(results)),

@@ -30,7 +30,7 @@ public class Crc32SinkTest extends TestCase {
 	}
 	
 	static String crc32Of(byte[] data, int chunkSize) {
-		return of(Crc32Sink::crc32Hex, "crc32", data, chunkSize);
+		return of(Crc32Sink::crc32Hex, "crc32Hex", data, chunkSize);
 	}
 	
 	static String sfvOf(byte[] data, int chunkSize) {

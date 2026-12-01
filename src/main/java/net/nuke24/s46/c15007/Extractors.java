@@ -13,8 +13,10 @@ import net.nuke24.s46.c15007.sink.FileContext;
 import net.nuke24.s46.c15007.sink.FirstBytesSink;
 import net.nuke24.s46.c15007.sink.FormatLineSink;
 import net.nuke24.s46.c15007.sink.GitObjectSink;
+import net.nuke24.s46.c15007.sink.ImageDimensionsSink;
 import net.nuke24.s46.c15007.sink.InetChecksumSink;
 import net.nuke24.s46.c15007.sink.LastBytesSink;
+import net.nuke24.s46.c15007.sink.PngSink;
 
 /**
  * The registry of extractors Main knows about. A factory builds one sink
@@ -49,7 +51,9 @@ public final class Extractors {
 		new Entry("inetChecksum", (results, file) -> new InetChecksumSink(results)),
 		new Entry("first16", (results, file) -> new FirstBytesSink(16, "first16", results)),
 		new Entry("last16", (results, file) -> new LastBytesSink(16, "last16", results)),
-		new Entry("formatLine", (results, file) -> new FormatLineSink(results))
+		new Entry("formatLine", (results, file) -> new FormatLineSink(results)),
+		new Entry("png", (results, file) -> new PngSink(results)),
+		new Entry("imageDimensions", (results, file) -> new ImageDimensionsSink(results))
 	);
 	
 	private Extractors() {}

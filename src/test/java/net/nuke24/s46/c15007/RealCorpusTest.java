@@ -69,7 +69,10 @@ public class RealCorpusTest extends TestCase {
 			"crc32", "e608fb7a",
 			"inetChecksum", "2f98",
 			"first16", "89504e470d0a1a0a0000000d49484452",
-			"last16", "654f6fb10000000049454e44ae426082"
+			"last16", "654f6fb10000000049454e44ae426082",
+			"imageFormat", "png",
+			"width", "256",
+			"height", "256"
 		);
 	}
 	

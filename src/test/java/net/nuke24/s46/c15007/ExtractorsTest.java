@@ -20,7 +20,7 @@ public class ExtractorsTest extends TestCase {
 			if (names.length() > 0) names.append(',');
 			names.append(e.name);
 		}
-		assertEquals("bitprint,sha1,md5,gitobject,crc32,inetChecksum,first16,last16,formatLine,png,imageDimensions,id3v2", names.toString());
+		assertEquals("bitprint,sha1,md5,gitobject,crc32,sfv,inetChecksum,first16,last16,formatLine,png,imageDimensions,id3v2", names.toString());
 	}
 	
 	public void testSelect() {
@@ -55,7 +55,7 @@ public class ExtractorsTest extends TestCase {
 			}
 			FileScanner.scan(temp, sinks);
 			for (String key : Arrays.asList(
-				"bitprint", "sha1", "md5", "gitObject", "crc32", "inetChecksum", "first16", "last16", "shebang"
+				"bitprint", "sha1", "md5", "gitObject", "crc32", "sfv", "inetChecksum", "first16", "last16", "shebang"
 			)) {
 				assertNotNull("missing key " + key + " in " + results, results.get(key));
 			}

@@ -28,7 +28,9 @@ Directories are walked recursively. A file that fails to scan emits
 `{"file":...,"error":...}` instead of its properties.
 
 Current extractors: bitprint, sha1, md5, gitobject (x-git-object blob
-hash), crc32, inetChecksum (RFC 1071), first16, last16, formatLine
+hash), crc32, sfv (same value; signed-decimal rendering used by some
+SFV writers -- classic .sfv hex lines match `crc32` directly),
+inetChecksum (RFC 1071), first16, last16, formatLine
 (`#format` URI / shebang / `%PDF-`), png (dimensions + tEXt/zTXt/iTXt
 comments), imageDimensions (GIF/BMP/JPEG), id3v2 (text frames +
 friendly aliases). More land as needed; FLAC/OGG metadata and PDF

@@ -49,6 +49,7 @@ public final class Extractors {
 		new Entry("md5", (results, file) -> DigestSink.hexOf("MD5", "md5", results)),
 		new Entry("gitobject", (results, file) -> new GitObjectSink(file, results)),
 		new Entry("crc32", (results, file) -> new Crc32Sink(results)),
+		new Entry("sfv", (results, file) -> Crc32Sink.sfv(results)),
 		new Entry("inetChecksum", (results, file) -> new InetChecksumSink(results)),
 		new Entry("first16", (results, file) -> new FirstBytesSink(16, "first16", results)),
 		new Entry("last16", (results, file) -> new LastBytesSink(16, "last16", results)),

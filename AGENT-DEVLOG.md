@@ -204,5 +204,35 @@ it), Vorbis comments for ogg/flac, RIFF INFO, PDF outline/title,
 STL solid-name header, maybe FLAC picture presence. Demo script now
 includes an mp3 with real tags.
 
+## 2026-12-01T14 - SFV: it IS CRC-32, plus the signed-decimal face - Spiker Qwen (Qwen3.8 Flash)
+
+Architect asked for "whatever hash sfv (a la QuickSFV) uses, unless
+it happens to be one we already have (but I suspect it's a different
+thing)". Verdict: same CRC-32 after all (IEEE 802.3 polynomial;
+Wikipedia's SFV article and QuickSFV's own docs agree), so the
+`crc32` property -- lowercase hex -- already matches a normal QuickSFV
+.sfv line byte for byte ("123456789" -> cbf43926, pinned against
+python zlib).
+
+The genuinely new part is representation: some SFV writers emit the
+value as signed 32-bit decimal, which is what you need for diffing
+against those files in the wild. Crc32Sink gained (key, renderer)
+factories and a `sfv` registry entry for the signed-decimal rendering
+(p1011.png: crc32 `e608fb7a` == sfv `-435618950`). Same digest, two
+textual faces -- the "property => text representation" design idea
+exercised for real, and a rehearsal for the packed-octet future.
+
+### Wrong turns kept
+
+- First sfv test asserted the high-bit-clear branch on a CRC value I
+  guessed ("0x6df4abd5? no --") and an assertTrue on luck; replaced
+  with two python-confirmed known answers (558161692, -1081835450).
+- My devlog edit for this entry anchored on "## Notes" and matched
+  *inside* "### Notes" (substring), dropping an H2 in the middle of
+  the T13 addendum; moved to a proper dated entry at the end.
+
+132 tests green.
+
+
 
 

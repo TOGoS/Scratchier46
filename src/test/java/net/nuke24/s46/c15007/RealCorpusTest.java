@@ -72,7 +72,8 @@ public class RealCorpusTest extends TestCase {
 			"last16", "654f6fb10000000049454e44ae426082",
 			"imageFormat", "png",
 			"width", "256",
-			"height", "256"
+			"height", "256",
+			"sfv", "-435618950"
 		);
 	}
 	
@@ -110,7 +111,8 @@ public class RealCorpusTest extends TestCase {
 			"id3.genre", "Progressive Techno",
 			"id3v2.TDRC", "2022-10-08",
 			"id3.year", "2022-10-08",
-			"id3v2.TSSE", "Lavf58.29.100"
+			"id3v2.TSSE", "Lavf58.29.100",
+			"sfv", "-285043564"
 		);
 	}
 	

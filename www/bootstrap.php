@@ -12,7 +12,7 @@ ini_set('display_errors', 'on');
 require_once __DIR__.'/../init-error-handling.php';
 $registry = require __DIR__.'/../init-environment.php';
 
-$request = S46_C15004_Request::fromGlobals();
+$request = TOGoS_TS1010_Request::fromGlobals();
 
 $response = $registry->router->handleRequest($request);
 

@@ -1,9 +1,11 @@
-# TOGETLTSV Loader and Web Browser (Scratchier46-C15004)
+# TOGETLTSV Loader and Web Browser (TSoft1010)
 
 A read-only web browser over TOGETLTSV statement streams loaded into SQLite.
 
 Split out from Scratch38-S0036 (TOGETL), which converts source documents into
 TOGETLTSV. This project focuses on loading those streams and browsing them.
+(Developed as Scratchier46-C15004; renamed to the TOGSOFT number TSoft1010,
+like TSoft1009 before it, when preparing for standalone Composer packaging.)
 
 ## Layout
 
@@ -17,7 +19,7 @@ This follows the Phrebar / PHPTemplateProject conventions:
 - `config/` - deployment config; only `*.example` files are checked in.
 - `www/` - web document root (`bootstrap.php`, static assets).
 - `util/` - thin command-line entry points (executables, no `.php` extension).
-- `src/main/php/S46/C15004/` - application components (Registry, Router,
+- `src/main/php/TOGoS/TS1010/` - application components (Registry, Router,
   Database, TOGETLTSVImporter, TOGETLTSVParser, LineSplitter,
   DBStatementInserter, PageUtil, PageAction/*).
 - `src/views/php/` - view templates.

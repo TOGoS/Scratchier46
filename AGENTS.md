@@ -1,4 +1,4 @@
-# Agent instructions for Scratchier46-C15004
+# Agent instructions for TSoft1010
 
 For general instructions
 [/home/tog/docs/TSoft40/AGENT-STARTER.md](https://github.com/TOGoS/TSoft40/blob/master/AGENT-STARTER.md)
@@ -6,7 +6,8 @@ For general instructions
 
 ## What this project is
 
-Scratchier46-C15004 (split out from Scratch38-S0036 / TOGETL)
+TSoft1010 (split out from Scratch38-S0036 / TOGETL as Scratchier46-C15004,
+renamed for standalone Composer packaging)
 loads TOGETLTSV 202601 statement streams into SQLite
 and provides a read-only web browser in `www/`.
 
@@ -19,7 +20,7 @@ once the PHP importer covered what the browser needs.
 Follows the Phrebar / PHPTemplateProject layout and PHP style (smart tabs for
 leading indentation, same-line braces):
 
-- Class prefix `S46_C15004_` -> directory `src/main/php/S46/C15004/` (underscores
+- Class prefix `TOGoS_TS1010_` -> directory `src/main/php/TOGoS/TS1010/` (underscores
   in class names are PSR-0 namespace separators; directory names have none).
 - Components reach siblings via the Registry (`$this->database`, `$this->router`).
 - `init-environment.php` builds and returns the `$registry`; `util/` scripts and

@@ -25,7 +25,7 @@
 	<p class="muted"><?php if( !empty($typeLabel) ): ?><span class="stype"><?= $PU->e($typeLabel) ?></span> · <?php endif; ?><code><?= $PU->e($uri) ?></code>
 		· <a href="<?= $PU->e($PU->subjectUrl($uri)) ?>">all statements (<?= $PU->e($count) ?>)</a></p>
 
-	<?php $DF = 'S46_C15004_DescriptionFormatter'; ?>
+	<?php $DF = 'TOGoS_TS1010_DescriptionFormatter'; ?>
 	<?php if( $summary ): ?><p class="subtitle"><?= $DF::toHtmlRef($summary, $fallbackType, $uri) ?></p><?php endif; ?>
 	<?php foreach( $texts as $t ): ?><div class="desc"><?= $DF::toHtmlRef($t, $fallbackType, $uri) ?></div><?php endforeach; ?>
 

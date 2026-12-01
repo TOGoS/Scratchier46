@@ -36,7 +36,7 @@ planning may go into DEVLOG.md under a header of the form
 Follow Phrebar / PHPTemplateProject conventions:
 [smart tabs for leading indentation](http://www.nuke24.net/docs/2012/Tabs.html),
 opening braces on the same line for functions and control structures.
-Class prefix `S46_C15004_` maps to directory `src/main/php/S46/C15004/`.
+Class prefix `TOGoS_TS1010_` maps to directory `src/main/php/TOGoS/TS1010/`.
 
 ## Project notes and agent handoff
 

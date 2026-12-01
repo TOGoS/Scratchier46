@@ -12,7 +12,7 @@
 		<tr>
 			<td><a href="<?= $PU->e($PU->subjectUrl($row['predicate'])) ?>">
 				<?= $PU->e($PU->shortUri($row['predicate'])) ?></a></td>
-			<td><?= S46_C15004_Parts::objectHtml($PU, $row['object']) ?></td>
+			<td><?= TOGoS_TS1010_Parts::objectHtml($PU, $row['object']) ?></td>
 			<td><a href="<?= $PU->e($PU->importUrl($row['source'])) ?>">
 				<?= $PU->e($PU->shortUri($row['source'])) ?></a></td>
 			<td><code><?= $PU->e($row['location']) ?></code></td>

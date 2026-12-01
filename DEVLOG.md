@@ -317,3 +317,23 @@ strip-everything allowlist was over-timorous. A test caught on the way:
 asserting absence of `href="javascript` also matches inside the parked
 `data-naughty-href="javascript` — needle needs the `<a ` prefix; a small
 demonstration that attribute-parking changes what "is it gone yet" means.
+
+### Renamed to TSoft1010 (2026-11-30 - Master Qwen)
+
+Precedent set by TSoft1009: to deploy as a Composer package, this project got
+its own TOGSOFT number, repo extraction (by the architect), and names to
+match:
+
+- Composer package `togos/s46-c15004` -> `togos/tsoft1010`.
+- Class prefix `S46_C15004_` -> `TOGoS_TS1010_`; PSR-0 roots move
+  `src/{main,test}/php/S46/C15004/` -> `src/{main,test}/php/TOGoS/TS1010/`.
+- Web chrome shows "TSoft1010"; README/AGENTS/CONTRIBUTING updated with
+  provenance notes; DEVLOG history above intentionally keeps the old class
+  names as they were at the time.
+- URIs are NOT renamed: the `tag:nuke24.net,2026-11:*` vocab and
+  `togetl:document-import` URNs stand (per architect, made-up URI schemes
+  stay put across the rename).
+- Future Scratchier46 PHP packages, if any, follow `TOGoS_S46C15123_` /
+  `src/.../TOGoS/S46C15123/`; TSoft-numbered ones use `TOGoS_TS1234_`.
+
+Renamed with git mv + sed over 36 files; no behavior changes.

@@ -4,12 +4,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $PU->e($title) ?> — C15004</title>
+<title><?= $PU->e($title) ?> — TSoft1010</title>
 <link rel="stylesheet" href="<?= $PU->e($PU->url('/base.css')) ?>">
 </head>
 <body>
 <header class="site">
-	<strong>C15004</strong>
+	<strong>TSoft1010</strong>
 	<nav>
 		<a href="<?= $PU->e($PU->url('/imports')) ?>">Imports</a>
 		<a href="<?= $PU->e($PU->url('/parts')) ?>">3D Parts</a>

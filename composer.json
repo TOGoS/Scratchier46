@@ -1,6 +1,6 @@
 {
-	"name": "togos/s46-c15004",
-	"description": "TOGETLTSV SQLite loader and PHP browser (Scratchier46-C15004)",
+	"name": "togos/tsoft1010",
+	"description": "TOGETLTSV SQLite loader and PHP browser (TSoft1010)",
 	"type": "project",
 	"license": "MIT",
 	"require": {
@@ -14,12 +14,12 @@
 	},
 	"autoload": {
 		"psr-0": {
-			"S46_C15004_": "src/main/php/"
+			"TOGoS_TS1010_": "src/main/php/"
 		}
 	},
 	"autoload-dev": {
 		"psr-0": {
-			"S46_C15004_": "src/test/php/"
+			"TOGoS_TS1010_": "src/test/php/"
 		}
 	},
 	"config": {

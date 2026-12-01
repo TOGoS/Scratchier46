@@ -19,19 +19,19 @@ if( !class_exists('Nife_Blob', false) ) {
 	}
 }
 
-class S46_C15004_Thneed {
+class TOGoS_TS1010_Thneed {
 	protected $items;
 	public function __invoke($item) { $this->items[] = $item; }
 	public function __toString() { return implode('', (array)$this->items); }
 }
 
-class S46_C15004_StreamWriter {
+class TOGoS_TS1010_StreamWriter {
 	protected $stream;
 	public function __construct($stream) { $this->stream = $stream; }
 	public function __invoke($item) { fwrite($this->stream, $item); }
 }
 
-class S46_C15004_ErrorTraceBlob implements Nife_Blob {
+class TOGoS_TS1010_ErrorTraceBlob implements Nife_Blob {
 	protected $text;
 	protected $backtrace;
 	protected $cause;
@@ -60,7 +60,7 @@ class S46_C15004_ErrorTraceBlob implements Nife_Blob {
 		}
 	}
 	public function __toString() {
-		$t = new S46_C15004_Thneed(); $this->writeTo($t); return (string)$t;
+		$t = new TOGoS_TS1010_Thneed(); $this->writeTo($t); return (string)$t;
 	}
 	public static function forException( $ex ) {
 		return new self(
@@ -71,7 +71,7 @@ class S46_C15004_ErrorTraceBlob implements Nife_Blob {
 	}
 }
 
-class S46_C15004_ErrorHandler {
+class TOGoS_TS1010_ErrorHandler {
 	public $dumpStream;
 	public $bypassOnShutdown = false;
 	public $midRenderError = false;
@@ -85,7 +85,7 @@ class S46_C15004_ErrorHandler {
 
 	protected static function write( $thing, $stream ) {
 		if( is_scalar($thing) ) fwrite($stream, $thing);
-		else if( $thing instanceof Nife_Blob ) $thing->writeTo(new S46_C15004_StreamWriter($stream));
+		else if( $thing instanceof Nife_Blob ) $thing->writeTo(new TOGoS_TS1010_StreamWriter($stream));
 		else fwrite($stream, "<weird error value: ".gettype($thing).">");
 	}
 
@@ -101,7 +101,7 @@ class S46_C15004_ErrorHandler {
 	public function onException( $ex ) {
 		$this->noteIfMidRender();
 		$this->sendErrorHeaders('500 Uncaught Exception');
-		self::write(S46_C15004_ErrorTraceBlob::forException($ex), $this->dumpStream);
+		self::write(TOGoS_TS1010_ErrorTraceBlob::forException($ex), $this->dumpStream);
 		$this->bypassOnShutdown = true;
 		exit(1);
 	}
@@ -158,6 +158,6 @@ class S46_C15004_ErrorHandler {
 	}
 }
 
-global $S46_C15004_ErrorHandler;
-$S46_C15004_ErrorHandler = S46_C15004_ErrorHandler::create();
-$S46_C15004_ErrorHandler->register();
+global $TOGoS_TS1010_ErrorHandler;
+$TOGoS_TS1010_ErrorHandler = TOGoS_TS1010_ErrorHandler::create();
+$TOGoS_TS1010_ErrorHandler->register();

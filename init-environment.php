@@ -7,4 +7,4 @@
 
 require_once __DIR__.'/vendor/autoload.php';
 
-return new S46_C15004_Registry(__DIR__);
+return new TOGoS_TS1010_Registry(__DIR__);

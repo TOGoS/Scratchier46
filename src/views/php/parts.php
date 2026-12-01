@@ -1,6 +1,6 @@
 <?php
 // Parts gallery page: chrome + group chips; the card grid itself is the shared
-// parts-grid fragment. @see S46_C15004_PageAction_ShowPartsPage
+// parts-grid fragment. @see TOGoS_TS1010_PageAction_ShowPartsPage
 ?><style>
 .chips { margin: .4rem 0 1rem; }
 .chips a { display: inline-block; border: 1px solid #ccc; background: #fff;

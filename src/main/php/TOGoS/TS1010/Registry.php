@@ -7,38 +7,43 @@
  * A component reached as $registry->foo is built by loadFoo() or by
  * instantiating TOGoS_TS1010_Foo, mirroring the Phrebar Registry.
  *
- * The database file path is configuration, not a component: supply it to the
- * constructor (init-environment.php derives it from the TOGETL_DB environment
- * variable) or per-instance via withDbPath(). Unspecified, it falls back to
- * config/www.json's db.path, then out/thedb.sqlite3 under the project root.
+ * Construction settings arrive as a config array (currently: dbPath);
+ * withX() mutators are sugar for withConfig() over that array, which
+ * rebuilds the Registry with an EMPTY component cache so components are
+ * reconstructed against the updated settings. Not to be confused with
+ * getConfig(), which reads the separate config/*.json documents.
  */
 class TOGoS_TS1010_Registry
 {
 	protected $projectRootDir;
 
-	/** Explicit database path override (raw; null = resolve from config/default). */
-	protected $dbPath;
+	/** Construction settings; see withConfig(). */
+	protected $config;
 
 	/** Lazily constructed, reusable components. */
 	protected $cachedComponents = [];
 
 	/**
-	 * @param string     $projectRootDir absolute path to the project root.
-	 * @param string|null $dbPath        database file path; an empty string
-	 *                                   counts as unspecified.
+	 * @param string $projectRootDir absolute path to the project root.
+	 * @param array  $config         construction settings (e.g. ['dbPath' => ...]).
 	 */
-	public function __construct( $projectRootDir, $dbPath = null ) {
+	public function __construct( $projectRootDir, array $config = [] ) {
 		$this->projectRootDir = rtrim($projectRootDir, '/');
-		$this->dbPath = ($dbPath === '' ? null : $dbPath);
+		$this->config = $config;
 	}
 
 	/**
-	 * @return static a Registry like this one but pointed at $dbPath. Cached
-	 *   components are NOT carried over, so they are rebuilt against the new
-	 *   path on next access; use this to retarget (e.g. -o on the CLI).
+	 * @return static a Registry over the same root with $overrides merged
+	 *   over the current config (override values win). Cached components
+	 *   are not carried over, so they rebuild against the new settings.
 	 */
+	public function withConfig( array $overrides ) {
+		return new self($this->projectRootDir, $overrides + $this->config);
+	}
+
+	/** @return static this Registry's config, but pointing at $dbPath. */
 	public function withDbPath( $dbPath ) {
-		return new self($this->projectRootDir, $dbPath);
+		return $this->withConfig(['dbPath' => $dbPath]);
 	}
 
 	/** Resolve a possibly-relative path against the project root. */
@@ -50,10 +55,12 @@ class TOGoS_TS1010_Registry
 
 	/**
 	 * @return string absolute path to the database file, honoring the
-	 *   constructor/withDbPath override first, then config, then the default.
+	 *   dbPath config (constructor or withDbPath) first, then config/www.json,
+	 *   then the default out/thedb.sqlite3.
 	 */
 	public function databasePath() {
-		if( $this->dbPath !== null ) return $this->dbPath;
+		$dbPath = $this->config['dbPath'] ?? null;
+		if( $dbPath !== null && $dbPath !== '' ) return $dbPath;
 		$configured = $this->getConfig('www/db/path');
 		if( $configured ) return $this->rootPath($configured);
 		return $this->rootPath('out/thedb.sqlite3');

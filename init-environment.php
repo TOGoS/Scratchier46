@@ -17,8 +17,7 @@
 return (function() {
 	require_once __DIR__.'/vendor/autoload.php';
 	$dbPath = getenv('TOGETL_DB');
-	return new TOGoS_TS1010_Registry(
-		__DIR__,
-		$dbPath !== false && $dbPath !== '' ? $dbPath : null
-	);
+	return new TOGoS_TS1010_Registry(__DIR__, [
+		'dbPath' => $dbPath !== false && $dbPath !== '' ? $dbPath : null,
+	]);
 })();

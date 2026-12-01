@@ -354,6 +354,22 @@ this entry records the final shape and the traps hit implementing it.
 - README/AGENTS.md rewritten around the predicate model; `make demo`
   shows full predicate-URI lines.
 
+### Correction 2026-12-01T17:30 - colons, not dots, in predicate components
+
+The first cut spelled predicates `tag:nuke24.net,2026-12:s46.c15007.bitprint`
+/ `...pngText.Author` -- dots INSIDE a tag obscure which parts are the
+path components, contradicting TSoft40's "colons as path separator"
+convention for exactly this shape. Architect nudge; now
+`tag:nuke24.net,2026-12:s46:c15007:bitprint` and `...:pngText:Author`
+(the final component being the dynamic one, cleanly). NS constant
+gained the trailing colon; JsonRenderer's family-prefix matching, docs
+and tests all swept to colons (151 tests green; wire format changed
+accordingly, no golden-file constraint per architect). Ordering note
+for any such sweep: `pngText.`/`id3v2.`/`id3.` are mutually
+non-substring here, so order is free -- but check that, don't assume,
+since a naive `s/id3\./.../` would eat `id3.` inside any future key
+that starts `id3` and contains a dot.
+
 
 
 

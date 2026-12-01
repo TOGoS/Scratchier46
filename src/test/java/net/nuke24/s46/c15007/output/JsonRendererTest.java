@@ -63,13 +63,13 @@ public class JsonRendererTest extends TestCase {
 		bag.push(Predicates.id3v2Frame("TIT2").result("Phangheiser"));
 		bag.push(Predicates.id3v2Frame("TSSE").result("Lavf"));
 		Map<String, String> out = JsonRenderer.render(bag);
-		assertEquals("Spiker", out.get(NS + "pngText.Author"));
-		assertEquals("hi", out.get(NS + "pngText.Comment"));
+		assertEquals("Spiker", out.get(NS + "pngText:Author"));
+		assertEquals("hi", out.get(NS + "pngText:Comment"));
 		assertEquals("hi", out.get(NS + "pngComment")); // alias fan-out
-		assertEquals("Phangheiser", out.get(NS + "id3v2.TIT2"));
-		assertEquals("Phangheiser", out.get(NS + "id3.title")); // alias fan-out
-		assertEquals("Lavf", out.get(NS + "id3v2.TSSE"));
-		assertEquals(null, out.get(NS + "id3.")); // no alias for TSSE
+		assertEquals("Phangheiser", out.get(NS + "id3v2:TIT2"));
+		assertEquals("Phangheiser", out.get(NS + "id3:title")); // alias fan-out
+		assertEquals("Lavf", out.get(NS + "id3v2:TSSE"));
+		assertEquals(null, out.get(NS + "id3:")); // no alias for TSSE
 	}
 	
 	public void testCanonicalOrderBeforeDynamic() {
@@ -79,7 +79,7 @@ public class JsonRendererTest extends TestCase {
 		String[] keys = JsonRenderer.render(bag).keySet().toArray(new String[0]);
 		assertEquals(NS + "crc32|hex", keys[0]); // table order wins over insertion
 		assertEquals(NS + "crc32|signedDecimal", keys[1]);
-		assertTrue(keys[2].endsWith("pngText.Author"));
+		assertTrue(keys[2].endsWith("pngText:Author"));
 	}
 	
 	public void testUnknownNonStringPredicateThrows() {

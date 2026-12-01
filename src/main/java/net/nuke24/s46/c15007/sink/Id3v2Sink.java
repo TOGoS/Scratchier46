@@ -18,9 +18,9 @@ import net.nuke24.s46.c15007.grok.Predicates;
  * region; extended headers and binary frames (APIC etc.) are skipped
  * by byte count without being stored.
  *
- * <p>Pushes one dynamic {@code id3v2.<FRAMEID>} predicate per distinct
+ * <p>Pushes one dynamic {@code id3v2:<FRAMEID>} predicate per distinct
  * text frame (T*, literal string values), folded last-wins internally
- * and flushed at end-of-input. The friendly {@code id3.title} style
+ * and flushed at end-of-input. The friendly {@code id3:title} style
  * aliases are a presentation concern (see JsonRenderer). Non-ID3
  * input yields nothing; a truncated tag yields whatever frames
  * completed.

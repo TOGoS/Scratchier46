@@ -89,8 +89,8 @@ public class RealCorpusTest extends TestCase {
 		if (r != null) {
 			// ID3v1 tail only -- the ID3v2 sink must not false-positive on
 			// the raw frame sync, and v1 isn't its remit.
-			assertEquals(null, r.get(NS + "id3v2.TIT2"));
-			assertEquals(null, r.get(NS + "id3.title"));
+			assertEquals(null, r.get(NS + "id3v2:TIT2"));
+			assertEquals(null, r.get(NS + "id3:title"));
 		}
 	}
 	
@@ -99,15 +99,15 @@ public class RealCorpusTest extends TestCase {
 	public void testPhangheiserMp3() throws IOException {
 		assertProps(scanOrSkip("TOGoS-Phangheiser_2021.0.7.mp3"),
 			NS + "bitprint|urn", "urn:bitprint:FRFDZRQDVEEGKZ6RL7XMNYH7UVDDY2XH.Q445DUOG4J2TPZSMF7E43GQG54D74MNVKOT7GVQ",
-			NS + "id3v2.TIT2", "Phangheiser 2021.0.7",
-			NS + "id3.title", "Phangheiser 2021.0.7",
-			NS + "id3v2.TPE1", "TOGoS",
-			NS + "id3.artist", "TOGoS",
-			NS + "id3v2.TCON", "Progressive Techno",
-			NS + "id3.genre", "Progressive Techno",
-			NS + "id3v2.TDRC", "2022-10-08",
-			NS + "id3.year", "2022-10-08",
-			NS + "id3v2.TSSE", "Lavf58.29.100",
+			NS + "id3v2:TIT2", "Phangheiser 2021.0.7",
+			NS + "id3:title", "Phangheiser 2021.0.7",
+			NS + "id3v2:TPE1", "TOGoS",
+			NS + "id3:artist", "TOGoS",
+			NS + "id3v2:TCON", "Progressive Techno",
+			NS + "id3:genre", "Progressive Techno",
+			NS + "id3v2:TDRC", "2022-10-08",
+			NS + "id3:year", "2022-10-08",
+			NS + "id3v2:TSSE", "Lavf58.29.100",
 			NS + "crc32|signedDecimal", "-285043564"
 		);
 	}

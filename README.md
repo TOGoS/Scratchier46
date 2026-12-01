@@ -42,21 +42,21 @@ Each record's first key is `sourceUri`. Everything else is keyed by a
 **predicate URI**: "what is X of the thing" -- X is the key, the value
 is the thing itself in its most natural Java representation (raw digest
 bytes, a number, a literal string). Keys live in a dated tag namespace,
-e.g. `tag:nuke24.net,2026-12:s46.c15007.bitprint`.
+e.g. `tag:nuke24.net,2026-12:s46:c15007:bitprint`.
 
 When a value's natural type needs an encoding to be textual, the key
 carries a URI-like `|<encoding>` annotation rather than a glommed-on
 suffix:
 
 ```
-"tag:nuke24.net,2026-12:s46.c15007.sha1Digest|hex": "a9993e..."
+"tag:nuke24.net,2026-12:s46:c15007:sha1Digest|hex": "a9993e..."
 ```
 
 One predicate may fan out to several encodings. `crc32` yields both
 `crc32|hex` (what classic QuickSFV `.sfv` lines record) and
 `crc32|signedDecimal` (the variant some `.sfv` writers emit) from a
 single computed value. Literal-valued predicates -- `shebang`,
-`imageFormat`, `pngText.*`, `id3v2.*` -- need no annotation, and
+`imageFormat`, `pngText:*`, `id3v2:*` -- need no annotation, and
 `imageDimensions` rides as the self-describing `"<w>px,<h>px"`.
 
 Crucially, sinks push bare predicates and typed values; all naming and

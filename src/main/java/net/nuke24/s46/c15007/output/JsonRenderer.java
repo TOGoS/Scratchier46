@@ -30,7 +30,7 @@ import net.nuke24.s46.c15007.util.Hex;
  * silently guessing an encoding is how you get a manifest full of lies.
  *
  * <p>Order: canonical predicates first (table order below), then
- * dynamic-family results (pngText.*, id3v2.*) in the order they landed.
+ * dynamic-family results (pngText:*, id3v2:*) in the order they landed.
  */
 public final class JsonRenderer {
 	
@@ -121,14 +121,14 @@ public final class JsonRenderer {
 			GrokResultKey<?> key = entry.getKey();
 			if (containsRule(RULES, key)) continue; // canonicals already emitted
 			String uri = key.uri();
-			if (uri.startsWith(Predicates.NS + "pngText.")) {
+			if (uri.startsWith(Predicates.NS + "pngText:")) {
 				out.put(uri, literal(entry.getValue(), key));
-				if (uri.equals(Predicates.NS + "pngText.Comment")) {
+				if (uri.equals(Predicates.NS + "pngText:Comment")) {
 					out.put(Predicates.PNG_COMMENT.uri(), literal(entry.getValue(), key)); // alias fan-out
 				}
-			} else if (uri.startsWith(Predicates.NS + "id3v2.")) {
+			} else if (uri.startsWith(Predicates.NS + "id3v2:")) {
 				out.put(uri, literal(entry.getValue(), key));
-				String frameId = uri.substring((Predicates.NS + "id3v2.").length());
+				String frameId = uri.substring((Predicates.NS + "id3v2:").length());
 				String friendly = Predicates.ID3_FRIENDLY.get(frameId);
 				if (friendly != null) {
 					out.put(Predicates.id3Friendly(friendly).uri(), literal(entry.getValue(), key));

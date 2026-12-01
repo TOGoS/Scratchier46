@@ -27,7 +27,7 @@ import net.nuke24.s46.c15007.grok.Predicates;
  * retaining/feeding bytes we otherwise skip.
  *
  * <p>Pushes: imageFormat ("png"), imageDimensions ("&lt;w&gt;px,&lt;h&gt;px"),
- * and one dynamic pngText.&lt;keyword&gt; per distinct keyword (values
+ * and one dynamic pngText:&lt;keyword&gt; per distinct keyword (values
  * literal strings; repeated keywords fold last-wins HERE so the results
  * bag's duplicate predicate check stays about cross-sunk disagreements).
  * The pngComment convenience name is a presentation alias, not a push.

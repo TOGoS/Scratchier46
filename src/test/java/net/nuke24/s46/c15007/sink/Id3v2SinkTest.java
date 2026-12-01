@@ -96,7 +96,7 @@ public class Id3v2SinkTest extends TestCase {
 		assertEquals("Test Title", r.value(Predicates.id3v2Frame("TIT2")));
 		assertEquals("Tester", r.value(Predicates.id3v2Frame("TPE1")));
 		assertEquals("4/12", r.value(Predicates.id3v2Frame("TRCK")));
-		// friendly id3.* spellings are the renderer's business, not pushes:
+		// friendly id3:* spellings are the renderer's business, not pushes:
 		assertEquals(null, r.value(Predicates.id3Friendly("title")));
 	}
 	

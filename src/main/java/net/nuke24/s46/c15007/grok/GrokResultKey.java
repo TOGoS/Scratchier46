@@ -10,7 +10,7 @@ import java.util.Objects;
  *
  * <p>Static predicates are URIs in our own tag space (see
  * {@link Predicates}); sinks may also mint dynamic ones for
- * open-ended families, e.g. {@code ...pngText.Author}, {@code ...id3v2.TIT2}.
+ * open-ended families, e.g. {@code ...pngText:Author}, {@code ...id3v2:TIT2}.
  *
  * <p>Encoding notation: when a value's natural representation isn't a
  * self-describing literal, presentations annotate the key with the URI-

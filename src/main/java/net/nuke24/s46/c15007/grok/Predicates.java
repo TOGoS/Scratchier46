@@ -6,17 +6,18 @@ import java.util.Map;
 
 /**
  * The static predicates this scanner's sinks emit, plus factories for
- * the dynamic families (pngText.*, id3v2.*).
+ * the dynamic families (pngText:*, id3v2:*).
  *
  * <p>Namespace rationale: per TSoft40's "Naming Things" guidance we use
- * a dated tag rather than inventing a name we'd have to defend:
- * {@code tag:nuke24.net,2026-12:s46.c15007.<predicate>}, colons as path
- * separators. Tag URIs are location-free by design -- the same reason
+ * a dated tag with colons as component separators --
+ * {@code tag:nuke24.net,2026-12:s46:c15007:<predicate>}, the final
+ * component being the dynamic one for open families (pngText:Author,
+ * id3v2:TIT2). Tag URIs are location-free by design -- the same reason
  * bitprint earns URN treatment -- so these feel right even though
  * `|encoding` keeps them just URI-shaped rather than strict RFC-tag URIs.
  */
 public final class Predicates {
-	public static final String NS = "tag:nuke24.net,2026-12:s46.c15007.";
+	public static final String NS = "tag:nuke24.net,2026-12:s46:c15007:";
 	
 	// Digests: values are RAW digest bytes; renderers choose hex/base32/URN.
 	public static final GrokResultKey<byte[]> BITPRINT =
@@ -62,11 +63,11 @@ public final class Predicates {
 	// Dynamic-family factories -------------------------------------------------
 	
 	public static GrokResultKey<String> pngText(String keyword) {
-		return new GrokResultKey<String>(NS + "pngText." + keyword, String.class);
+		return new GrokResultKey<String>(NS + "pngText:" + keyword, String.class);
 	}
 	
 	public static GrokResultKey<String> id3v2Frame(String frameId) {
-		return new GrokResultKey<String>(NS + "id3v2." + frameId, String.class);
+		return new GrokResultKey<String>(NS + "id3v2:" + frameId, String.class);
 	}
 	
 	// Presentation aliases: friendly names some renderers fan canonical
@@ -89,7 +90,7 @@ public final class Predicates {
 	}
 	
 	public static GrokResultKey<String> id3Friendly(String aliasName) {
-		return new GrokResultKey<String>(NS + "id3." + aliasName, String.class);
+		return new GrokResultKey<String>(NS + "id3:" + aliasName, String.class);
 	}
 	
 	private Predicates() {}

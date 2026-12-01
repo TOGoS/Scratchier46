@@ -355,3 +355,51 @@ import into a plausible-but-unintended database file.
 cached component. Phrebar-era apps carried layered fallbacks (env > file >
 default) inside the Registry; with entry-point resolution that complexity
 buys nothing.
+
+### Three kinds of "params", and the death of sanitizeBasePath (2026-12-01 - Master Qwen)
+
+The change-friction review caught a real hole: `PageAction` handed its query
+parameter bag straight to `PageUtil`, so every query key quietly entered view
+variable scope — `?PU=...` could replace the framework handle (fatal
+mid-page, verified), and `?basePath=//evil.example` re-homed every generated
+link (verified). "params" was two roles wearing one name.
+
+Resolution ended up stronger than the initial allowlist-and-sanitize fix:
+the three channels now have distinct names, distinct types, and no shared
+bags —
+
+- **query params** (`PageAction::$queryParams`): request input, touched only
+  by `requireParam()`. Never reaches view scope.
+- **view vars**: whatever `getTemplateParameters()` returns, plus `$PU` and
+  the self-reference `$viewVars`. Deliberate, never accidental.
+- **page-util params** (`PageUtil::__construct` third role): per-instance
+  presentation settings — currently just `basePath` — supplied by whoever
+  composes the PageUtil (the Router, or an embedder including fragments).
+- **config** (Registry, env-derived): `TOGETL_DB` (required,
+  `requireConfig`). Deployment-wide; nothing per-request lives here.
+
+`basePath`'s true nature, per the architect: it answers "how do I link back
+to the web-app root *from the URL being requested*" — `/foo/` needs `../`,
+`/bar?baz` needs `./` — so it's derived per request by
+`Router::rootRelativeBasePath($pathInfo)` and handed through PageAction to
+PageUtil's construction params, which is what the original ambiguous
+`params` bag was always meant to be. That killed `sanitizeBasePath()`
+entirely — per the architect's rule that a sanitizer usually signals two
+roles of a value leaking into each other. With request input quarantined in
+`queryParams`, basePath is trusted composer input; defending against it
+would be defending against our own code.
+
+Regression tests: RouterTest renders a real page with hostile
+`?basePath=&PU=&imports=` query keys (all inert; links stay dot-relative);
+PageUtilTest pins param-driven basePath (`../` and `/app` forms, empty =
+relative default), the `rootRelativeBasePath` depth derivation, and a
+direct `$PU` clobber attempt on `viewBlob`.
+
+Same review batch also swept: `Request::getParam` and the `Thneed`
+stringifier deleted (zero callers); `withConfig` now `new static`;
+`mediaTypeOf` handles `;charset=` params and refuses to declare `;base64`
+bodies as text (TODO for real base64 support); duplicate `$summaryText`
+line removed from ShowGroupPage; parts.php `<style>` moved below
+`<!DOCTYPE>`; SETUP.md `--reset` command corrected; README lists
+togos/tsoft1009 + env section; TODO.org retitled; ComponentGears doc
+example fixed; `.gitignore` config fossil removed.

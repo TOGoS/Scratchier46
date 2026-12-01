@@ -6,7 +6,7 @@
 ?>
 <?php
 $pid = $PU->shortUri($uri);
-$PU->emitHtmlBoilerplate(trim($pid.(($heading && $heading !== $pid) ? ' · '.$heading : '')), $params);
+$PU->emitHtmlBoilerplate(trim($pid.(($heading && $heading !== $pid) ? ' · '.$heading : '')), $viewVars);
 $vars = get_defined_vars(); // page params for the fragments (they do not inherit scope)
 $PU->emitView('nice-head', $vars);
 $PU->emitView('statements-table', $vars);

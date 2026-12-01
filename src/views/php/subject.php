@@ -1,4 +1,4 @@
-<?php $PU->emitHtmlBoilerplate("Subject", $params); ?>
+<?php $PU->emitHtmlBoilerplate("Subject", $viewVars); ?>
 
 <p>Subject: <code><?= $PU->e($uri) ?></code>
 	· <span class="muted"><?= $PU->e($count) ?> statement(s) across all imports</span></p>

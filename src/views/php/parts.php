@@ -1,14 +1,14 @@
 <?php
 // Parts gallery page: chrome + group chips; the card grid itself is the shared
 // parts-grid fragment. @see TOGoS_TS1010_PageAction_ShowPartsPage
-?><style>
+$PU->emitHtmlBoilerplate("3D Parts", $viewVars);
+?>
+<style>
 .chips { margin: .4rem 0 1rem; }
 .chips a { display: inline-block; border: 1px solid #ccc; background: #fff;
 	padding: .15rem .5rem; margin: .15rem .2rem .15rem 0; font-size: .85rem; text-decoration: none; }
 .chips .cid { font-family: ui-monospace, monospace; font-weight: 600; color: #37474f; }
 </style>
-
-<?php $PU->emitHtmlBoilerplate("3D Parts", $params); ?>
 
 <?php if( empty($parts) ): ?>
 	<p class="muted">No 3D parts loaded.</p>

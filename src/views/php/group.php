@@ -3,7 +3,7 @@
 // with the shared card grid for members in between.
 // @see TOGoS_TS1010_PageAction_ShowGroupPage
 $gid = $PU->shortUri($uri);
-$PU->emitHtmlBoilerplate(trim($gid.(($heading && $heading !== $gid) ? ' · '.$heading : '')), $params);
+$PU->emitHtmlBoilerplate(trim($gid.(($heading && $heading !== $gid) ? ' · '.$heading : '')), $viewVars);
 $vars = get_defined_vars(); // page params for the fragments (they do not inherit scope)
 $PU->emitView('nice-head', $vars);
 ?>

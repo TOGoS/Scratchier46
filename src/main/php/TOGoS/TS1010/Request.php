@@ -72,7 +72,4 @@ class TOGoS_TS1010_Request implements Nife_HTTP_Request
 	// --- routing helpers (beyond the interface) ---
 	public function getPathInfo() { return $this->pathInfo; }
 	public function getParams() { return $this->params; }
-	public function getParam( $key, $default = null ) {
-		return array_key_exists($key, $this->params) ? $this->params[$key] : $default;
-	}
 }

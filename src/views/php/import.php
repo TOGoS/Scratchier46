@@ -1,4 +1,4 @@
-<?php $PU->emitHtmlBoilerplate("Document Import", $params); ?>
+<?php $PU->emitHtmlBoilerplate("Document Import", $viewVars); ?>
 
 <p>Source: <code><?= $PU->e($source) ?></code>
 	· <span class="muted"><?= $PU->e($count) ?> statement(s)</span></p>

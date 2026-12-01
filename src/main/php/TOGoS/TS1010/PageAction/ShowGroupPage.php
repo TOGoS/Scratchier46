@@ -35,7 +35,6 @@ class TOGoS_TS1010_PageAction_ShowGroupPage extends TOGoS_TS1010_PageAction
 			TOGoS_TS1010_Parts::MEMBER, $uri, TOGoS_TS1010_Parts::IS_MEMBER_OF, $uri,
 		]);
 
-		$summaryText = TOGoS_TS1010_Parts::firstText($byPred, TOGoS_TS1010_Parts::SUMMARY);
 		return [
 			'uri' => $uri,
 			'typeLabel' => TOGoS_TS1010_Parts::typeLabel($byPred),

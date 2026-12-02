@@ -40,7 +40,7 @@
    align-items:flex-end puts a same-line cluster at the text's bottom. */
 .prow { flex: 0 1 52rem; min-width: 38rem; display: flex; align-items: flex-start;
 	border: 1px solid var(--border, #3b444d); background: var(--panel, #232930); }
-.prow .part-row-body { flex: 1 1 24em; min-width: 20em;
+.prow .part-row-body { flex: 1 1 24em; min-width: 20em; align-self: stretch;
 	background: var(--text-bg, #171b20); }
 .prow .part-row-head { padding: .55rem .9rem .5rem .8rem; background: var(--head-bg, #2b333b);
 	border-bottom: 1px solid var(--border, #3b444d); }

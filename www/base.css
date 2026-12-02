@@ -1,20 +1,48 @@
-body { font-family: system-ui, sans-serif; margin: 0; color: #222; background: #fafafa; }
-header.site { background: #263238; color: #fff; padding: 0.6rem 1rem; }
+/* TSoft1010 -- dark is the DEFAULT theme, not a courtesy: the gateway's
+   PNG renders are OpenSCAD exports with transparent/dark backgrounds, and
+   on white paper they become blown-out white voids. A light mode stays
+   punted until there's a story for making those images work on it; when
+   it comes, it should be a variable flip here, not a per-template hunt.
+   Fragment templates reference these vars with dark fallbacks so they
+   stay individually removable while inheriting the theme. */
+:root {
+	color-scheme: dark;
+	--bg: #1c2127;
+	--panel: #232930;
+	--panel-alt: #2b333b;
+	--border: #3b444d;
+	/* row-section dials: one per visible surface, no inheritance puzzles.
+	   --head-bg and --files-bg initially match the old implicit surfaces
+	   (banner=--panel-alt, files=row --panel) so this is pure refactor;
+	   --text-bg starts darker than --bg per the architect's tuning goal. */
+	--text-bg: #171b20;
+	--head-bg: #2b333b;
+	--files-bg: #232930;
+	--text: #dfe5ea;
+	--muted: #98a3ad;
+	--heading: #cfd8de;
+	--link: #6cb6ff;
+	--literal: #7fd08a;
+	--pending: #e0a836;
+}
+body { font-family: system-ui, sans-serif; margin: 0; color: var(--text); background: var(--bg); }
+a { color: var(--link); }
+header.site { background: #10151a; color: #fff; padding: 0.6rem 1rem; }
 header.site a { color: #fff; margin-right: 1rem; text-decoration: none; }
 main { padding: 1rem 1.25rem; max-width: 2200px; }
-h1 { font-size: 1.4rem; margin: 0.2rem 0 1rem; }
-h2 { font-size: 1.1rem; margin: 1.2rem 0 0.3rem; }
+h1 { font-size: 1.4rem; margin: 0.2rem 0 1rem; color: var(--heading); }
+h2 { font-size: 1.1rem; margin: 1.2rem 0 0.3rem; color: var(--heading); }
 table { border-collapse: collapse; width: 100%; margin: 0.4rem 0 1.2rem; }
-th, td { border-bottom: 1px solid #ddd; padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
-th { background: #f0f0f0; }
-code { font-family: ui-monospace, monospace; font-size: 0.85em; word-break: break-all; }
+th, td { border-bottom: 1px solid var(--border); padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
+th { background: var(--panel-alt); color: var(--heading); }
+code { font-family: ui-monospace, monospace; font-size: 0.85em; word-break: break-all; color: var(--text); }
 a.uri, .ref-value { font-family: ui-monospace, monospace; font-size: 0.9em; }
-.literal { white-space: pre-wrap; color: #1b5e20; }
-.literal::before, .literal::after { content: '"'; color: #999; }
-a.lit-ref { font-family: ui-monospace, monospace; font-size: .7rem; color: #888; text-decoration: none; }
-a.lit-ref::before { content: '['; color: #bbb; }
-a.lit-ref::after { content: ']'; color: #bbb; }
-a.lit-ref:hover { color: #1b5e20; text-decoration: underline; }
-.pending { font-size: .75rem; color: #a67c00; font-style: italic; white-space: nowrap; }
-.muted { color: #777; }
-.section-h { font-size: 1rem; margin: 1rem 0 .2rem; color: #37474f; }
+.literal { white-space: pre-wrap; color: var(--literal); }
+.literal::before, .literal::after { content: '"'; color: var(--muted); }
+a.lit-ref { font-family: ui-monospace, monospace; font-size: .7rem; color: var(--muted); text-decoration: none; }
+a.lit-ref::before { content: '['; color: var(--border); }
+a.lit-ref::after { content: ']'; color: var(--border); }
+a.lit-ref:hover { color: var(--literal); text-decoration: underline; }
+.pending { font-size: .75rem; color: var(--pending); font-style: italic; white-space: nowrap; }
+.muted { color: var(--muted); }
+.section-h { font-size: 1rem; margin: 1rem 0 .2rem; color: var(--heading); }

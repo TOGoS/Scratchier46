@@ -88,6 +88,22 @@ class TOGoS_TS1010_PartFilterTest extends TOGoS_SimplerTest_TestCase
 		$this->assertEquals(['p1','p2','p5'], $all, 'unadorned part included');
 	}
 
+	public function testWordsOnlySqlIgnoresTypeConstraint() {
+		// Group chips under search: base = group subjects; words apply, the
+		// filter's own type constraint (Part) must NOT.
+		$pdo = $this->db();
+		$this->buildFixture($pdo);
+		$filter = TOGoS_TS1010_PartQuery::fromParams(
+			['$anyText:containsWords' => 'spool'])->filter();
+		$groupBase = 'SELECT subject FROM statement WHERE predicate = ? AND object = ?';
+		list($sql, $args) = $filter->wordsOnlySql(
+			$groupBase, [$this->RDF(), 'tag:nuke24.net,2026-11:3dparts:PartSet']);
+		$st = $pdo->prepare($sql);
+		$st->execute($args);
+		$this->assertEquals(['p3'], array_column($st->fetchAll(), 'subject'),
+			'matching group kept despite the Part-typed filter');
+	}
+
 	public function testEmptyWordsUnconstrained() {
 		$pdo = $this->db();
 		$this->buildFixture($pdo);

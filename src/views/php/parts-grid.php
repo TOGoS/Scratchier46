@@ -5,14 +5,14 @@
 */ ?>
 <style>
 .gallery { display: flex; flex-wrap: wrap; gap: .8rem; }
-.card { width: 170px; border: 1px solid #ddd; background: #fff; padding: .4rem; text-align: center; }
+.card { width: 170px; border: 1px solid var(--border, #3b444d); background: var(--panel-alt, #2b333b); padding: .4rem; text-align: center; }
 .card a.thumb { display: block; line-height: 0; height: 130px; }
 .card img { max-height: 130px; max-width: 100%; object-fit: contain; }
-.card .noimg { display: flex; align-items: center; justify-content: center; height: 130px; color: #bbb; background: #f5f5f5; }
+.card .noimg { display: flex; align-items: center; justify-content: center; height: 130px; color: var(--muted, #98a3ad); background: var(--panel-alt, #2b333b); }
 .card .name { font-size: .8rem; line-height: 1.2; margin-top: .3rem;
 	display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .card .name a { text-decoration: none; }
-.card .id { font-family: ui-monospace, monospace; font-size: .95rem; font-weight: 600; color: #37474f; }
+.card .id { font-family: ui-monospace, monospace; font-size: .95rem; font-weight: 600; color: var(--heading, #cfd8de); }
 .card .id a { color: inherit; text-decoration: none; }
 </style>
 <div class="gallery">

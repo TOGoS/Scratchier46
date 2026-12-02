@@ -70,4 +70,41 @@ class TOGoS_TS1010_GarbageCollectorTest extends TOGoS_SimplerTest_TestCase
 		$report = $this->gc()->supersedeFor($pdo, ['S1', 'S2']);
 		$this->assertEquals([], $report['dropped'], 'loaded sources never supersede each other');
 	}
+
+	public function testKeepIsByIdentityNotRowid() {
+		// Five versions of one entity, N1..N5 in arrival order; "just
+		// imported" N3 must win over rowid-newest N5.
+		$pdo = $this->db();
+		$E = 'tag:nuke24.net,2026-11:togetl:source:E';
+		for( $i = 1; $i <= 5; $i++ ) {
+			$this->row($pdo, "N$i", "D$i", TOGoS_TS1010_GarbageCollector::SOURCE_FILE, $E);
+			$this->row($pdo, "N$i", "D$i", 'general:name', "data:,v$i");
+		}
+		$report = $this->gc()->supersedeFor($pdo, ['N3']);
+		$this->assertEquals(['N1','N2','N4','N5'], $report['dropped'], 'every other version dropped');
+		$left = $pdo->query('SELECT DISTINCT source FROM statement')->fetchAll(PDO::FETCH_COLUMN);
+		$this->assertEquals(['N3'], $left, 'the chosen keeper survives, newest-rowid or not');
+	}
+
+	public function testResolveSourceFormsAndErrors() {
+		$pdo = $this->db();
+		$full = 'tag:nuke24.net,2026-11:togetl:document-import:ABCD1234';
+		$E = 'tag:nuke24.net,2026-11:togetl:source:E';
+		$this->row($pdo, $full, 'urn:bitprint:DOC1', TOGoS_TS1010_GarbageCollector::SOURCE_FILE, $E);
+		$gc = $this->gc();
+		$this->assertEquals($full, $gc->resolveSource($pdo, $full), 'exact source');
+		$this->assertEquals($full, $gc->resolveSource($pdo, 'togetl:document-import:ABCD1234'),
+			'suffix after last colon');
+		$this->assertEquals($full, $gc->resolveSource($pdo, 'urn:bitprint:DOC1'), 'document URI via subject');
+		$ambiguous = false;
+		try { $gc->resolveSource($pdo, 'nope'); }
+		catch( RuntimeException $e ) { $ambiguous = strpos($e->getMessage(), 'no import matches') === 0; }
+		$this->assertTrue($ambiguous, 'unknown ref fails loudly');
+		$this->row($pdo, 'tag:other:togetl:document-import:ABCD1234', 'D2',
+			TOGoS_TS1010_GarbageCollector::SOURCE_FILE, $E);
+		$caught = '';
+		try { $gc->resolveSource($pdo, 'togetl:document-import:ABCD1234'); }
+		catch( RuntimeException $e ) { $caught = $e->getMessage(); }
+		$this->assertTrue(strpos($caught, 'ambiguous') === 0, 'multiple matches list candidates and fail');
+	}
 }

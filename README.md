@@ -69,6 +69,10 @@ the whole load runs in one transaction. Pass `--supersede` to also drop
 older imports of the entities just loaded (plain loads never delete).
 `php util/gc-imports` reports stale versions and entity-less imports
 (report-only by default; `--stale-versions` / `--identity-less` to delete).
+To pick a survivor among versions already in the database, without
+re-loading anything: `--keep <ref>` (import source URI, document URI, or a
+unique suffix like `togetl:document-import:V3`) drops every *other* import
+of that one's entity -- keeper is chosen by identity, never by arrival.
 
 The database is disposable and can be recreated from TOGETLTSV streams on demand.
 See [SETUP.md](SETUP.md) for prerequisites.

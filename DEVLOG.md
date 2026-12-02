@@ -440,3 +440,14 @@ and S0036 regenerates a current report on every build, so a copy here was
 stale-by-construction; its absence plus this note is the provenance.
 Makefile lint glob widened from `util/load-togetltsv` to `util/*` so new
 scripts get `php -l` coverage.
+
+### Notes
+
+- Follow-up (2026-12-02): clarified in `supersedeFor`'s docblock -- the
+  load-time keeper rule is **identity** ("whatever this run imported"),
+  and rowid recency is only `staleGroups()`' repair guess. Added
+  `gc-imports --keep=<ref>` (source URI, document URI, or unique suffix;
+  ambiguous/unknown refs fail loudly) so the DB-only "I want version 3"
+  case doesn't require the old stream files or pretending version 3 is
+  somehow the newest. Re-running `load-togetltsv --supersede` on the
+  still-available v3 file was, and remains, an equivalent route.

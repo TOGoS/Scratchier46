@@ -70,6 +70,9 @@ class TOGoS_TS1010_GarbageCollector extends TOGoS_TS1010_Component
 	 * Supersede pass for a just-completed load: drop every OTHER source that
 	 * claims any entity the new sources claim. Run inside the load's
 	 * transaction (importFiles' $beforeCommit hook) for atomicity.
+	 *
+	 * "Other" is by IDENTITY, not arrival: the $loadedSources always survive;
+	 * rowid order plays no role here (it's only staleGroups()' repair guess).
 	 * @return array with 'entities', 'dropped' (source list)
 	 */
 	public function supersedeFor( PDO $pdo, array $loadedSources ) {
@@ -93,6 +96,35 @@ class TOGoS_TS1010_GarbageCollector extends TOGoS_TS1010_Component
 		$st = $pdo->prepare('DELETE FROM statement WHERE source = ?');
 		foreach( array_unique($sources) as $source ) $st->execute([$source]);
 		return count(array_unique($sources));
+	}
+
+	/**
+	 * Resolve a user-supplied reference (for repair tools that must pick a
+	 * keeper without loading anything) to exactly one import source:
+	 * the full source URI, or a document URI (the subject of its entity
+	 * statement), or a unique suffix of the stored expanded URI (e.g.
+	 * 'togetl:document-import:ABCD1234' for the full tag URI).
+	 * @return string the matched source
+	 * @throws RuntimeException when zero or multiple sources match.
+	 */
+	public function resolveSource( PDO $pdo, $ref ) {
+		$found = $this->column($pdo, 'SELECT DISTINCT source FROM statement WHERE source = ?',
+			[$ref], 'source');
+		if( !$found ) { // a document URI: the import node that declared it
+			$found = $this->column($pdo,
+				'SELECT DISTINCT source FROM statement WHERE subject = ? AND predicate = ?',
+				[$ref, self::SOURCE_FILE], 'source');
+		}
+		if( !$found && $ref !== '' ) {
+			$found = $this->column($pdo,
+				"SELECT DISTINCT source FROM statement WHERE source LIKE ?",
+				['%:'.$ref], 'source');
+		}
+		if( count($found) === 1 ) return $found[0];
+		if( count($found) > 1 ) {
+			throw new RuntimeException("ambiguous reference '$ref' matches: ".implode(', ', $found));
+		}
+		throw new RuntimeException("no import matches '$ref'");
 	}
 
 	private function in( array $values ) {

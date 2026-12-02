@@ -7,10 +7,10 @@
 	Row anatomy:
 	  part-row-body   the title/description/images region
 	    part-row-head   id+name, spans the body's full width, banner-styled
-	    part-row-flow   descriptions (block, full width) with the image
-	                    cluster floated right: it shares line boxes it
-	                    actually overlaps, and drops below the text when
-	                    there is no natural room beside it
+	    part-row-flow   descriptions (box-constrained, uncapped width) with
+	                    the image cluster flex-aligned BOTTOM-right; too
+	                    tight means the cluster wraps below the text, still
+	                    right-aligned (auto margin)
 	  part-row-images uses flex-direction: row-reverse so the first-listed
 	    (primary openscad) rendering sits against the right edge and extras
 	    grow leftward; DOM order stays primary-first.
@@ -27,12 +27,13 @@
 .part-list { display: flex; flex-wrap: wrap; gap: .7rem; overflow-x: auto; }
 /* Spacing philosophy: the row container carries NO padding, so stretched
    children (the files column) reach its full height and the banner reaches
-   its edges; every leaf brings its own padding. No negative margins.
-   (Exception: the float gutter on .part-row-images -- classic, asymmetric
-   by nature.) Text layout is block+float, not a flex pair: the description
-   fills the whole flow width, the images occupy the right only for the
-   line boxes they actually overlap, and they drop below the text entirely
-   when the body is too narrow to sit beside it. */
+   its edges; every leaf brings its own padding. No negative margins; block
+   (non-auto) margins only appear as symmetric pairs on text elements.
+   Image placement is box-based (flex, not float -- CSS has no bottom float):
+   align-items pins the cluster to the BOTTOM/right of the text column, and
+   when the body is too tight the cluster wraps below the text, where
+   margin-left:auto keeps it right-aligned. Text keeps one uniform width
+   for the whole block instead of wrap-around line boxes. */
 .prow { flex: 0 1 52rem; min-width: 38rem; display: flex; align-items: flex-start;
 	border: 1px solid #e0e0e0; background: #fff; }
 .prow .part-row-body { flex: 1 1 24em; min-width: 20em; }
@@ -40,12 +41,12 @@
 	border-bottom: 1px solid #e0e0e0; }
 .prow .pid { font-family: ui-monospace, monospace; font-weight: 600; font-size: 1.05rem; color: #37474f; }
 .prow .pname { color: #37474f; }
-/* flow-root: block formatting context so the container wraps its float */
-.prow .part-row-flow { display: flow-root; padding: .55rem .9rem .65rem .8rem; }
-.prow .pdesc { /* full width; wraps only where the float overlaps */ }
+.prow .part-row-flow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .8rem;
+	padding: .6rem .9rem; }
+.prow .pdesc { flex: 1 1 16em; min-width: 0; }
 .prow .pdesc p { margin: .25rem 0; }
-.prow .part-row-images { float: right; margin: 0 0 .5rem .8rem; display: flex;
-	flex-direction: row-reverse; flex-wrap: wrap; gap: .4rem; max-width: 15em; }
+.prow .part-row-images { flex: 0 0 auto; display: flex; flex-direction: row-reverse;
+	flex-wrap: wrap; gap: .4rem; max-width: 15em; margin-left: auto; }
 .prow .part-row-images a { line-height: 0; }
 .prow .part-row-images img { max-height: 110px; max-width: 110px; object-fit: contain; border: 1px solid #ddd; background: #fff; }
 .prow .part-row-files { flex: 0 0 11.5rem; align-self: stretch; border-left: 1px solid #e0e0e0;
@@ -66,6 +67,11 @@
 				<span class="pname"><?= $PU->e($row['name'] ?: '') ?></span>
 			</div>
 			<div class="part-row-flow">
+				<div class="pdesc">
+					<?php foreach( $row['texts'] as $t ): ?>
+						<div class="desc"><?= $DF::toHtmlRef($t, $row['declaredType'], $row['uri']) ?></div>
+					<?php endforeach; ?>
+				</div>
 				<?php if( $row['images'] ): ?>
 					<div class="part-row-images">
 						<?php foreach( $row['images'] as $img ): ?>
@@ -74,11 +80,6 @@
 						<?php endforeach; ?>
 					</div>
 				<?php endif; ?>
-				<div class="pdesc">
-					<?php foreach( $row['texts'] as $t ): ?>
-						<div class="desc"><?= $DF::toHtmlRef($t, $row['declaredType'], $row['uri']) ?></div>
-					<?php endforeach; ?>
-				</div>
 			</div>
 		</div>
 		<div class="part-row-files">

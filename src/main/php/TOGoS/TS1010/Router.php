@@ -72,11 +72,8 @@ class TOGoS_TS1010_Router extends TOGoS_TS1010_Component
 	}
 
 	protected function queryParams( Nife_HTTP_Request $request ) {
-		if( $request instanceof TOGoS_TS1010_Request ) return $request->getParams();
-		$query = [];
 		$qs = parse_url($request->getUri(), PHP_URL_QUERY);
-		if( $qs ) parse_str($qs, $query);
-		return $query;
+		return TOGoS_TS1010_QueryString::parse(is_string($qs) ? $qs : '');
 	}
 
 	protected function isStaticAsset( $path ) {

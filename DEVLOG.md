@@ -481,3 +481,38 @@ unconstrained) is the contract; exact spellings await standardization.
 - Caught by its own test: the outer subject query needed DISTINCT --
   without it every matching STATEMENT re-yielded its subject, duplicating
   cards per predicate count (p1 appeared twice in a three-statement demo).
+
+### Query grammar: `$` markers, custom parsing, two layouts (2026-12-02 - Master Qwen)
+
+The parts list grew a parameter grammar and a presentation axis
+(`$format.layout=grid|list`, row-per-part with images and a files box).
+Design decisions, several forced by the tools rather than taste:
+
+- **PHP's query parsing is unusable for this grammar.** `$_GET`/`parse_str`
+  rewrite `.` to `_` in keys -- `$format.layout` arrives as
+  `$format_layout`. So `Request` stopped reading `$_GET` entirely (it also
+  now drops `getParams()`: parsing is the CONSUMER's choice, matching why
+  Nife's interface only offers `getUri()`); `TOGoS_TS1010_QueryString`
+  provides `parsePairs()` (byte-exact keys, split on first literal `=`,
+  urldecode) and `pairsToParams()` (repeats fold to arrays). Router parses
+  uniformly from `getUri()` for every request, ours or foreign.
+- **Name grammar** (provisional spellings, the shape is the contract):
+  bare names are real predicates (`type`); `$` marks "not a normal field
+  name" (same sigil idea as our JSON `$`-arrays): `$anyText:containsWords`
+  is a DERIVED search field, `$format.layout` a PRESENTATION modifier.
+  `.` = property path (reserved), `:` = filter op. CMIP-REST kept
+  presentation in `;`-path-params; HTML `<form>`s can't emit those without
+  JS, hence the in-name marker.
+- **Strictness**: unknown grammar-looking params (containing `:`/`.` or
+  leading `$`) -> 400; typo'd filters silently returning everything is
+  the failure we refuse. Non-grammar bare keys (uri, basePath) pass
+  through to their own layers. Repeated params -> 400 (last-wins felt
+  "implicitly defined"; rejecting keeps honesty until real multi-value OR
+  semantics exist, per architect).
+- **Layers**: `PartQuery` (grammar + presentation) composes `PartFilter`
+  (pure WHERE-clause); new knobs never touch constraint code.
+- Caught a self-inflicted regression during the refactor: rewriting
+  `partCards` onto the shared values fetch made it iterate the VALUES map,
+  silently dropping the 24 parts with no name/thumb (947 vs 971). Both
+  card and row builders now iterate the SUBJECT set explicitly; pinned by
+  a regression test.

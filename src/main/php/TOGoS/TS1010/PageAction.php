@@ -46,6 +46,10 @@ abstract class TOGoS_TS1010_PageAction extends TOGoS_TS1010_Component implements
 	 */
 	protected function requireParam( $name ) {
 		$raw = $this->queryParams[$name] ?? '';
+		if( is_array($raw) ) {
+			throw new TOGoS_TS1010_BadRequestException(
+				"Query parameter '{$name}' repeated; multiple values not supported yet");
+		}
 		if( !is_string($raw) || trim($raw) === '' ) {
 			throw new TOGoS_TS1010_BadRequestException("Missing required query parameter: {$name}");
 		}

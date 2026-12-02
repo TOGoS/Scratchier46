@@ -83,7 +83,11 @@ See [SETUP.md](SETUP.md) for prerequisites.
   `util/load-togetltsv` (CLI) and the Makefile.
 - **Browser**: provides a web interface to look at the data.
   Currently somewhat skeletal, but has specialized views for TOGoS's '3D Parts'
-  data, including a filterable parts list
-  (`/parts?anyText:containsWords=filament+port`, `?type=3dparts:PartSet`).
+  data, including a filterable parts list with two layouts
+  (`/parts?$anyText:containsWords=filament+port&$format.layout=list`).
   Goal is to be able to 'nicely' show information on various types of things.
 - **Schema**: lean 5-column `statement` table, no surrogate ID.
+- **Known inefficiency**: text search decodes every candidate `object`
+  per-row via a SQL callback (`togetltext`); fine at demo scale, and the
+  scale answer (a derived FTS5-trigram index) touches the import, supersede,
+  and filter layers, so it is deferred rather than half-adopted.

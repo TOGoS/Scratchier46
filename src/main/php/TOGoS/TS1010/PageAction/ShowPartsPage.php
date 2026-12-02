@@ -1,27 +1,36 @@
 <?php
 
 /**
- * A compact gallery of 3D parts: name, thumbnail, link to the part page --
- * filterable via TOGoS_TS1010_PartFilter (`?anyText:containsWords=...`,
- * `?type=...`), with the "all parts" view being simply the unfiltered case.
+ * A gallery of 3D parts: name, thumbnail, link to the part page -- filterable
+ * and layout-switchable via TOGoS_TS1010_PartQuery
+ * (`?$anyText:containsWords=...`, `?type=...`, `$format.layout=grid|list`),
+ * with the "all parts" card view being simply the unfiltered, default case.
  * Includes a chip row to PartSet/PartCategory pages when unfiltered.
  * Deliberately isolated (own action + templates) as a candidate for
  * rework/deletion.
  *
- * @see TOGoS_TS1010_Parts for the predicate vocabulary and card building.
+ * @see TOGoS_TS1010_Parts for the predicate vocabulary and row/card building.
  */
 class TOGoS_TS1010_PageAction_ShowPartsPage extends TOGoS_TS1010_PageAction
 {
 	protected function getTemplateName() { return 'parts'; }
 
 	protected function getTemplateParameters() {
-		$filter = TOGoS_TS1010_PartFilter::fromParams($this->queryParams);
+		$query = TOGoS_TS1010_PartQuery::fromParams($this->queryParams);
+		$filter = $query->filter();
 		list($subjectsSql, $params) = $filter->subjectsSql();
 		$viewVars = [
-			'parts' => TOGoS_TS1010_Parts::partCards($this->database, $subjectsSql, $params),
+			'query' => $query,
 			'filter' => $filter,
 			'searchWords' => implode(' ', $filter->words()),
 		];
+		if( $query->layout() === 'list' ) {
+			$viewVars['rows'] = TOGoS_TS1010_Parts::partRows($this->database, $subjectsSql, $params);
+			$viewVars['parts'] = [];
+		} else {
+			$viewVars['parts'] = TOGoS_TS1010_Parts::partCards($this->database, $subjectsSql, $params);
+			$viewVars['rows'] = [];
+		}
 		if( !$filter->isFiltered() ) {
 			// Groups = explicitly typed sets/categories, plus anything a part
 			// claims membership in via isMemberOf (e.g. p2470, untyped).

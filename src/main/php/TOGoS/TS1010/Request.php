@@ -2,22 +2,24 @@
 
 /**
  * A Nife request built from PHP superglobals (Nife_FancyRequest::fromSuperGlobals
- * is broken in nife 0.2.12). Beyond Nife_HTTP_Request it exposes path info and
- * query params for routing.
+ * is broken in nife 0.2.12). Beyond Nife_HTTP_Request it exposes path info.
+ *
+ * Deliberately does NOT parse the query string: parsing is a consumer choice
+ * (see TOGoS_TS1010_QueryString), and $_GET/parse_str mangle key characters
+ * ('.' becomes '_') that the filter grammar needs. The raw QUERY_STRING is
+ * kept intact; getUri() exposes it.
  */
 class TOGoS_TS1010_Request implements Nife_HTTP_Request
 {
 	protected $method;
 	protected $pathInfo;
 	protected $queryString;
-	protected $params;
 	protected $headers;
 
-	public function __construct( $method, $pathInfo, $queryString = '', array $params = [], array $headers = [] ) {
+	public function __construct( $method, $pathInfo, $queryString = '', array $headers = [] ) {
 		$this->method = strtoupper($method);
 		$this->pathInfo = $pathInfo;
 		$this->queryString = $queryString;
-		$this->params = $params;
 		$this->headers = $headers;
 	}
 
@@ -41,11 +43,10 @@ class TOGoS_TS1010_Request implements Nife_HTTP_Request
 		}
 		if( $pathInfo === '' ) $pathInfo = '/';
 		$queryString = isset($server['QUERY_STRING']) ? $server['QUERY_STRING'] : '';
-		$params = isset($_GET) ? $_GET : [];
 		$headers = self::collectHeaders($server);
 		return new self(
 			isset($server['REQUEST_METHOD']) ? $server['REQUEST_METHOD'] : 'GET',
-			$pathInfo, $queryString, $params, $headers
+			$pathInfo, $queryString, $headers
 		);
 	}
 
@@ -71,5 +72,4 @@ class TOGoS_TS1010_Request implements Nife_HTTP_Request
 
 	// --- routing helpers (beyond the interface) ---
 	public function getPathInfo() { return $this->pathInfo; }
-	public function getParams() { return $this->params; }
 }

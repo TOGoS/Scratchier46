@@ -1,31 +1,21 @@
 <?php
 
 /**
- * Query-string filters for part listings, Phrebar-CRUD-service style:
- * `field:op=value` parameters, ANDed together, absent = no constraint
- * (so an unfiltered list is the same code path as "everything").
+ * Data-level constraints for part listings: which rdf:type, which derived
+ * text words. Pure WHERE-clause concerns -- query-string GRAMMAR (key names,
+ * `$` markers, presentation options) is TOGoS_TS1010_PartQuery's job, and
+ * the split means new page-level knobs never touch constraint logic.
  *
- * Current vocabulary:
- *   type=<term>                    subjects with this rdf:type; <term> is a
- *                                  full URI or one of the display namespaces
- *                                  (3dparts:, general:, togetl:, rdf:, rdfs:)
- *   anyText:containsWords=<words>  every whitespace-separated word must
- *                                  appear (case-insensitively) in the
- *                                  human-readable text of at least one of
- *                                  the subject's statement objects -- which
- *                                  includes descriptions, keywords,
- *                                  comments, filenames in links, ...
+ * Word matching runs through the togetltext() SQL function (see
+ * TOGoS_TS1010_Database::registerSearchFunction), so searches hit the
+ * human-readable decoding of each literal -- case, percent-encoding, type
+ * slots, and pipeline tails all handled by the ONE decoder, PageUtil.
  *
- * Unknown `foo:bar` params are rejected rather than ignored: silently
- * dropping a typo'd filter would return an unfiltered list that *looks*
- * like a search result. New filters are added by extending KNOWN_KEYS,
- * parse(), and constraints(); exact encoding may be standardized later
- * (architect) -- the shape, not the spellings, is the contract.
- *
- * @see TOGoS_TS1010_PageAction_ShowPartsPage for the sole caller so far.
+ * @see TOGoS_TS1010_PartQuery
  */
 class TOGoS_TS1010_PartFilter
 {
+	/** rdf:type term aliases (short namespace -> expansion). */
 	private static $aliases = [
 		'3dparts:' => TOGoS_TS1010_Parts::PARTS,
 		'general:' => TOGoS_TS1010_Parts::GENERAL,
@@ -34,38 +24,27 @@ class TOGoS_TS1010_PartFilter
 		'rdfs:' => 'http://www.w3.org/2000/01/rdf-schema#',
 	];
 
-	private static $knownKeys = ['type', 'anyText:containsWords'];
-
-	/** @var string|null raw type term */
+	/** @var string|null raw type term as submitted */
 	private $typeTerm;
-	/** @var string|null eagerly-expanded type URI (bad terms throw at parse) */
+	/** @var string|null eagerly-expanded type URI */
 	private $typeUri;
-	/** @var string[] lowercased, whitespace-split search words */
+	/** @var string[] lowercased search words */
 	private $words = [];
 
 	/**
-	 * @throws TOGoS_TS1010_BadRequestException on malformed input.
+	 * @param string|null $typeTerm alias or absolute URI term.
+	 * @param string|null $wordsRaw whitespace-separated search words.
+	 * @throws TOGoS_TS1010_BadRequestException on unresolvable terms.
 	 */
-	public static function fromParams( array $params ) {
+	public static function of( $typeTerm = null, $wordsRaw = null ) {
 		$f = new self();
-		foreach( $params as $key => $value ) {
-			if( !in_array($key, self::$knownKeys, true) ) {
-				if( strpos($key, ':') !== false ) {
-					throw new TOGoS_TS1010_BadRequestException(
-						"Unknown filter '{$key}'; supported: ".implode(', ', self::$knownKeys));
-				}
-				continue; // non-filter params (basePath, etc.) are none of our business
-			}
-			if( !is_string($value) ) {
-				throw new TOGoS_TS1010_BadRequestException("Filter '{$key}' must be a single value");
-			}
-			if( $key === 'type' ) {
-				$f->typeTerm = trim($value) !== '' ? trim($value) : null;
-				$f->typeUri = $f->typeTerm === null ? null : self::expandTypeTerm($f->typeTerm);
-			} else {
-				$words = preg_split('/\s+/', trim($value), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-				$f->words = array_map('strtolower', $words);
-			}
+		if( $typeTerm !== null && trim($typeTerm) !== '' ) {
+			$f->typeTerm = trim($typeTerm);
+			$f->typeUri = self::expandTypeTerm($f->typeTerm);
+		}
+		if( $wordsRaw !== null && trim($wordsRaw) !== '' ) {
+			$words = preg_split('/\s+/', trim($wordsRaw), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+			$f->words = array_map('strtolower', $words);
 		}
 		return $f;
 	}
@@ -75,22 +54,17 @@ class TOGoS_TS1010_PartFilter
 		return $this->words !== [] || $this->typeTerm !== null;
 	}
 
-	/** @return string[] the active search words, for UI echo. */
+	/** @return string[] the active search words (lowercased), for UI echo. */
 	public function words() { return $this->words; }
 
 	/** @return string|null the raw type term as submitted, for form refill. */
 	public function typeTerm() { return $this->typeTerm; }
-
-	public function typeLabel( TOGoS_TS1010_PageUtil $pu ) {
-		return $pu->shortUri($this->typeUri());
-	}
 
 	/** The rdf:type URI constraining subjects (default: all 3D parts). */
 	public function typeUri() {
 		return $this->typeUri ?? TOGoS_TS1010_Parts::TYPE_PART;
 	}
 
-	/** @throws TOGoS_TS1010_BadRequestException on unresolvable terms. */
 	private static function expandTypeTerm( $term ) {
 		foreach( self::$aliases as $alias => $ns ) {
 			if( strpos($term, $alias) === 0 ) return $ns.substr($term, strlen($alias));
@@ -120,11 +94,11 @@ class TOGoS_TS1010_PartFilter
 		return [$sql, $params];
 	}
 
-	/** Human summary for the page header, e.g. matching the query string. */
+	/** Human summary for the page header, echoing the effective query. */
 	public function describe() {
 		$bits = [];
 		if( $this->typeTerm !== null ) $bits[] = 'type='.$this->typeTerm;
-		if( $this->words ) $bits[] = 'anyText:containsWords='.implode(' ', $this->words);
+		if( $this->words ) $bits[] = '$anyText:containsWords='.implode(' ', $this->words);
 		return implode(' & ', $bits);
 	}
 }

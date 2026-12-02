@@ -1,8 +1,10 @@
 <?php
 
 /**
- * PartFilter: query-string parsing, type-term expansion, error behavior, and
- * the togetltext()-backed word matching against percent-encoded literals.
+ * PartFilter data-constraint tests: type default, decoded word matching,
+ * AND-across-rows semantics, wildcard escaping. Grammar/parse cases live in
+ * TOGoS_TS1010_PartQueryTest; filters are constructed through PartQuery here
+ * (the normal production path).
  */
 class TOGoS_TS1010_PartFilterTest extends TOGoS_SimplerTest_TestCase
 {
@@ -24,7 +26,6 @@ class TOGoS_TS1010_PartFilterTest extends TOGoS_SimplerTest_TestCase
 	private function RDF() { return TOGoS_TS1010_Parts::RDF_TYPE; }
 
 	private function buildFixture( PDO $pdo ) {
-		// p1: description w/ encoded space+percent; p2: keyword; p3: wrong type.
 		$this->row($pdo, 'S', 'p1', $this->RDF(), $this->P());
 		$this->row($pdo, 'S', 'p1', 'tag:nuke24.net,2026-11:general:shortDescription',
 			'data:,Filament%20port%20holder');
@@ -35,10 +36,11 @@ class TOGoS_TS1010_PartFilterTest extends TOGoS_SimplerTest_TestCase
 			'data:,filament spool stand');
 	}
 
-	private function subjects( PDO $pdo, TOGoS_TS1010_PartFilter $f ) {
-		list($sql, $params) = $f->subjectsSql();
+	private function subjects( PDO $pdo, array $params ) {
+		$filter = TOGoS_TS1010_PartQuery::fromParams($params)->filter();
+		list($sql, $args) = $filter->subjectsSql();
 		$st = $pdo->prepare($sql);
-		$st->execute($params);
+		$st->execute($args);
 		$out = array_column($st->fetchAll(), 'subject');
 		sort($out);
 		return $out;
@@ -47,63 +49,56 @@ class TOGoS_TS1010_PartFilterTest extends TOGoS_SimplerTest_TestCase
 	public function testDefaultsToListAllParts() {
 		$pdo = $this->db();
 		$this->buildFixture($pdo);
-		$f = TOGoS_TS1010_PartFilter::fromParams([]);
-		$this->assertEquals(['p1','p2'], $this->subjects($pdo, $f), 'no filters -> all Part-typed');
-		$this->assertFalse($f->isFiltered(), 'empty filter is the plain list');
+		$this->assertEquals(['p1','p2'], $this->subjects($pdo, []), 'no filters -> all Part-typed');
 	}
 
 	public function testWordMatchingDecodesAndLowercases() {
 		$pdo = $this->db();
 		$this->buildFixture($pdo);
-		$f = TOGoS_TS1010_PartFilter::fromParams(['anyText:containsWords' => 'Filament Port']);
-		$this->assertEquals(['p1'], $this->subjects($pdo, $f),
+		$this->assertEquals(['p1'],
+			$this->subjects($pdo, ['$anyText:containsWords' => 'Filament Port']),
 			'both words ANDed, crossing %20 encoding and case');
-		$this->assertTrue($f->isFiltered(), 'active search marks the filter');
 	}
 
-	public function testWordsMatchAcrossDifferentRows() {
+	public function testWordsMatchAcrossRowsNotWithinOne() {
 		$pdo = $this->db();
 		$this->buildFixture($pdo);
-		// 'spool FILAMENT' on Parts: p2 has the keyword but no spool; p1 has
-		// neither term's pair -> [] proves AND across words...
-		$f = TOGoS_TS1010_PartFilter::fromParams(['anyText:containsWords' => 'spool FILAMENT']);
-		$this->assertEquals([], $this->subjects($pdo, $f), 'both words must hit the same subject');
-		// ...while p3 (PartSet-typed) HAS both, in different rows -> visible with a type filter.
-		$g = TOGoS_TS1010_PartFilter::fromParams([
-			'anyText:containsWords' => 'spool filament', 'type' => '3dparts:PartSet']);
-		$this->assertEquals(['p3'], $this->subjects($pdo, $g),
-			'AND is across statements of one subject, not one row');
+		$this->assertEquals([], $this->subjects($pdo, ['$anyText:containsWords' => 'spool FILAMENT']),
+			'no Part has both words');
+		$this->assertEquals(['p3'], $this->subjects($pdo, [
+			'$anyText:containsWords' => 'spool filament', 'type' => '3dparts:PartSet']),
+			'matches combine across a subject\'s statements');
 	}
 
-	public function testTypeAliasAndUri() {
+	public function testTypeAliasAndAbsolute() {
 		$pdo = $this->db();
 		$this->buildFixture($pdo);
-		$f = TOGoS_TS1010_PartFilter::fromParams(['type' => '3dparts:PartSet']);
-		$this->assertEquals('tag:nuke24.net,2026-11:3dparts:PartSet',
-			$f->typeUri(), 'alias expanded');
-		$this->assertEquals(['p3'], $this->subjects($pdo, $f));
-		$u = TOGoS_TS1010_PartFilter::fromParams(['type' => 'urn:x:y']);
-		$this->assertEquals('urn:x:y', $u->typeUri(), 'absolute URIs pass through');
+		$this->assertEquals(['p3'], $this->subjects($pdo, ['type' => '3dparts:PartSet']), 'alias expanded');
+		$this->assertEquals(['p1','p2'], $this->subjects($pdo,
+			['type' => 'tag:nuke24.net,2026-11:3dparts:Part']), 'absolute passes through');
 	}
 
-	public function testMalformedInputThrows() {
-		$bad = false;
-		try { TOGoS_TS1010_PartFilter::fromParams(['bogus:op' => 'x']); }
-		catch( TOGoS_TS1010_BadRequestException $e ) { $bad = strpos($e->getMessage(), 'Unknown filter') === 0; }
-		$this->assertTrue($bad, 'unknown field:op rejected, not silently dropped');
-		$this->expectException('TOGoS_TS1010_BadRequestException');
-		TOGoS_TS1010_PartFilter::fromParams(['type' => 'just-a-word']);
+	public function testEmptyPartsStillList() {
+		// Regression: partCards/partRows iterate the SUBJECT set, not the
+		// values map -- a part with no description or thumbnail still lists.
+		$pdo = $this->db();
+		$this->buildFixture($pdo);
+		$this->row($pdo, 'S', 'p5', $this->RDF(), $this->P()); // bare part
+		$all = $this->subjects($pdo, []);
+		$this->assertEquals(['p1','p2','p5'], $all, 'unadorned part included');
 	}
 
-	public function testArrayParamsThrow() {
-		$this->expectException('TOGoS_TS1010_BadRequestException');
-		TOGoS_TS1010_PartFilter::fromParams(['anyText:containsWords' => ['a', 'b']]);
+	public function testEmptyWordsUnconstrained() {
+		$pdo = $this->db();
+		$this->buildFixture($pdo);
+		$this->assertEquals(['p1','p2'], $this->subjects($pdo, ['$anyText:containsWords' => '']),
+			'empty form field = no filter applied');
 	}
 
 	public function testWildcardsInWordsAreLiteral() {
 		$pdo = $this->db();
 		$this->buildFixture($pdo);
-		$f = TOGoS_TS1010_PartFilter::fromParams(['anyText:containsWords' => '100%']);
-		$this->assertEquals([], $this->subjects($pdo, $f), '% is escaped, not a wildcard');
+		$this->assertEquals([], $this->subjects($pdo, ['$anyText:containsWords' => '100%']),
+			'% is escaped, not a wildcard');
 	}
 }

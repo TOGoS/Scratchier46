@@ -21,9 +21,12 @@
 .prow .pdesc { margin-top: .3rem; max-width: 42ch; }
 .prow .pdesc p { margin: .25rem 0; }
 /* row-reverse: DOM order stays primary-first; visually the primary is the
-   right-most image and extras grow leftward. */
+   right-most image and extras grow leftward. margin-left:auto keeps them
+   right-aligned when the row is tight enough that the cluster wraps to a
+   line of its own below the description (flex-grow on .part-row-main means
+   the auto margin only claims slack on wrapped lines). */
 .prow .part-row-images { flex: 0 0 auto; display: flex; flex-direction: row-reverse;
-	flex-wrap: wrap; gap: .4rem; max-width: 15em; align-content: flex-start; }
+	flex-wrap: wrap; gap: .4rem; max-width: 15em; align-content: flex-start; margin-left: auto; }
 .prow .part-row-images a { line-height: 0; }
 .prow .part-row-images img { max-height: 110px; max-width: 110px; object-fit: contain; border: 1px solid #ddd; background: #fff; }
 .prow .part-row-files { flex: 0 0 11em; min-height: 4rem; font-size: .85rem;

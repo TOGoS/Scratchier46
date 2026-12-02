@@ -403,3 +403,40 @@ line removed from ShowGroupPage; parts.php `<style>` moved below
 `<!DOCTYPE>`; SETUP.md `--reset` command corrected; README lists
 togos/tsoft1009 + env section; TODO.org retitled; ComponentGears doc
 example fixed; `.gitignore` config fossil removed.
+
+### Incremental updates via source-file entities (2026-12-01 - Master Qwen)
+
+The rebuild-per-change workflow doesn't survive a big database. With
+Scratch38-S0036 now stamping every stream with a stable source-file entity
+(`togetl:sourceFile` -> `togetl:source:Foo`, declared in its
+`vocab/sources.tef`), superseding an old import needs no load-event table:
+the identity travels in the data.
+
+Decisions from the planning chat, recorded because they cut against the
+first drafts:
+- **`--supersede` is opt-in; plain load just loads** (architect). Options
+  add work; they should not exist to prevent work the default would do.
+  (This reverses my proposing supersede-by-default; the principle is now a
+  standing one for this codebase.)
+- **No load_event table.** Rowid order (`MIN(rowid)` per source) stands in
+  for load timestamps -- valid under append-only imports, commented as
+  such in `GarbageCollector`; a `togetl:loadedAt` statement emitted at load
+  time would replace it cleanly if/when load metadata matters (TODO.org).
+- **Entity-less imports warn at load time** (they can never group/supersede)
+  and `util/gc-imports --identity-less` can purge them; the pre-entity demo
+  data needed exactly that hatch.
+- **`util/gc-imports` deletes nothing without a flag** -- report-only
+  default makes the diagnostic loop safe against the live DB.
+
+Mechanics: `importFiles` now runs the whole run in one transaction and
+accepts a `$beforeCommit` hook (load+supersede atomic; crash leaves the old
+state intact); `importBlob` joins an existing transaction instead of nesting
+(PDO cannot nest); `DBStatementInserter` tracks the sources it has seen so
+warnings/supersede know what this run loaded.
+
+Fixtures regenerated from S0036 (Dec-1 streams; demo row count is now 4824,
+was 5837). `fixtures/demo/3DPrintingData.report.tsv` deleted: unreferenced,
+and S0036 regenerates a current report on every build, so a copy here was
+stale-by-construction; its absence plus this note is the provenance.
+Makefile lint glob widened from `util/load-togetltsv` to `util/*` so new
+scripts get `php -l` coverage.

@@ -63,6 +63,13 @@ php util/load-togetltsv \
     fixtures/demo/namespaces.togetltsv
 ```
 
+Streams declare a stable source-file entity (`togetl:sourceFile`), so
+re-importing an updated document adds a second import of the same entity;
+the whole load runs in one transaction. Pass `--supersede` to also drop
+older imports of the entities just loaded (plain loads never delete).
+`php util/gc-imports` reports stale versions and entity-less imports
+(report-only by default; `--stale-versions` / `--identity-less` to delete).
+
 The database is disposable and can be recreated from TOGETLTSV streams on demand.
 See [SETUP.md](SETUP.md) for prerequisites.
 

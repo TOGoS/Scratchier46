@@ -10,7 +10,7 @@ clean:
 	rm -rf out
 
 # PHP source files (library, views, CLI entry points, bootstrap, tests).
-PHP_FILES := $(shell find src www util init-environment.php init-error-handling.php init-test-environment.php -type f -name '*.php' 2>/dev/null) $(wildcard util/load-togetltsv)
+PHP_FILES := $(shell find src www util init-environment.php init-error-handling.php init-test-environment.php -type f -name '*.php' 2>/dev/null) $(wildcard util/*)
 
 .PHONY: lint
 lint:

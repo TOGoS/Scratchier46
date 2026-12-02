@@ -29,25 +29,29 @@ class TOGoS_TS1010_TOGETLTSVImporter extends TOGoS_TS1010_Component
 
 	/**
 	 * Import one stream blob into an already-open, schema-initialized PDO.
+	 * Runs inside an existing transaction when the caller opened one
+	 * (unit-of-work), otherwise owns its own.
 	 * @param Nife_Blob $blob stream contents.
 	 * @param string $label name for error messages (e.g. the source path).
-	 * @return array{rows:int,skipped:int} inserted vs. ignored duplicate rows.
+	 * @return array{rows:int,skipped:int,sources:string[]}
 	 */
 	public function importBlob( PDO $pdo, Nife_Blob $blob, $label = '<stream>' ) {
 		$inserter = new TOGoS_TS1010_DBStatementInserter($pdo);
 		$parser = new TOGoS_TS1010_TOGETLTSVParser($inserter);
 		$splitter = new TOGoS_TS1010_LineSplitter($parser);
 
-		$pdo->beginTransaction();
+		$owned = !$pdo->inTransaction();
+		if( $owned ) $pdo->beginTransaction();
 		try {
 			$blob->writeTo($splitter);
 			$splitter(null); // single EOF, injected by the driver, not the blob
-			$pdo->commit();
+			if( $owned ) $pdo->commit();
 		} catch( Throwable $e ) {
-			if( $pdo->inTransaction() ) $pdo->rollBack();
+			if( $owned && $pdo->inTransaction() ) $pdo->rollBack();
+			else throw $e; // shared transaction: the owner decides its fate
 			throw new RuntimeException("{$label}: {$e->getMessage()}", 0, $e);
 		}
-		return $inserter->stats();
+		return $inserter->stats() + ['sources' => $inserter->sources()];
 	}
 
 	/**
@@ -60,29 +64,45 @@ class TOGoS_TS1010_TOGETLTSVImporter extends TOGoS_TS1010_Component
 	}
 
 	/**
-	 * Import several stream files, opening the configured database and creating
-	 * the schema first. Returns an aggregate summary.
+	 * Import several stream files into the configured database, creating the
+	 * schema first. The whole run is one transaction, so a mid-load failure
+	 * leaves the previous database state fully intact.
 	 * @param string[] $paths
-	 * @return array{rows:int,skipped:int,streams:int}
+	 * @param callable|null $beforeCommit fn(PDO $pdo, string[] $sources) run
+	 *   inside the same transaction after all streams are loaded (e.g.
+	 *   supersede/gc work) -- see TOGoS_TS1010_GarbageCollector.
+	 * @return array{rows:int,skipped:int,streams:int,sources:string[]}
 	 */
-	public function importFiles( array $paths ) {
+	public function importFiles( array $paths, callable $beforeCommit = null ) {
 		$pdo = $this->openWriter();
 		self::ensureSchema($pdo);
 		$rows = 0;
 		$skipped = 0;
-		foreach( $paths as $path ) {
-			$result = $this->importFile($pdo, $path);
-			$rows += $result['rows'];
-			$skipped += $result['skipped'];
+		$sources = [];
+		$pdo->beginTransaction();
+		try {
+			foreach( $paths as $path ) {
+				$result = $this->importFile($pdo, $path);
+				$rows += $result['rows'];
+				$skipped += $result['skipped'];
+				$sources = array_merge($sources, $result['sources']);
+			}
+			if( $beforeCommit !== null ) $beforeCommit($pdo, array_values(array_unique($sources)));
+			$pdo->commit();
+		} catch( Throwable $e ) {
+			if( $pdo->inTransaction() ) $pdo->rollBack();
+			throw $e;
 		}
-		return ['rows'=>$rows, 'skipped'=>$skipped, 'streams'=>count($paths)];
+		return ['rows'=>$rows, 'skipped'=>$skipped, 'streams'=>count($paths),
+			'sources'=>array_values(array_unique($sources))];
 	}
 
 	/**
 	 * @return PDO a writable connection to the configured database.
 	 * (Database::path is shared, but that component opens read-only.)
+	 * Public so standalone tools (util/gc-imports) use the same seam.
 	 */
-	protected function openWriter() {
+	public function openWriter() {
 		$path = $this->registry->database->path();
 		$dir = dirname($path);
 		if( !is_dir($dir) ) mkdir($dir, 0777, true);

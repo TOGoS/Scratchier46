@@ -126,4 +126,45 @@ class TOGoS_TS1010_TOGETLTSVImporterIOTest extends TOGoS_SimplerTest_TestCase
 		$this->expectException('RuntimeException');
 		$this->importer()->importFile($this->memoryDb(), '/definitely/not/a/real/file.togetltsv');
 	}
+
+	public function testImportBlob_participatesInOuterTransaction() {
+		$pdo = $this->memoryDb();
+		$pdo->beginTransaction();
+		$result = $this->importer()->importBlob($pdo, new Nife_StringBlob($this->sampleStream()), 'mem');
+		$this->assertTrue($pdo->inTransaction(), 'did not commit a transaction it did not own');
+		$pdo->rollBack();
+		$this->assertEquals(0, $pdo->query('SELECT COUNT(*) FROM statement')->fetchColumn(),
+			'outer rollback undoes the nested import');
+		$this->assertEquals(['tag:nuke24.net,2026-11:togetl:document-import:X'], $result['sources'],
+			'seen sources reported, alias-expanded');
+	}
+
+	public function testImportFiles_hookFailureRollsBackWholeRun() {
+		$tmp = tempnam(sys_get_temp_dir(), 'ts1010gc');
+		$stream = $tmp.'.togetltsv';
+		$db = $tmp.'.sqlite';
+		@unlink($db);
+		try {
+			$registry = new TOGoS_TS1010_Registry(sys_get_temp_dir(), ['TOGETL_DB' => $db]);
+			$imp = new TOGoS_TS1010_TOGETLTSVImporter($registry);
+			// First load: entity + row, committed normally.
+			file_put_contents($stream, $this->sampleStream()
+				."togetl:document-import:X - togetl:document-import:X togetl:sourceFile togetl:source:E\n");
+			$res = $imp->importFiles([$stream]);
+			$this->assertEquals(3, $res['rows'], 'first load committed (2 + entity row)');
+			// Second run adds a row, but the hook throws -> nothing persists.
+			file_put_contents($stream, $this->sampleStream()."\n"
+				."togetl:document-import:Y - togetl:document-import:Y general:name data:,Extra\n");
+			$threw = false;
+			try {
+				$imp->importFiles([$stream], function() { throw new RuntimeException('hook boom'); });
+			} catch( RuntimeException $e ) { $threw = true; }
+			$this->assertTrue($threw, 'hook exception surfaces');
+			$check = new PDO('sqlite:'.$db);
+			$this->assertEquals(3, (int)$check->query('SELECT COUNT(*) FROM statement')->fetchColumn(),
+				'pre-import state intact after rolled-back run (no partial Y rows)');
+		} finally {
+			@unlink($stream); @unlink($db);
+		}
+	}
 }

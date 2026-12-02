@@ -45,8 +45,10 @@
 	border-bottom: 1px solid #e0e0e0; }
 .prow .pid { font-family: ui-monospace, monospace; font-weight: 600; font-size: 1.05rem; color: #37474f; }
 .prow .pname { color: #37474f; }
+/* right inset (.6) deliberately matches top/bottom so a stacked cluster's
+   corner spacing is uniform; left stays .8 to align text with the banner */
 .prow .part-row-flow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .8rem;
-	padding: .6rem .9rem; }
+	padding: .6rem .6rem .6rem .8rem; }
 .prow .pdesc { flex: 1 1 min(max-content, 100%); min-width: 0; }
 .prow .pdesc p { margin: .25rem 0; }
 .prow .part-row-images { flex: 0 0 auto; display: flex; flex-direction: row-reverse;

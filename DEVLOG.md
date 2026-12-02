@@ -516,3 +516,24 @@ Design decisions, several forced by the tools rather than taste:
   silently dropping the 24 parts with no name/thumb (947 vs 971). Both
   card and row builders now iterate the SUBJECT set explicitly; pinned by
   a regression test.
+
+### Dark as the default theme (2026-12-02 - Master Qwen)
+
+The dark-mode browser extension's rendering became the reference design,
+and there's a hard reason to adopt it natively rather than as a courtesy:
+the gateway PNGs are OpenSCAD exports on transparent/dark backgrounds, so
+a white page shows them as blown-out white voids. Dark isn't a preference
+here, it's the condition under which the content is correct.
+
+Implementation: `www/base.css` defines the palette as CSS custom
+properties under `:root` with `color-scheme: dark` (plus the meta tag),
+and fragments reference `var(--x, dark-fallback)` -- self-contained
+templates remain, but a future light mode (or user override) is a flip of
+the variable block, not a per-template color hunt. A `light` theme stays
+explicitly deferred: it needs a story for transparent-background images
+(framed tiles? server-side compositing?), and shipping a light default
+until then would just be the broken state with good SEO.
+
+Palette sampled from the architect's screenshot: near-black page, slate
+panels, blue-grey borders, light-blue links, lightened literal-green and
+pending-amber (dark-mode-contrast versions of the previous colors).

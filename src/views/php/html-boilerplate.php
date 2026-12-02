@@ -4,6 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title><?= $PU->e($title) ?> — TSoft1010</title>
 <link rel="stylesheet" href="<?= $PU->e($PU->url('/base.css')) ?>">
 </head>

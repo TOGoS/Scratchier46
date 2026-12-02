@@ -9,14 +9,14 @@ $count = $layout === 'list' ? count($rows) : count($parts);
 ?>
 <style>
 .searchbar { margin: .5rem 0; }
-.searchbar input[type=text] { padding: .3rem .5rem; width: 22em; border: 1px solid #bbb; }
+.searchbar input[type=text] { padding: .3rem .5rem; width: 22em; border: 1px solid var(--border, #3b444d); }
 .searchbar button, .searchbar select { padding: .3rem .5rem; }
 .searchbar .clear { margin-left: .6rem; font-size: .85rem; }
 .filterline { font-size: .85rem; }
 .chips { margin: .4rem 0 1rem; }
-.chips a { display: inline-block; border: 1px solid #ccc; background: #fff;
+.chips a { display: inline-block; border: 1px solid var(--border, #3b444d); background: var(--panel, #232930);
 	padding: .15rem .5rem; margin: .15rem .2rem .15rem 0; font-size: .85rem; text-decoration: none; }
-.chips .cid { font-family: ui-monospace, monospace; font-weight: 600; color: #37474f; }
+.chips .cid { font-family: ui-monospace, monospace; font-weight: 600; color: var(--heading, #cfd8de); }
 </style>
 
 <form class="searchbar" method="get" action="<?= $PU->e($PU->url('/parts')) ?>">

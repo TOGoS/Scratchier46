@@ -39,12 +39,12 @@
    and the cluster moves below it, right-aligned (auto margin).
    align-items:flex-end puts a same-line cluster at the text's bottom. */
 .prow { flex: 0 1 52rem; min-width: 38rem; display: flex; align-items: flex-start;
-	border: 1px solid #e0e0e0; background: #fff; }
+	border: 1px solid var(--border, #3b444d); background: var(--panel, #232930); }
 .prow .part-row-body { flex: 1 1 24em; min-width: 20em; }
-.prow .part-row-head { padding: .55rem .9rem .5rem .8rem; background: #eceff1;
-	border-bottom: 1px solid #e0e0e0; }
-.prow .pid { font-family: ui-monospace, monospace; font-weight: 600; font-size: 1.05rem; color: #37474f; }
-.prow .pname { color: #37474f; }
+.prow .part-row-head { padding: .55rem .9rem .5rem .8rem; background: var(--panel-alt, #2b333b);
+	border-bottom: 1px solid var(--border, #3b444d); }
+.prow .pid { font-family: ui-monospace, monospace; font-weight: 600; font-size: 1.05rem; color: var(--heading, #cfd8de); }
+.prow .pname { color: var(--heading, #cfd8de); }
 /* right inset (.6) deliberately matches top/bottom so a stacked cluster's
    corner spacing is uniform; left stays .8 to align text with the banner */
 .prow .part-row-flow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .8rem;
@@ -54,10 +54,10 @@
 .prow .part-row-images { flex: 0 0 auto; display: flex; flex-direction: row-reverse;
 	flex-wrap: wrap; gap: .4rem; max-width: 15em; margin-left: auto; }
 .prow .part-row-images a { line-height: 0; }
-.prow .part-row-images img { max-height: 110px; max-width: 110px; object-fit: contain; border: 1px solid #ddd; background: #fff; }
-.prow .part-row-files { flex: 0 0 11.5rem; align-self: stretch; border-left: 1px solid #e0e0e0;
+.prow .part-row-images img { max-height: 110px; max-width: 110px; object-fit: contain; border: 1px solid var(--border, #3b444d); background: var(--panel-alt, #2b333b); }
+.prow .part-row-files { flex: 0 0 11.5rem; align-self: stretch; border-left: 1px solid var(--border, #3b444d);
 	padding: .65rem .8rem; font-size: .85rem; overflow-wrap: break-word; }
-.prow .part-row-files h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: #999; margin: 0 0 .2rem; }
+.prow .part-row-files h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted, #98a3ad); margin: 0 0 .2rem; }
 .prow .part-row-files ul { list-style: none; margin: 0 0 .5rem; padding: 0; }
 .prow .part-row-files li { padding: .1rem 0; }
 .prow .part-row-files a { word-break: break-all; }

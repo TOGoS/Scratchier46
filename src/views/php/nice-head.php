@@ -13,11 +13,11 @@
 	Self-contained styles; removable as one unit.
 */ ?>
 <style>
-.nice-head .subtitle { color: #555; margin: .1rem 0 .6rem; }
-.nice-head .stype { font-weight: 600; color: #37474f; }
+.nice-head .subtitle { color: var(--muted, #98a3ad); margin: .1rem 0 .6rem; }
+.nice-head .stype { font-weight: 600; color: var(--heading, #cfd8de); }
 .nice-head .thumbs { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0; }
 .nice-head .thumbs a { line-height: 0; }
-.nice-head .thumbs img { max-height: 160px; max-width: 160px; object-fit: contain; border: 1px solid #ddd; background: #fff; }
+.nice-head .thumbs img { max-height: 160px; max-width: 160px; object-fit: contain; border: 1px solid var(--border, #3b444d); background: var(--panel-alt, #2b333b); }
 .nice-head .filelist { list-style: none; padding: 0; margin: .4rem 0; }
 .nice-head .filelist li { padding: .1rem 0; }
 </style>

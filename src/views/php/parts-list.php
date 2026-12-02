@@ -7,10 +7,11 @@
 	Row anatomy:
 	  part-row-body   the title/description/images region
 	    part-row-head   id+name, spans the body's full width, banner-styled
-	    part-row-flow   descriptions (box-constrained, uncapped width) with
-	                    the image cluster flex-aligned BOTTOM-right; too
-	                    tight means the cluster wraps below the text, still
-	                    right-aligned (auto margin)
+	    part-row-flow   text and images share a line only when the text's
+	                    PREFERRED width (longest hard-broken line; prose =
+	                    all of it) plus the cluster fits -- no squeezing;
+	                    otherwise text spans the full width and the cluster
+	                    sits below, bottom-right-aligned
 	  part-row-images uses flex-direction: row-reverse so the first-listed
 	    (primary openscad) rendering sits against the right edge and extras
 	    grow leftward; DOM order stays primary-first.
@@ -29,11 +30,14 @@
    children (the files column) reach its full height and the banner reaches
    its edges; every leaf brings its own padding. No negative margins; block
    (non-auto) margins only appear as symmetric pairs on text elements.
-   Image placement is box-based (flex, not float -- CSS has no bottom float):
-   align-items pins the cluster to the BOTTOM/right of the text column, and
-   when the body is too tight the cluster wraps below the text, where
-   margin-left:auto keeps it right-aligned. Text keeps one uniform width
-   for the whole block instead of wrap-around line boxes. */
+   Image placement is box-based (flex, not float -- CSS has no bottom float)
+   and want-size driven: .pdesc's flex-basis is min(max-content, 100%), i.e.
+   the description's own preferred width (its longest hard-broken line; for
+   wrapping prose, effectively "everything", so prose stacks). Text and
+   images share a line ONLY when the text's wanted width plus the cluster
+   fit without shrinking either; otherwise the text takes the full width
+   and the cluster moves below it, right-aligned (auto margin).
+   align-items:flex-end puts a same-line cluster at the text's bottom. */
 .prow { flex: 0 1 52rem; min-width: 38rem; display: flex; align-items: flex-start;
 	border: 1px solid #e0e0e0; background: #fff; }
 .prow .part-row-body { flex: 1 1 24em; min-width: 20em; }
@@ -43,7 +47,7 @@
 .prow .pname { color: #37474f; }
 .prow .part-row-flow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .8rem;
 	padding: .6rem .9rem; }
-.prow .pdesc { flex: 1 1 16em; min-width: 0; }
+.prow .pdesc { flex: 1 1 min(max-content, 100%); min-width: 0; }
 .prow .pdesc p { margin: .25rem 0; }
 .prow .part-row-images { flex: 0 0 auto; display: flex; flex-direction: row-reverse;
 	flex-wrap: wrap; gap: .4rem; max-width: 15em; margin-left: auto; }

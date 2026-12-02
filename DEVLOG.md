@@ -451,3 +451,33 @@ scripts get `php -l` coverage.
   case doesn't require the old stream files or pretending version 3 is
   somehow the newest. Re-running `load-togetltsv --supersede` on the
   still-available v3 file was, and remains, an equivalent route.
+
+### Filterable part list; parts-page search (2026-12-02 - Master Qwen)
+
+`/parts` is now the unfiltered case of a general list action:
+`TOGoS_TS1010_PartFilter` parses Phrebar-CRUD-style `field:op=value` query
+params (`type`, `anyText:containsWords`), ANDs them by composition into one
+`SELECT DISTINCT subject ... AND subject IN (...)` per constraint, and
+ShowPartsPage feeds that straight into the existing `Parts::partCards`.
+No filters -> the whole gallery, unchanged. Encoding is deliberately
+provisional -- the SHAPE (field:op params, AND semantics, absent =
+unconstrained) is the contract; exact spellings await standardization.
+
+- Word matching runs through a SQLite user function (`togetltext`,
+  registered in `Database::pdo()` + reusable by tests) so searches hit
+  the DECODED, lowercased literal text rather than `data:` URI bytes --
+  "filament port" crosses `%20` and case boundaries for free, and matches
+  are per-subject across all its statement objects (AND across words,
+  any-object, per the architect's "just search all predicate values").
+  Side effects of all-object scope, accepted: bitprint URIs match random
+  letter sequences (searching 'zzq' finds four documents' hashes), and
+  `1148` finds parts referencing p1148 in member/seeAlso URIs. A
+  predicate-restricted variant (`descriptions:containsWords=`) is a
+  natural additive filter later.
+- Unknown `field:op` params 400 rather than being ignored -- a typo'd
+  filter silently returning the unfiltered list is the worst outcome;
+  `type` terms validate eagerly at parse (alias map: 3dparts:, general:,
+  togetl:, rdf:, rdfs:, or absolute URIs).
+- Caught by its own test: the outer subject query needed DISTINCT --
+  without it every matching STATEMENT re-yielded its subject, duplicating
+  cards per predicate count (p1 appeared twice in a three-statement demo).

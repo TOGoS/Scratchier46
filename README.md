@@ -82,6 +82,8 @@ See [SETUP.md](SETUP.md) for prerequisites.
 - **Importer**: loads TOGETLTSV streams into the SQLite database; exercised by
   `util/load-togetltsv` (CLI) and the Makefile.
 - **Browser**: provides a web interface to look at the data.
-  Currently somewhat skeletal, but has specialized views for TOGoS's '3D Parts' data.
+  Currently somewhat skeletal, but has specialized views for TOGoS's '3D Parts'
+  data, including a filterable parts list
+  (`/parts?anyText:containsWords=filament+port`, `?type=3dparts:PartSet`).
   Goal is to be able to 'nicely' show information on various types of things.
 - **Schema**: lean 5-column `statement` table, no surrogate ID.

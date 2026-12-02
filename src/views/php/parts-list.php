@@ -40,8 +40,9 @@
    align-items:flex-end puts a same-line cluster at the text's bottom. */
 .prow { flex: 0 1 52rem; min-width: 38rem; display: flex; align-items: flex-start;
 	border: 1px solid var(--border, #3b444d); background: var(--panel, #232930); }
-.prow .part-row-body { flex: 1 1 24em; min-width: 20em; }
-.prow .part-row-head { padding: .55rem .9rem .5rem .8rem; background: var(--panel-alt, #2b333b);
+.prow .part-row-body { flex: 1 1 24em; min-width: 20em;
+	background: var(--text-bg, #171b20); }
+.prow .part-row-head { padding: .55rem .9rem .5rem .8rem; background: var(--head-bg, #2b333b);
 	border-bottom: 1px solid var(--border, #3b444d); }
 .prow .pid { font-family: ui-monospace, monospace; font-weight: 600; font-size: 1.05rem; color: var(--heading, #cfd8de); }
 .prow .pname { color: var(--heading, #cfd8de); }
@@ -56,6 +57,7 @@
 .prow .part-row-images a { line-height: 0; }
 .prow .part-row-images img { max-height: 110px; max-width: 110px; object-fit: contain; border: 1px solid var(--border, #3b444d); background: var(--panel-alt, #2b333b); }
 .prow .part-row-files { flex: 0 0 11.5rem; align-self: stretch; border-left: 1px solid var(--border, #3b444d);
+	background: var(--files-bg, #232930);
 	padding: .65rem .8rem; font-size: .85rem; overflow-wrap: break-word; }
 .prow .part-row-files h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted, #98a3ad); margin: 0 0 .2rem; }
 .prow .part-row-files ul { list-style: none; margin: 0 0 .5rem; padding: 0; }

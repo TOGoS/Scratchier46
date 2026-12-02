@@ -11,6 +11,13 @@
 	--panel: #232930;
 	--panel-alt: #2b333b;
 	--border: #3b444d;
+	/* row-section dials: one per visible surface, no inheritance puzzles.
+	   --head-bg and --files-bg initially match the old implicit surfaces
+	   (banner=--panel-alt, files=row --panel) so this is pure refactor;
+	   --text-bg starts darker than --bg per the architect's tuning goal. */
+	--text-bg: #171b20;
+	--head-bg: #2b333b;
+	--files-bg: #232930;
 	--text: #dfe5ea;
 	--muted: #98a3ad;
 	--heading: #cfd8de;

@@ -51,7 +51,7 @@ $count = $layout === 'list' ? count($rows) : count($parts);
 		<?php endif; ?>.
 	</p>
 	<?php if( !empty($groups) ): ?>
-		<h2 class="section-h">Sets &amp; categories</h2>
+		<h2 class="section-h"><?= empty($groupsFiltered) ? 'Sets &amp; categories' : 'Matching sets &amp; categories' ?></h2>
 		<div class="chips">
 			<?php foreach( $groups as $group ): ?>
 				<a href="<?= $PU->e($PU->url('/group', ['uri' => $group['uri']])) ?>">

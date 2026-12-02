@@ -94,6 +94,25 @@ class TOGoS_TS1010_PartFilter
 		return [$sql, $params];
 	}
 
+	/**
+	 * Word constraints applied to a CALLER-provided subject base, skipping
+	 * the type condition -- for parallel result sections (set/category chips
+	 * alongside a part search) that don't share the part type filter.
+	 * @return array{0:string,1:string[]}
+	 */
+	public function wordsOnlySql( $baseSql, array $baseParams ) {
+		$sql = 'SELECT DISTINCT subject FROM statement WHERE subject IN ('.$baseSql.')';
+		$params = $baseParams;
+		foreach( $this->words as $word ) {
+			$like = '%'.addcslashes($word, '%_\\').'%';
+			$sql .= ' AND subject IN ('
+				.'SELECT DISTINCT subject FROM statement'
+				." WHERE togetltext(object) LIKE ? ESCAPE '\\')";
+			$params[] = $like;
+		}
+		return [$sql, $params];
+	}
+
 	/** Human summary for the page header, echoing the effective query. */
 	public function describe() {
 		$bits = [];

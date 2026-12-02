@@ -26,7 +26,8 @@
 .prow { flex: 0 1 52rem; min-width: 38rem; display: flex; gap: 1rem; flex-wrap: wrap;
 	border: 1px solid #e0e0e0; padding: .6rem .7rem; background: #fff; align-items: flex-start; }
 .prow .part-row-body { flex: 1 1 24em; min-width: 20em; }
-.prow .part-row-head { margin-bottom: .2rem; }
+.prow .part-row-head { margin: -.6rem -.7rem .45rem; padding: .45rem .7rem;
+	background: #eceff1; border-bottom: 1px solid #e0e0e0; }
 .prow .pid { font-family: ui-monospace, monospace; font-weight: 600; font-size: 1.05rem; color: #37474f; }
 .prow .pname { color: #37474f; }
 .prow .part-row-flow { display: flex; flex-wrap: wrap; gap: .8rem; }

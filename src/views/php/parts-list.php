@@ -2,11 +2,21 @@
 	Row-per-part list layout: rows are fixed-preference-width flex items that
 	wrap into columns on wide screens (structurally the card grid, wider
 	cards), shrink on narrow ones, and overflow to a horizontal scroll below
-	the min-width floor. Each row: id+name, formatted descriptions, ALL
-	images (laid out RIGHT-TO-LEFT so the first-listed primary openscad
-	rendering always sits against the files box), and an ALWAYS-PRESENT
-	files/links box so the image column lines up across rows even when a
-	part has no files (headers only appear with content).
+	the min-width floor.
+
+	Row anatomy:
+	  part-row-body   the title/description/images region
+	    part-row-head   id+name, free to span the body's FULL width
+	    part-row-flow   descriptions beside images; when the body gets tight
+	                    the cluster wraps BELOW the text, still right-aligned
+	                    within the body (margin-left:auto; flex-grow on the
+	                    text claims slack first on single lines)
+	  part-row-images uses flex-direction: row-reverse so the first-listed
+	    (primary openscad) rendering sits against the right edge and extras
+	    grow leftward; DOM order stays primary-first.
+	  part-row-files  ALWAYS-present files/links box on the right (headers
+	    only appear with content), so image alignment lines up across rows.
+
 	Vars: $rows, $PU. Consumes TOGoS_TS1010_Parts::partRows output.
 	Self-contained styles; removable as one unit.
 	@see TOGoS_TS1010_PageAction_ShowPartsPage
@@ -15,16 +25,13 @@
 .part-list { display: flex; flex-wrap: wrap; gap: .7rem; overflow-x: auto; }
 .prow { flex: 0 1 52rem; min-width: 38rem; display: flex; gap: 1rem; flex-wrap: wrap;
 	border: 1px solid #e0e0e0; padding: .6rem .7rem; background: #fff; align-items: flex-start; }
-.prow .part-row-main { flex: 1 1 18em; min-width: 15em; }
+.prow .part-row-body { flex: 1 1 24em; min-width: 20em; }
+.prow .part-row-head { margin-bottom: .2rem; }
 .prow .pid { font-family: ui-monospace, monospace; font-weight: 600; font-size: 1.05rem; color: #37474f; }
 .prow .pname { color: #37474f; }
-.prow .pdesc { margin-top: .3rem; max-width: 42ch; }
+.prow .part-row-flow { display: flex; flex-wrap: wrap; gap: .8rem; }
+.prow .pdesc { flex: 1 1 16em; min-width: 0; max-width: 42ch; }
 .prow .pdesc p { margin: .25rem 0; }
-/* row-reverse: DOM order stays primary-first; visually the primary is the
-   right-most image and extras grow leftward. margin-left:auto keeps them
-   right-aligned when the row is tight enough that the cluster wraps to a
-   line of its own below the description (flex-grow on .part-row-main means
-   the auto margin only claims slack on wrapped lines). */
 .prow .part-row-images { flex: 0 0 auto; display: flex; flex-direction: row-reverse;
 	flex-wrap: wrap; gap: .4rem; max-width: 15em; align-content: flex-start; margin-left: auto; }
 .prow .part-row-images a { line-height: 0; }
@@ -40,24 +47,28 @@
 <div class="part-list">
 <?php foreach( $rows as $row ): ?>
 	<div class="prow">
-		<div class="part-row-main">
-			<span class="pid"><a href="<?= $PU->e($PU->url('/part', ['uri' => $row['uri']])) ?>">
-				<?= $PU->e($PU->shortUri($row['uri'])) ?></a></span>
-			<span class="pname"><?= $PU->e($row['name'] ?: '') ?></span>
-			<div class="pdesc">
-				<?php foreach( $row['texts'] as $t ): ?>
-					<div class="desc"><?= $DF::toHtmlRef($t, $row['declaredType'], $row['uri']) ?></div>
-				<?php endforeach; ?>
+		<div class="part-row-body">
+			<div class="part-row-head">
+				<span class="pid"><a href="<?= $PU->e($PU->url('/part', ['uri' => $row['uri']])) ?>">
+					<?= $PU->e($PU->shortUri($row['uri'])) ?></a></span>
+				<span class="pname"><?= $PU->e($row['name'] ?: '') ?></span>
+			</div>
+			<div class="part-row-flow">
+				<div class="pdesc">
+					<?php foreach( $row['texts'] as $t ): ?>
+						<div class="desc"><?= $DF::toHtmlRef($t, $row['declaredType'], $row['uri']) ?></div>
+					<?php endforeach; ?>
+				</div>
+				<?php if( $row['images'] ): ?>
+					<div class="part-row-images">
+						<?php foreach( $row['images'] as $img ): ?>
+							<a href="<?= $PU->e($img['url']) ?>" title="<?= $PU->e($img['name']) ?>">
+								<img src="<?= $PU->e($img['url']) ?>" alt="<?= $PU->e($img['name']) ?>" loading="lazy"></a>
+						<?php endforeach; ?>
+					</div>
+				<?php endif; ?>
 			</div>
 		</div>
-		<?php if( $row['images'] ): ?>
-			<div class="part-row-images">
-				<?php foreach( $row['images'] as $img ): ?>
-					<a href="<?= $PU->e($img['url']) ?>" title="<?= $PU->e($img['name']) ?>">
-						<img src="<?= $PU->e($img['url']) ?>" alt="<?= $PU->e($img['name']) ?>" loading="lazy"></a>
-				<?php endforeach; ?>
-			</div>
-		<?php endif; ?>
 		<div class="part-row-files">
 			<?php if( $row['files'] ): ?>
 				<h3>Files</h3>

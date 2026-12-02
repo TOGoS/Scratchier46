@@ -43,7 +43,7 @@ class TOGoS_TS1010_Registry
 	 */
 	public function withConfig( array $overrides ) {
 		$config = $overrides + $this->config;
-		return new self($this->projectRootDir, $config);
+		return new static($this->projectRootDir, $config);
 	}
 
 	/** @return static this Registry, but with TOGETL_DB pointed at $dbPath. */

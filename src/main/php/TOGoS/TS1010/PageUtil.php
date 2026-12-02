@@ -4,7 +4,7 @@
  * View rendering and presentation helpers shared by page actions.
  *
  * Views are plain PHP files under src/views/php; emitView extracts the params
- * (plus $PU and $params) and includes the template, streaming to output.
+ * (plus $PU, and the merged set as $viewVars) and includes the template,
  * URIs are stored fully expanded in the DB, so display-only prefix
  * compression happens here, never in the data.
  */
@@ -26,11 +26,20 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		'http://www.w3.org/2001/XMLSchema#' => 'xsd:',
 	];
 
-	protected $params;
+	protected $pageUtilParams;
 
-	public function __construct( TOGoS_TS1010_Registry $registry, array $params = [] ) {
+	/**
+	 * @param array $pageUtilParams PER-INSTANCE presentation settings —
+	 *   deliberately NOT web-request parameters (those go to PageAction).
+	 *   The entry point/composer knows where the rendered page sits relative
+	 *   to the app root and passes 'basePath' accordingly ('' or absent =
+	 *   dot-relative, the zero-config default for app-served pages; '../'
+	 *   when embedding the fragment one directory deep; '/app' for a known
+	 *   absolute mount).
+	 */
+	public function __construct( TOGoS_TS1010_Registry $registry, array $pageUtilParams = [] ) {
 		parent::__construct($registry);
-		$this->params = $params;
+		$this->pageUtilParams = $pageUtilParams;
 	}
 
 	public function templateFile( $viewName ) {
@@ -41,20 +50,25 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		return $file;
 	}
 
-	/** Merge explicit params with page params + $PU, and the self-reference. */
-	protected function fortifyViewParams( array $params ) {
-		$params = $params + $this->params + ['PU' => $this];
-		$params['params'] = $params;
-		return $params;
+	/** Merge the framework handle and the self-reference into a view's vars. */
+	protected function fortifyViewParams( array $viewVars ) {
+		// $PU merged FIRST: array-union favors existing keys, so an explicit
+		// $viewVars['PU'] can never replace the framework handle mid-template.
+		// Note nothing request-derived enters here any more: view vars come
+		// only from getTemplateParameters(); presentation settings arrive via
+		// the PageUtil constructor's $pageUtilParams.
+		$viewVars = ['PU' => $this] + $viewVars;
+		$viewVars['viewVars'] = $viewVars;
+		return $viewVars;
 	}
 
 	/**
 	 * Include a view, streaming straight to php://output (no buffering).
 	 * The primitive; viewBlob() wraps this for Nife responses.
 	 */
-	public function emitView( $viewName, array $params = [] ) {
-		$params = $this->fortifyViewParams($params);
-		extract($params, EXTR_SKIP);
+	public function emitView( $viewName, array $viewVars = [] ) {
+		$viewVars = $this->fortifyViewParams($viewVars);
+		extract($viewVars, EXTR_SKIP);
 		include $this->templateFile($viewName);
 	}
 
@@ -64,19 +78,19 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	 * only if something stringifies it (an embedding host wanting a body
 	 * string) do ob_* functions capture it then.
 	 */
-	public function viewBlob( $viewName, array $params = [] ) {
-		$params = $this->fortifyViewParams($params);
-		return new Nife_OutputBlob(function() use ( $viewName, $params ) {
-			extract($params, EXTR_SKIP);
+	public function viewBlob( $viewName, array $viewVars = [] ) {
+		$viewVars = $this->fortifyViewParams($viewVars);
+		return new Nife_OutputBlob(function() use ( $viewName, $viewVars ) {
+			extract($viewVars, EXTR_SKIP);
 			include $this->templateFile($viewName);
 		});
 	}
 
-	public function emitHtmlBoilerplate( $title, array $params = [] ) {
-		$this->emitView('html-boilerplate', ['title'=>$title] + $params);
+	public function emitHtmlBoilerplate( $title, array $extraViewVars = [] ) {
+		$this->emitView('html-boilerplate', ['title'=>$title] + $extraViewVars);
 	}
-	public function emitHtmlFooter( array $params = [] ) {
-		$this->emitView('html-footer', $params);
+	public function emitHtmlFooter( array $extraViewVars = [] ) {
+		$this->emitView('html-footer', $extraViewVars);
 	}
 
 	/** Escape a scalar for HTML text. */
@@ -85,23 +99,21 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	}
 
 	/**
-	 * Build a URL for a generated page. Default is relative to the current
-	 * page's directory: all pages are depth-1 siblings under the mount, so
-	 * relative links survive whatever prefix reaches the router (subdirectory,
-	 * reverse-proxy rewrites, plain root) with no configuration. Pass a
-	 * `basePath` param to force absolute links under a known mount prefix
-	 * (e.g. an embedding host serving us at a prefix with no trailing slash,
-	 * the one case where relative resolution escapes the mount).
+	 * Build a URL for a generated page. Default is dot-relative to the
+	 * current page's directory: app-served pages are depth-1 siblings of
+	 * each other, so relative links survive whatever prefix reaches the
+	 * router (subdirectory, reverse-proxy rewrites, plain root) with no
+	 * configuration. basePath (a PageUtil construction param; see
+	 * Router::rootRelativeBasePath for deriving it from the request) forces
+	 * a different prefix — trusted composer input, never request input,
+	 * hence no sanitizing.
 	 */
 	public function url( $path, array $query = [] ) {
 		$qs = $query ? '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986) : '';
-		if( isset($this->params['basePath']) ) {
-			return rtrim($this->params['basePath'], '/').$path.$qs;
-		}
-		// './' makes the relativity explicit; resolution is identical to the
-		// bare form and depends only on the browser-visible URL, so any prefix
-		// a reverse proxy adds or strips is irrelevant.
-		return './'.ltrim($path, '/').$qs;
+		$base = (string)($this->pageUtilParams['basePath'] ?? './');
+		if( $base === '' ) $base = './';
+		if( substr($base, -1) !== '/' ) $base .= '/';
+		return $base.ltrim($path, '/').$qs;
 	}
 
 	public function subjectUrl( $uri ) {
@@ -192,6 +204,14 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 		$comma = strpos($rest, ',');
 		if( $comma === false ) return null;
 		$type = substr($rest, 0, $comma);
+		$semi = strpos($type, ';');
+		if( $semi !== false ) {
+			// TODO: base64-encoded bodies (`data:...;base64,...`) are neither
+			// percent-decoded nor typed yet; treat the slot as unspecified
+			// rather than misdeclaring the bytes before the ';' as a parser.
+			if( stripos(substr($type, $semi + 1), 'base64') === 0 ) return null;
+			$type = substr($type, 0, $semi);	// drop parameters, keep the type
+		}
 		return $type === '' ? null : $type;
 	}
 

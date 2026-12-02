@@ -20,6 +20,11 @@ If just statements, I'm thinking:
 
 ** COULDDO Store 'loading' metadata in the database
 
+(Update 2026-12-01: the update-handling feature superseded the *ordering*
+need with `togetl:sourceFile` entities + MIN(rowid) arrival order; a
+`togetl:loadedAt` statement emitted by the PHP loader remains the clean
+upgrade and the only real reason to still want this.)
+
 Time load started and ended, which imports were affected, possibly other information.
 
 Same 'new table or just extra statements' question as for reports.

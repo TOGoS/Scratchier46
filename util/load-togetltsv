@@ -17,6 +17,7 @@ $usageErrors = [];
 $paths = [];
 $argMode = 'normal';
 $dbPath = null;
+$supersede = false;
 foreach( $args as $a ) {
 	if( $argMode === 'dbpath' ) {
 		$dbPath = $a; // Last one wins
@@ -24,10 +25,12 @@ foreach( $args as $a ) {
 	} else if( $a === '-' || $a[0] !== '-' ) {
 		$paths[] = $a;
 	} else if( $a === '-h' || $a === '--help' ) {
-		fwrite(STDOUT, "$selfName: Usage: util/load-togetltsv [-o <path to database.sqlite>] <stream.togetltsv> [...]\n");
+		fwrite(STDOUT, "$selfName: Usage: util/load-togetltsv [--supersede] [-o <path to database.sqlite>] <stream.togetltsv> [...]\n");
 		exit(0);
 	} else if( $a === '-o' ) {
 		$argMode = 'dbpath';
+	} else if( $a === '--supersede' ) {
+		$supersede = true;
 	} else {
 		$usageErrors[] = "Unrecognized argument: '" . $a . "'";
 	}
@@ -50,7 +53,21 @@ $registry = require __DIR__.'/../init-environment.php';
 if( $dbPath != null ) $registry = $registry->withDbPath($dbPath);
 // Otherwise hopefully the one initialized by init-environment.php is right!
 
-$result = $registry->importer->importFiles($paths);
+$gc = new TOGoS_TS1010_GarbageCollector($registry);
+// Runs inside the load's transaction: warn about entity-less imports
+// always; drop superseded versions only when asked (--supersede).
+$beforeCommit = function( $pdo, $loadedSources ) use ( $gc, $supersede, $selfName ) {
+	foreach( $gc->sourcesWithoutIdentity($pdo, $loadedSources) as $orphan ) {
+		fwrite(STDERR, "$selfName: warning: import $orphan declares no togetl:sourceFile;"
+			." it will never participate in supersede/gc\n");
+	}
+	if( $supersede ) {
+		$report = $gc->supersedeFor($pdo, $loadedSources);
+		printf( "%s: superseded %d older import(s) across %d source-file entit(y/ies)\n",
+			$selfName, count($report['dropped']), $report['entities'] );
+	}
+};
+$result = $registry->importer->importFiles($paths, $beforeCommit);
 printf(
 	"Imported %d statement(s) from %d stream(s) (%d duplicate(s) skipped) into %s\n",
 	$result['rows'], $result['streams'], $result['skipped'], $registry->database->path()

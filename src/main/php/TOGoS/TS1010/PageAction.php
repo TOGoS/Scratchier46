@@ -13,13 +13,16 @@
  */
 abstract class TOGoS_TS1010_PageAction extends TOGoS_TS1010_Component implements TOGoS_Action
 {
-	protected $params;
+	/** Query parameters: request INPUT, read only via requireParam(). */
+	protected $queryParams;
 	protected $pageUtil;
 
-	public function __construct( TOGoS_TS1010_Registry $registry, array $params = [] ) {
+	public function __construct( TOGoS_TS1010_Registry $registry, array $queryParams = [], array $pageUtilParams = [] ) {
 		parent::__construct($registry);
-		$this->params = $params;
-		$this->pageUtil = new TOGoS_TS1010_PageUtil($registry, $params);
+		$this->queryParams = $queryParams;
+		// Query params are request INPUT and never reach views or PageUtil;
+		// $pageUtilParams is the trusted per-instance channel (basePath, etc).
+		$this->pageUtil = new TOGoS_TS1010_PageUtil($registry, $pageUtilParams);
 	}
 
 	protected abstract function getTemplateName();
@@ -28,12 +31,12 @@ abstract class TOGoS_TS1010_PageAction extends TOGoS_TS1010_Component implements
 	/** @return Nife_HTTP_Response */
 	public function __invoke() {
 		try {
-			$params = $this->getTemplateParameters();
+			$viewVars = $this->getTemplateParameters();
 		} catch( TOGoS_TS1010_BadRequestException $e ) {
 			return $this->errorResponse(400, $e->getMessage());
 		}
 		return Nife_Util::httpResponse(200,
-			$this->pageUtil->viewBlob($this->getTemplateName(), $params),
+			$this->pageUtil->viewBlob($this->getTemplateName(), $viewVars),
 			'text/html; charset=utf-8');
 	}
 
@@ -42,7 +45,11 @@ abstract class TOGoS_TS1010_PageAction extends TOGoS_TS1010_Component implements
 	 * @throws TOGoS_TS1010_BadRequestException if absent or empty.
 	 */
 	protected function requireParam( $name ) {
-		$raw = $this->params[$name] ?? '';
+		$raw = $this->queryParams[$name] ?? '';
+		if( is_array($raw) ) {
+			throw new TOGoS_TS1010_BadRequestException(
+				"Query parameter '{$name}' repeated; multiple values not supported yet");
+		}
 		if( !is_string($raw) || trim($raw) === '' ) {
 			throw new TOGoS_TS1010_BadRequestException("Missing required query parameter: {$name}");
 		}

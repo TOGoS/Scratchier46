@@ -26,7 +26,9 @@ This follows the Phrebar / PHPTemplateProject conventions:
 - `init-environment.php` - loads the autoloader and builds the Registry.
 - `init-error-handling.php` - robust early error/exception logging.
 - `init-test-environment.php` - bootstrap for the test runner.
-- Environment: `TOGETL_DB` selects the database file (default `out/thedb.sqlite3`); no JSON config files anymore.
+- Environment: `TOGETL_DB` selects the database file (default `out/thedb.sqlite3`).
+  No JSON config files. Link base paths are derived per request (relative),
+  not configured.
 - `www/` - web document root (`bootstrap.php`, static assets).
 - `util/` - thin command-line entry points (executables, no `.php` extension).
 - `src/main/php/TOGoS/TS1010/` - application components (Registry, Router,
@@ -61,6 +63,17 @@ php util/load-togetltsv \
     fixtures/demo/namespaces.togetltsv
 ```
 
+Streams declare a stable source-file entity (`togetl:sourceFile`), so
+re-importing an updated document adds a second import of the same entity;
+the whole load runs in one transaction. Pass `--supersede` to also drop
+older imports of the entities just loaded (plain loads never delete).
+`php util/gc-imports` reports stale versions and entity-less imports
+(report-only by default; `--stale-versions` / `--identity-less` to delete).
+To pick a survivor among versions already in the database, without
+re-loading anything: `--keep <ref>` (import source URI, document URI, or a
+unique suffix like `togetl:document-import:V3`) drops every *other* import
+of that one's entity -- keeper is chosen by identity, never by arrival.
+
 The database is disposable and can be recreated from TOGETLTSV streams on demand.
 See [SETUP.md](SETUP.md) for prerequisites.
 
@@ -69,6 +82,12 @@ See [SETUP.md](SETUP.md) for prerequisites.
 - **Importer**: loads TOGETLTSV streams into the SQLite database; exercised by
   `util/load-togetltsv` (CLI) and the Makefile.
 - **Browser**: provides a web interface to look at the data.
-  Currently somewhat skeletal, but has specialized views for TOGoS's '3D Parts' data.
+  Currently somewhat skeletal, but has specialized views for TOGoS's '3D Parts'
+  data, including a filterable parts list with two layouts
+  (`/parts?$anyText:containsWords=filament+port&$format.layout=list`).
   Goal is to be able to 'nicely' show information on various types of things.
 - **Schema**: lean 5-column `statement` table, no surrogate ID.
+- **Known inefficiency**: text search decodes every candidate `object`
+  per-row via a SQL callback (`togetltext`); fine at demo scale, and the
+  scale answer (a derived FTS5-trigram index) touches the import, supersede,
+  and filter layers, so it is deferred rather than half-adopted.

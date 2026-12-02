@@ -18,10 +18,42 @@ class TOGoS_TS1010_RouterTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testArrayParamReturnsBadRequest() {
-		// ?uri[]=x parses to an array; must 400, not 500 on the string cast.
+		// ?uri[]=x parses to a non-scalar-ish param name; must 400, not 500.
 		$response = $this->router()->handleRequest(
-			new TOGoS_TS1010_Request('GET', '/subject', '', ['uri' => ['x']]));
-		$this->assertEquals(400, $response->getStatusCode(), 'array uri -> 400');
+			new TOGoS_TS1010_Request('GET', '/subject', 'uri[]=x'));
+		$this->assertEquals(400, $response->getStatusCode(), 'array-ish uri -> 400');
+	}
+
+	public function testRepeatedParamReturnsBadRequest() {
+		// Duplicate keys fold to a list (QueryString::pairsToParams) and must
+		// 400 rather than silently picking one value.
+		$response = $this->router()->handleRequest(
+			new TOGoS_TS1010_Request('GET', '/subject', 'uri=a&uri=b'));
+		$this->assertEquals(400, $response->getStatusCode(), 'repeated uri -> 400');
+	}
+
+	public function testDottedParamKeysSurviveRouting() {
+		// End-to-end proof the grammar survives: PHP's $_GET would have turned
+		// '$format.layout' into '$format_layout'; our parser keeps it intact.
+		$db = sys_get_temp_dir().'/ts1010-layout-'.getmypid().'.sqlite3';
+		@unlink($db);
+		$setup = new PDO('sqlite:'.$db);
+		TOGoS_TS1010_TOGETLTSVImporter::ensureSchema($setup);
+		unset($setup);
+		try {
+			$registry = new TOGoS_TS1010_Registry(dirname(__DIR__, 5), ['TOGETL_DB' => $db]);
+			$response = $registry->router->handleRequest(
+				new TOGoS_TS1010_Request('GET', '/parts', '$format.layout=list&type=nonsense'));
+			$this->assertEquals(400, $response->getStatusCode(), 'dotted key parsed; bad type rejected');
+			$ok = $registry->router->handleRequest(
+				new TOGoS_TS1010_Request('GET', '/parts', '$format.layout=list'));
+			$this->assertEquals(200, $ok->getStatusCode());
+			$this->assertTrue(strpos((string)$ok->getContent(), 'class="prow"') !== false
+				|| strpos((string)$ok->getContent(), 'No 3D parts loaded') !== false,
+				'list layout selected without error');
+		} finally {
+			@unlink($db);
+		}
 	}
 
 	public function testUnknownPathReturnsNotFound() {
@@ -36,5 +68,26 @@ class TOGoS_TS1010_RouterTest extends TOGoS_SimplerTest_TestCase
 		$response = $this->router()->handleRequest(
 			new TOGoS_TS1010_Request('GET', '/import', '', [])); // missing param -> 400
 		$this->assertEquals(400, $response->getStatusCode(), 'routed by request path');
+	}
+
+	public function testQueryParamsCannotReachViewScope() {
+		// Request input (query) and presentation params (PageUtil scope) are
+		// separate channels: only PageAction::$viewSettingParams crosses over.
+		$db = sys_get_temp_dir().'/ts1010-router-'.getmypid().'.sqlite3';
+		@unlink($db);
+		$setup = new PDO('sqlite:'.$db);
+		TOGoS_TS1010_TOGETLTSVImporter::ensureSchema($setup);
+		unset($setup);
+		$registry = new TOGoS_TS1010_Registry(dirname(__DIR__, 5), ['TOGETL_DB' => $db]);
+		$response = $registry->router->handleRequest(new TOGoS_TS1010_Request('GET', '/parts', '', [
+			'basePath' => '//evil.example/app',	// now purely a config name; query cannot set it
+			'PU' => 'hijack',					// must never override the framework handle
+			'imports' => 'clobber',				// view var; must be ignored
+		]));
+		@unlink($db);
+		$this->assertEquals(200, $response->getStatusCode(), 'page renders despite hostile params');
+		$body = (string)$response->getContent();
+		$this->assertTrue(strpos($body, '//evil.example') === false, 'hostile basePath neutralized');
+		$this->assertTrue(strpos($body, './base.css') !== false, 'links fall back to dot-relative');
 	}
 }

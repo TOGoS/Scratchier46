@@ -355,3 +355,164 @@ import into a plausible-but-unintended database file.
 cached component. Phrebar-era apps carried layered fallbacks (env > file >
 default) inside the Registry; with entry-point resolution that complexity
 buys nothing.
+
+### Three kinds of "params", and the death of sanitizeBasePath (2026-12-01 - Master Qwen)
+
+The change-friction review caught a real hole: `PageAction` handed its query
+parameter bag straight to `PageUtil`, so every query key quietly entered view
+variable scope — `?PU=...` could replace the framework handle (fatal
+mid-page, verified), and `?basePath=//evil.example` re-homed every generated
+link (verified). "params" was two roles wearing one name.
+
+Resolution ended up stronger than the initial allowlist-and-sanitize fix:
+the three channels now have distinct names, distinct types, and no shared
+bags —
+
+- **query params** (`PageAction::$queryParams`): request input, touched only
+  by `requireParam()`. Never reaches view scope.
+- **view vars**: whatever `getTemplateParameters()` returns, plus `$PU` and
+  the self-reference `$viewVars`. Deliberate, never accidental.
+- **page-util params** (`PageUtil::__construct` third role): per-instance
+  presentation settings — currently just `basePath` — supplied by whoever
+  composes the PageUtil (the Router, or an embedder including fragments).
+- **config** (Registry, env-derived): `TOGETL_DB` (required,
+  `requireConfig`). Deployment-wide; nothing per-request lives here.
+
+`basePath`'s true nature, per the architect: it answers "how do I link back
+to the web-app root *from the URL being requested*" — `/foo/` needs `../`,
+`/bar?baz` needs `./` — so it's derived per request by
+`Router::rootRelativeBasePath($pathInfo)` and handed through PageAction to
+PageUtil's construction params, which is what the original ambiguous
+`params` bag was always meant to be. That killed `sanitizeBasePath()`
+entirely — per the architect's rule that a sanitizer usually signals two
+roles of a value leaking into each other. With request input quarantined in
+`queryParams`, basePath is trusted composer input; defending against it
+would be defending against our own code.
+
+Regression tests: RouterTest renders a real page with hostile
+`?basePath=&PU=&imports=` query keys (all inert; links stay dot-relative);
+PageUtilTest pins param-driven basePath (`../` and `/app` forms, empty =
+relative default), the `rootRelativeBasePath` depth derivation, and a
+direct `$PU` clobber attempt on `viewBlob`.
+
+Same review batch also swept: `Request::getParam` and the `Thneed`
+stringifier deleted (zero callers); `withConfig` now `new static`;
+`mediaTypeOf` handles `;charset=` params and refuses to declare `;base64`
+bodies as text (TODO for real base64 support); duplicate `$summaryText`
+line removed from ShowGroupPage; parts.php `<style>` moved below
+`<!DOCTYPE>`; SETUP.md `--reset` command corrected; README lists
+togos/tsoft1009 + env section; TODO.org retitled; ComponentGears doc
+example fixed; `.gitignore` config fossil removed.
+
+### Incremental updates via source-file entities (2026-12-01 - Master Qwen)
+
+The rebuild-per-change workflow doesn't survive a big database. With
+Scratch38-S0036 now stamping every stream with a stable source-file entity
+(`togetl:sourceFile` -> `togetl:source:Foo`, declared in its
+`vocab/sources.tef`), superseding an old import needs no load-event table:
+the identity travels in the data.
+
+Decisions from the planning chat, recorded because they cut against the
+first drafts:
+- **`--supersede` is opt-in; plain load just loads** (architect). Options
+  add work; they should not exist to prevent work the default would do.
+  (This reverses my proposing supersede-by-default; the principle is now a
+  standing one for this codebase.)
+- **No load_event table.** Rowid order (`MIN(rowid)` per source) stands in
+  for load timestamps -- valid under append-only imports, commented as
+  such in `GarbageCollector`; a `togetl:loadedAt` statement emitted at load
+  time would replace it cleanly if/when load metadata matters (TODO.org).
+- **Entity-less imports warn at load time** (they can never group/supersede)
+  and `util/gc-imports --identity-less` can purge them; the pre-entity demo
+  data needed exactly that hatch.
+- **`util/gc-imports` deletes nothing without a flag** -- report-only
+  default makes the diagnostic loop safe against the live DB.
+
+Mechanics: `importFiles` now runs the whole run in one transaction and
+accepts a `$beforeCommit` hook (load+supersede atomic; crash leaves the old
+state intact); `importBlob` joins an existing transaction instead of nesting
+(PDO cannot nest); `DBStatementInserter` tracks the sources it has seen so
+warnings/supersede know what this run loaded.
+
+Fixtures regenerated from S0036 (Dec-1 streams; demo row count is now 4824,
+was 5837). `fixtures/demo/3DPrintingData.report.tsv` deleted: unreferenced,
+and S0036 regenerates a current report on every build, so a copy here was
+stale-by-construction; its absence plus this note is the provenance.
+Makefile lint glob widened from `util/load-togetltsv` to `util/*` so new
+scripts get `php -l` coverage.
+
+### Notes
+
+- Follow-up (2026-12-02): clarified in `supersedeFor`'s docblock -- the
+  load-time keeper rule is **identity** ("whatever this run imported"),
+  and rowid recency is only `staleGroups()`' repair guess. Added
+  `gc-imports --keep=<ref>` (source URI, document URI, or unique suffix;
+  ambiguous/unknown refs fail loudly) so the DB-only "I want version 3"
+  case doesn't require the old stream files or pretending version 3 is
+  somehow the newest. Re-running `load-togetltsv --supersede` on the
+  still-available v3 file was, and remains, an equivalent route.
+
+### Filterable part list; parts-page search (2026-12-02 - Master Qwen)
+
+`/parts` is now the unfiltered case of a general list action:
+`TOGoS_TS1010_PartFilter` parses Phrebar-CRUD-style `field:op=value` query
+params (`type`, `anyText:containsWords`), ANDs them by composition into one
+`SELECT DISTINCT subject ... AND subject IN (...)` per constraint, and
+ShowPartsPage feeds that straight into the existing `Parts::partCards`.
+No filters -> the whole gallery, unchanged. Encoding is deliberately
+provisional -- the SHAPE (field:op params, AND semantics, absent =
+unconstrained) is the contract; exact spellings await standardization.
+
+- Word matching runs through a SQLite user function (`togetltext`,
+  registered in `Database::pdo()` + reusable by tests) so searches hit
+  the DECODED, lowercased literal text rather than `data:` URI bytes --
+  "filament port" crosses `%20` and case boundaries for free, and matches
+  are per-subject across all its statement objects (AND across words,
+  any-object, per the architect's "just search all predicate values").
+  Side effects of all-object scope, accepted: bitprint URIs match random
+  letter sequences (searching 'zzq' finds four documents' hashes), and
+  `1148` finds parts referencing p1148 in member/seeAlso URIs. A
+  predicate-restricted variant (`descriptions:containsWords=`) is a
+  natural additive filter later.
+- Unknown `field:op` params 400 rather than being ignored -- a typo'd
+  filter silently returning the unfiltered list is the worst outcome;
+  `type` terms validate eagerly at parse (alias map: 3dparts:, general:,
+  togetl:, rdf:, rdfs:, or absolute URIs).
+- Caught by its own test: the outer subject query needed DISTINCT --
+  without it every matching STATEMENT re-yielded its subject, duplicating
+  cards per predicate count (p1 appeared twice in a three-statement demo).
+
+### Query grammar: `$` markers, custom parsing, two layouts (2026-12-02 - Master Qwen)
+
+The parts list grew a parameter grammar and a presentation axis
+(`$format.layout=grid|list`, row-per-part with images and a files box).
+Design decisions, several forced by the tools rather than taste:
+
+- **PHP's query parsing is unusable for this grammar.** `$_GET`/`parse_str`
+  rewrite `.` to `_` in keys -- `$format.layout` arrives as
+  `$format_layout`. So `Request` stopped reading `$_GET` entirely (it also
+  now drops `getParams()`: parsing is the CONSUMER's choice, matching why
+  Nife's interface only offers `getUri()`); `TOGoS_TS1010_QueryString`
+  provides `parsePairs()` (byte-exact keys, split on first literal `=`,
+  urldecode) and `pairsToParams()` (repeats fold to arrays). Router parses
+  uniformly from `getUri()` for every request, ours or foreign.
+- **Name grammar** (provisional spellings, the shape is the contract):
+  bare names are real predicates (`type`); `$` marks "not a normal field
+  name" (same sigil idea as our JSON `$`-arrays): `$anyText:containsWords`
+  is a DERIVED search field, `$format.layout` a PRESENTATION modifier.
+  `.` = property path (reserved), `:` = filter op. CMIP-REST kept
+  presentation in `;`-path-params; HTML `<form>`s can't emit those without
+  JS, hence the in-name marker.
+- **Strictness**: unknown grammar-looking params (containing `:`/`.` or
+  leading `$`) -> 400; typo'd filters silently returning everything is
+  the failure we refuse. Non-grammar bare keys (uri, basePath) pass
+  through to their own layers. Repeated params -> 400 (last-wins felt
+  "implicitly defined"; rejecting keeps honesty until real multi-value OR
+  semantics exist, per architect).
+- **Layers**: `PartQuery` (grammar + presentation) composes `PartFilter`
+  (pure WHERE-clause); new knobs never touch constraint code.
+- Caught a self-inflicted regression during the refactor: rewriting
+  `partCards` onto the shared values fetch made it iterate the VALUES map,
+  silently dropping the 24 parts with no name/thumb (947 vs 971). Both
+  card and row builders now iterate the SUBJECT set explicitly; pinned by
+  a regression test.

@@ -19,12 +19,6 @@ if( !class_exists('Nife_Blob', false) ) {
 	}
 }
 
-class TOGoS_TS1010_Thneed {
-	protected $items;
-	public function __invoke($item) { $this->items[] = $item; }
-	public function __toString() { return implode('', (array)$this->items); }
-}
-
 class TOGoS_TS1010_StreamWriter {
 	protected $stream;
 	public function __construct($stream) { $this->stream = $stream; }
@@ -58,9 +52,6 @@ class TOGoS_TS1010_ErrorTraceBlob implements Nife_Blob {
 				[['file'=>$cause->getFile(), 'line'=>$cause->getLine()]], $cause->getTrace());
 			$cause = $cause->getPrevious();
 		}
-	}
-	public function __toString() {
-		$t = new TOGoS_TS1010_Thneed(); $this->writeTo($t); return (string)$t;
 	}
 	public static function forException( $ex ) {
 		return new self(

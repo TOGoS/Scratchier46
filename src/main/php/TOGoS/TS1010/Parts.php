@@ -200,44 +200,98 @@ class TOGoS_TS1010_Parts
 	/**
 	 * Gallery cards ['uri','name','thumb'] for the subjects produced by
 	 * $subjectSql (a SELECT whose column is aliased `subject`, bound with
-	 * $subjectParams), e.g. all parts, or one set/category's members. Three
-	 * bounded queries (subjects, their short descriptions, their renderings)
-	 * instead of one per subject. Cards are ordered by Parts::sortKey.
+	 * $subjectParams), e.g. all parts, or one set/category's members.
+	 * Cards are ordered by Parts::sortKey.
 	 */
 	public static function partCards( TOGoS_TS1010_Database $db, $subjectSql, array $subjectParams ) {
-		$names = self::firstBySubject($db->fetchAll(
-			'SELECT subject, object FROM statement WHERE predicate = ? AND subject IN ('.$subjectSql.')',
-			array_merge([self::GENERAL.'shortDescription'], $subjectParams)
-		));
-		$thumbs = self::firstBySubject($db->fetchAll(
-			'SELECT subject, object FROM statement WHERE predicate = ? AND subject IN ('.$subjectSql.')',
-			array_merge([self::PARTS.'openscadRendering'], $subjectParams)
-		));
+		// Iterate the SUBJECT set (a part with no name/thumb still lists);
+		// the values fetch is keyed lookup only.
+		$uris = array_column($db->fetchAll($subjectSql, $subjectParams), 'subject');
+		$bySubject = self::valuesBySubject(
+			$db, $subjectSql, $subjectParams, [self::SUMMARY[0], self::IMAGES[0]]);
 		$cards = [];
-		foreach( $db->fetchAll($subjectSql, $subjectParams) as $row ) {
-			$uri = $row['subject'];
-			$thumb = $thumbs[$uri] ?? null;
-			if( $thumb !== null ) list($thumb,) = TOGoS_TS1010_PageUtil::splitPipeline($thumb);
+		foreach( $uris as $uri ) {
+			$values = $bySubject[$uri] ?? [];
+			$names = self::collect($values, self::SUMMARY);
+			$images = self::collect($values, self::IMAGES);
 			$cards[] = [
 				'uri' => $uri,
-				'name' => isset($names[$uri]) ? self::literalText($names[$uri]) : null,
-				'thumb' => $thumb !== null && self::isHttp($thumb) ? $thumb : null,
+				'name' => $names ? self::literalText($names[0]) : null,
+				'thumb' => self::httpUrl($images[0] ?? null),
 			];
 		}
-		usort($cards, function( $a, $b ) {
-			return self::cmp($a['uri'], $b['uri']);
-		});
+		self::sortRowsByUri($cards);
 		return $cards;
 	}
 
-	/** Rows of [subject, object] as subject => first object. */
-	private static function firstBySubject( array $rows ) {
+	/**
+	 * Full-width list rows for the same subject set: every image, the whole
+	 * description text, and all file/link objects -- for the row-per-part
+	 * layout. Text values stay RAW IDB refs (the view decodes and formats
+	 * them, so per-value data: type slots survive); file lists are pre-split
+	 * ['url','name','pending'] heads via files().
+	 * @return array[] ['uri','name'=>raw|null,'texts'=>raw[],'images'=>pair[],'files'=>pair[],'links'=>pair[]]
+	 */
+	public static function partRows( TOGoS_TS1010_Database $db, $subjectSql, array $subjectParams ) {
+		$predicates = array_merge(self::SUMMARY, self::TEXT, self::IMAGES,
+			self::DOWNLOADS, self::LINKS, [self::CONTENT_TYPE]);
+		$uris = array_column($db->fetchAll($subjectSql, $subjectParams), 'subject');
+		$bySubject = self::valuesBySubject($db, $subjectSql, $subjectParams, $predicates);
+		$rows = [];
+		foreach( $uris as $uri ) {
+			$values = $bySubject[$uri] ?? [];
+			$names = self::collect($values, self::SUMMARY);
+			$rows[] = [
+				'uri' => $uri,
+				'name' => $names ? self::literalText($names[0]) : null,
+				'texts' => self::collect($values, self::TEXT),
+				'images' => self::files($values, self::IMAGES),
+				'files' => self::files($values, self::DOWNLOADS),
+				'links' => self::files($values, self::LINKS),
+				'declaredType' => self::firstText($values, [self::CONTENT_TYPE]),
+			];
+		}
+		self::sortRowsByUri($rows);
+		return $rows;
+	}
+
+	/** Concatenate this subject's objects for the given predicate group. */
+	private static function collect( array $valuesByPredicate, array $predicates ) {
 		$out = [];
-		foreach( $rows as $row ) {
-			$uri = $row['subject'];
-			if( !isset($out[$uri]) ) $out[$uri] = $row['object'];
+		foreach( $predicates as $p ) {
+			foreach( $valuesByPredicate[$p] ?? [] as $object ) $out[] = $object;
 		}
 		return $out;
+	}
+
+	/**
+	 * Shared fetch: one query for all requested predicates, grouped as
+	 * subject => predicate => [objects...] preserving row order.
+	 */
+	private static function valuesBySubject( TOGoS_TS1010_Database $db, $subjectSql,
+		array $subjectParams, array $predicates ) {
+		$in = implode(',', array_fill(0, count($predicates), '?'));
+		$st = $db->pdo()->prepare(
+			'SELECT subject, predicate, object FROM statement'
+			." WHERE predicate IN ($in) AND subject IN ($subjectSql)"
+			.' ORDER BY subject, rowid');
+		$st->execute(array_merge($predicates, $subjectParams));
+		$out = [];
+		foreach( $st as $row ) {
+			$out[$row['subject']][$row['predicate']][] = $row['object'];
+		}
+		return $out;
+	}
+
+	private static function sortRowsByUri( array &$rows ) {
+		usort($rows, function( $a, $b ) { return self::cmp($a['uri'], $b['uri']); });
+	}
+
+	/** Pipeline-head, if it is an absolute http(s) URL; else null. */
+	private static function httpUrl( $idbRef ) {
+		if( $idbRef === null ) return null;
+		list($head,) = TOGoS_TS1010_PageUtil::splitPipeline($idbRef);
+		return self::isHttp($head) ? $head : null;
 	}
 
 	/** Render an object cell: http -> direct file/link, data: -> text, else subject link. */

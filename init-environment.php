@@ -18,10 +18,13 @@
 
 return (function() {
 	require_once __DIR__.'/vendor/autoload.php';
-	$dbPath = getenv('TOGETL_DB');
-	return new TOGoS_TS1010_Registry(__DIR__, [
-		'TOGETL_DB' => $dbPath !== false && $dbPath !== ''
-			? $dbPath
-			: __DIR__.'/out/thedb.sqlite3',
-	]);
+	$defaults = [
+		'TOGETL_DB' => __DIR__.'/out/thedb.sqlite3',
+	];
+	$config = [];
+	foreach( $defaults as $key => $default ) {
+		$value = getenv($key);
+		$config[$key] = $value !== false && $value !== '' ? $value : $default;
+	}
+	return new TOGoS_TS1010_Registry(__DIR__, $config);
 })();

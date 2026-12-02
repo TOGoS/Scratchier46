@@ -11,10 +11,11 @@ class TOGoS_TS1010_Router extends TOGoS_TS1010_Component
 	/** @return Nife_HTTP_Response */
 	public function handleRequest( Nife_HTTP_Request $request ) {
 		$path = $this->pathInfo($request);
-		$params = $this->queryParams($request);
+		$queryParams = $this->queryParams($request);
 		// Let the built-in server serve real static files out of www/.
 		if( $this->isStaticAsset($path) ) return null;
-		$action = $this->requestToAction($request, $path, $params);
+		$action = $this->requestToAction(
+			$path, $queryParams, ['basePath' => self::rootRelativeBasePath($path)]);
 		if( $action === null ) {
 			return Nife_Util::httpResponse(404, "Not found: {$path}", 'text/plain; charset=utf-8');
 		}
@@ -22,26 +23,41 @@ class TOGoS_TS1010_Router extends TOGoS_TS1010_Component
 	}
 
 	/**
+	 * Relative link prefix from a requested URL back to the app root, e.g.
+	 * '/' or '/parts' -> './'; '/foo/' or '/foo/bar' -> '../'. App routes are
+	 * root-level, so this is './' in practice today; it exists for serving
+	 * under nested paths (index-style aliases) and documents the derivation
+	 * embedders can reuse when including fragments at arbitrary depths.
+	 */
+	public static function rootRelativeBasePath( $path ) {
+		$p = '/'.ltrim((string)parse_url($path, PHP_URL_PATH), '/');
+		$dir = substr($p, -1) === '/' ? $p : substr($p, 0, strrpos($p, '/') + 1);
+		$depth = max(0, substr_count($dir, '/') - 1);
+		return $depth === 0 ? './' : str_repeat('../', $depth);
+	}
+
+	/**
 	 * @param string $path  path info, e.g. '/subject'
-	 * @param array  $params query parameters
+	 * @param array  $queryParams query parameters
+	 * @param array  $pageUtilParams per-instance PageUtil settings (basePath)
 	 * @return TOGoS_TS1010_PageAction|null
 	 */
-	protected function requestToAction( Nife_HTTP_Request $request, $path, array $params ) {
+	protected function requestToAction( $path, array $queryParams, array $pageUtilParams = [] ) {
 		switch( $path ) {
 			case '':
 			case '/':
 			case '/imports':
-				return new TOGoS_TS1010_PageAction_ShowImportsPage($this->registry, $params);
+				return new TOGoS_TS1010_PageAction_ShowImportsPage($this->registry, $queryParams, $pageUtilParams);
 			case '/import':
-				return new TOGoS_TS1010_PageAction_ShowDocumentPage($this->registry, $params);
+				return new TOGoS_TS1010_PageAction_ShowDocumentPage($this->registry, $queryParams, $pageUtilParams);
 			case '/subject':
-				return new TOGoS_TS1010_PageAction_ShowSubjectPage($this->registry, $params);
+				return new TOGoS_TS1010_PageAction_ShowSubjectPage($this->registry, $queryParams, $pageUtilParams);
 			case '/part':
-				return new TOGoS_TS1010_PageAction_ShowPartPage($this->registry, $params);
+				return new TOGoS_TS1010_PageAction_ShowPartPage($this->registry, $queryParams, $pageUtilParams);
 			case '/parts':
-				return new TOGoS_TS1010_PageAction_ShowPartsPage($this->registry, $params);
+				return new TOGoS_TS1010_PageAction_ShowPartsPage($this->registry, $queryParams, $pageUtilParams);
 			case '/group':
-				return new TOGoS_TS1010_PageAction_ShowGroupPage($this->registry, $params);
+				return new TOGoS_TS1010_PageAction_ShowGroupPage($this->registry, $queryParams, $pageUtilParams);
 			default:
 				return null;
 		}
@@ -56,11 +72,8 @@ class TOGoS_TS1010_Router extends TOGoS_TS1010_Component
 	}
 
 	protected function queryParams( Nife_HTTP_Request $request ) {
-		if( $request instanceof TOGoS_TS1010_Request ) return $request->getParams();
-		$query = [];
 		$qs = parse_url($request->getUri(), PHP_URL_QUERY);
-		if( $qs ) parse_str($qs, $query);
-		return $query;
+		return TOGoS_TS1010_QueryString::parse(is_string($qs) ? $qs : '');
 	}
 
 	protected function isStaticAsset( $path ) {

@@ -1,0 +1,106 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Import garbage collection over the statement table.
+ *
+ * Reports source-file entities with multiple live imports (stale versions
+ * left by loads without --supersede) and imports with no togetl:sourceFile
+ * identity at all. Deletion is strictly opt-in (each flag adds work; no
+ * flag = report-only).
+ *
+ * Usage: util/gc-imports [--stale-versions] [--identity-less] [--keep <ref>] [-o <db>]
+ */
+
+require_once __DIR__.'/../init-error-handling.php';
+
+$args = array_slice($argv, 1);
+$selfName = basename($argv[0]);
+$usageErrors = [];
+$dropStale = false;
+$dropIdentityLess = false;
+$dbPath = null;
+$keepRef = null;
+$argMode = 'normal';
+foreach( $args as $a ) {
+	if( $argMode === 'dbpath' ) {
+		$dbPath = $a;
+		$argMode = 'normal';
+	} else if( $argMode === 'keep' ) {
+		$keepRef = $a;
+		$argMode = 'normal';
+	} else if( $a === '-h' || $a === '--help' ) {
+		fwrite(STDOUT, "Usage: $selfName [--stale-versions] [--identity-less] [--keep <import-or-document-ref>] [-o <path to database.sqlite>]\n");
+		fwrite(STDOUT, "Without action flags, reports only. --keep drops all OTHER imports\n");
+		fwrite(STDOUT, "sharing the referenced import's source-file entity, then exits.\n");
+		exit(0);
+	} else if( $a === '-o' ) {
+		$argMode = 'dbpath';
+	} else if( $a === '--keep' ) {
+		$argMode = 'keep';
+	} else if( strpos($a, '--keep=') === 0 ) {
+		$keepRef = substr($a, 7);
+	} else if( $a === '--stale-versions' ) {
+		$dropStale = true;
+	} else if( $a === '--identity-less' ) {
+		$dropIdentityLess = true;
+	} else {
+		$usageErrors[] = "Unrecognized argument: '$a'";
+	}
+}
+if( $argMode === 'dbpath' ) $usageErrors[] = "'-o' must be followed by database filename";
+if( $argMode === 'keep' ) $usageErrors[] = "'--keep' must be followed by a reference";
+if( count($usageErrors) > 0 ) {
+	fwrite(STDERR, "$selfName: Your arguments are invalid:\n");
+	foreach( $usageErrors as $err ) fwrite(STDERR, "  $err\n");
+	exit(1);
+}
+
+$registry = require __DIR__.'/../init-environment.php';
+if( $dbPath !== null ) $registry = $registry->withDbPath($dbPath);
+
+$gc = new TOGoS_TS1010_GarbageCollector($registry);
+$pdo = $registry->importer->openWriter();
+TOGoS_TS1010_TOGETLTSVImporter::ensureSchema($pdo);
+
+$groups = $gc->staleGroups($pdo);
+$orphans = $gc->sourcesWithoutIdentity($pdo);
+
+printf("%s: database %s\n", $selfName, $registry->database->path());
+printf("  entities with stale versions: %d\n", count($groups));
+foreach( $groups as $g ) {
+	printf("    %s: keep %s, drop: %s\n", $g['entity'], $g['keep'], implode(', ', $g['drop']));
+}
+printf("  identity-less sources: %d%s\n", count($orphans),
+	$orphans ? ' -> '.implode(', ', $orphans) : '');
+
+if( !$dropStale && !$dropIdentityLess && $keepRef === null ) {
+	echo "  (report only; pass --stale-versions, --identity-less, or --keep to act)\n";
+	exit(0);
+}
+
+$pdo->beginTransaction();
+try {
+	if( $keepRef !== null ) {
+		$keeper = $gc->resolveSource($pdo, $keepRef);
+		if( !$gc->entitiesOf($pdo, [$keeper]) ) {
+			throw new RuntimeException("import {$keeper} declares no source-file entity; nothing to supersede");
+		}
+		$report = $gc->supersedeFor($pdo, [$keeper]);
+		printf("  keep %s: dropped %d other import(s): %s\n",
+			$keeper, count($report['dropped']), implode(', ', $report['dropped']) ?: '-');
+	}
+	$nStale = 0;
+	if( $dropStale ) {
+		foreach( $groups as $g ) $nStale += $gc->dropSources($pdo, $g['drop']);
+	}
+	$nOrphan = $dropIdentityLess ? $gc->dropSources($pdo, $orphans) : 0;
+	$pdo->commit();
+	if( $dropStale || $dropIdentityLess ) {
+		printf("  dropped: %d stale source(s), %d identity-less source(s)\n", $nStale, $nOrphan);
+	}
+} catch( Throwable $e ) {
+	if( $pdo->inTransaction() ) $pdo->rollBack();
+	fwrite(STDERR, "$selfName: {$e->getMessage()} (rolled back)\n");
+	exit(1);
+}

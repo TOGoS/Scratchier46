@@ -52,18 +52,42 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 	}
 
 	public function testUrlDefaultsToRelative() {
-		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'), []);
+		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
 		$this->assertEquals('./parts', $pu->url('/parts'), 'dot-relative: resolves against the current directory');
 		$this->assertEquals('./part?uri=x%20y', $pu->url('/part', ['uri' => 'x y']), 'query appended');
 		$this->assertEquals('./subject?uri=a%2Fb%23c', $pu->url('/subject', ['uri' => 'a/b#c']), 'RFC3986-encodes');
 	}
 
-	public function testUrlRespectsExplicitBasePath() {
-		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'), ['basePath' => '/app']);
-		$this->assertEquals('/app/parts', $pu->url('/parts'), 'mount prefix prepended');
-		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'), ['basePath' => '/app/']);
-		$this->assertEquals('/app/parts', $pu->url('/parts'), 'trailing slash normalized');
-		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'), ['basePath' => '']);
-		$this->assertEquals('/parts', $pu->url('/parts'), 'explicit empty = server-root absolute');
+	public function testUrlUsesBasePathConstructionParam() {
+		// basePath is a per-instance PageUtil param (composer-supplied,
+		// entry-point-derived), never a request or deployment value.
+		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'),
+			['basePath' => '../']);
+		$this->assertEquals('../parts', $pu->url('/parts'), 'one directory deep');
+		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'),
+			['basePath' => '/app']);
+		$this->assertEquals('/app/parts', $pu->url('/parts'), 'absolute mount normalizes its slash');
+		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'),
+			['basePath' => '']);
+		$this->assertEquals('./parts', $pu->url('/parts'), 'empty param = the relative default');
+	}
+
+	public function testRootRelativeBasePathDerivation() {
+		$rp = 'TOGoS_TS1010_Router::rootRelativeBasePath';
+		$this->assertEquals('./', $rp('/'), 'root');
+		$this->assertEquals('./', $rp('/parts'), 'root-level page');
+		$this->assertEquals('./', $rp('/parts?uri=x'), 'query ignored');
+		$this->assertEquals('../', $rp('/foo/'), 'directory page one deep');
+		$this->assertEquals('../', $rp('/foo/bar'), 'file page one deep');
+		$this->assertEquals('../../', $rp('/a/b/c'), 'two deep');
+	}
+
+	public function testQueryCannotOverrideFrameworkHandle() {
+		// (historical): fortify must always bind $PU to the real PageUtil.
+		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry(dirname(__DIR__, 5)));
+		$blob = $pu->viewBlob('statements-table', ['rows' => [], 'PU' => 'hijack']);
+		$body = (string)$blob;
+		$this->assertTrue(strpos($body, 'All statements') !== false,
+			'rendered despite a PU-clobber attempt');
 	}
 }

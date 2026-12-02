@@ -1,4 +1,4 @@
-<?php $PU->emitHtmlBoilerplate("Document Imports", $params); ?>
+<?php $PU->emitHtmlBoilerplate("Document Imports", $viewVars); ?>
 
 <?php if( empty($imports) ): ?>
 	<p class="muted">No statements are loaded. Run

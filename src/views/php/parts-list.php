@@ -25,24 +25,25 @@
 */ ?>
 <style>
 .part-list { display: flex; flex-wrap: wrap; gap: .7rem; overflow-x: auto; }
-.prow { flex: 0 1 52rem; min-width: 38rem; display: flex; gap: .5rem 0; flex-wrap: wrap;
-	border: 1px solid #e0e0e0; padding: .6rem .7rem; background: #fff; align-items: flex-start; }
-/* body owns its own right spacing so the head banner can bleed exactly to
-   the files column's full-height border */
-.prow .part-row-body { flex: 1 1 24em; min-width: 20em; padding-right: .9rem; }
-.prow .part-row-head { margin: -.6rem -.9rem .45rem -.7rem; padding: .45rem .7rem;
-	background: #eceff1; border-bottom: 1px solid #e0e0e0; }
+/* Spacing philosophy: the row container carries NO padding, so stretched
+   children (the files column) reach its full height and the banner reaches
+   its edges; every leaf brings its own padding. No negative margins. */
+.prow { flex: 0 1 52rem; min-width: 38rem; display: flex; align-items: flex-start;
+	border: 1px solid #e0e0e0; background: #fff; }
+.prow .part-row-body { flex: 1 1 24em; min-width: 20em; }
+.prow .part-row-head { padding: .55rem .9rem .5rem .8rem; background: #eceff1;
+	border-bottom: 1px solid #e0e0e0; }
 .prow .pid { font-family: ui-monospace, monospace; font-weight: 600; font-size: 1.05rem; color: #37474f; }
 .prow .pname { color: #37474f; }
-.prow .part-row-flow { display: flex; flex-wrap: wrap; gap: .8rem; }
+.prow .part-row-flow { display: flex; flex-wrap: wrap; gap: .8rem; padding: .55rem .9rem .65rem .8rem; }
 .prow .pdesc { flex: 1 1 16em; min-width: 0; max-width: 42ch; }
 .prow .pdesc p { margin: .25rem 0; }
 .prow .part-row-images { flex: 0 0 auto; display: flex; flex-direction: row-reverse;
 	flex-wrap: wrap; gap: .4rem; max-width: 15em; align-content: flex-start; margin-left: auto; }
 .prow .part-row-images a { line-height: 0; }
 .prow .part-row-images img { max-height: 110px; max-width: 110px; object-fit: contain; border: 1px solid #ddd; background: #fff; }
-.prow .part-row-files { flex: 0 0 11em; align-self: stretch; font-size: .85rem;
-	border-left: 1px solid #e0e0e0; padding-left: .9rem; overflow-wrap: break-word; }
+.prow .part-row-files { flex: 0 0 11.5rem; align-self: stretch; border-left: 1px solid #e0e0e0;
+	padding: .65rem .8rem; font-size: .85rem; overflow-wrap: break-word; }
 .prow .part-row-files h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: #999; margin: 0 0 .2rem; }
 .prow .part-row-files ul { list-style: none; margin: 0 0 .5rem; padding: 0; }
 .prow .part-row-files li { padding: .1rem 0; }

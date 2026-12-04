@@ -537,3 +537,30 @@ until then would just be the broken state with good SEO.
 Palette sampled from the architect's screenshot: near-black page, slate
 panels, blue-grey borders, light-blue links, lightened literal-green and
 pending-amber (dark-mode-contrast versions of the previous colors).
+
+### Enterprise OID typo fix, part-range naming, 8-source demo world (2026-12-03 - Master Qwen)
+
+- `44848` was a typo for enterprise OID root `44868` (fixed upstream in the
+  S36CR-42 importer). PageUtil's display mapping now keys only 44868; the
+  stale number deliberately gets NO abbreviation -- old-typo data, if it
+  ever reappears, stays visibly un-pretty rather than masquerading as
+  current. (A LIKE '%44848%' sweep post-rebuild hits only coincidental hex
+  in activity IDs; the demo data is genuinely clean.)
+- partIdName(): display names follow the 3DPrintingLog.org "Part IDs" spec
+  by numeric range -- gfm+3pad (500-599), bt+3pad (600-699), p (>=1000);
+  unassigned ranges (700-999, <500) fall through to the full URI rather
+  than inventing names. Sort order (trailing-number sortKey) needed no
+  change; bt013 sorts ahead of p1011 naturally.
+- Demo fixtures replaced with the output of the (soon-to-merge) s36cr-30
+  importer: 8 streams -- 3DPrintingData, Namespaces, BinTypes, Projects,
+  Orders, StainedItems, Plants, 3DPrintingLog.org -- 33,418 statements,
+  8 entities, 8 import nodes. Makefile TOGETLTSV_INPUTS switched to a
+  wildcard so new fixture streams load without Makefile edits.
+- /home/tog/bin/togetl-update-pn2 rewritten to generate all eight (must cd
+  into the togetl dir: mappings resolve relative to it; exit code 2 =
+  "output written, source has syntax errors" is tolerated and reported),
+  copy streams into fixtures, and import with --supersede. Verified
+  idempotent on re-run. Data-health backlog for the architect, per
+  reports/: StainedItems 2891 unmapped + 161 syntax errors, Orders 99+7,
+  3DPrintingLog 211+9, Projects 51+4, Plants 61+1, 3DPrintingData 89,
+  BinTypes 16, Namespaces 2.

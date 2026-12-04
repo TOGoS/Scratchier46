@@ -15,7 +15,7 @@ class TOGoS_TS1010_PartsTest extends TOGoS_SimplerTest_TestCase
 			['predicate' => TOGoS_TS1010_Parts::RDFS_COMMENT, 'object' => "data:,Print%20two%20of%20these."],
 			['predicate' => TOGoS_TS1010_Parts::PARTS.'openscadRendering', 'object' => 'http://pic/p1148-top.png'],
 			['predicate' => TOGoS_TS1010_Parts::PARTS.'stlFile', 'object' => 'http://files/p1148.stl'],
-			['predicate' => TOGoS_TS1010_Parts::GENERAL.'isMemberOf', 'object' => 'urn:oid:1.3.6.1.4.1.44848.265.999'],
+			['predicate' => TOGoS_TS1010_Parts::GENERAL.'isMemberOf', 'object' => 'urn:oid:1.3.6.1.4.1.44868.265.999'],
 		]);
 	}
 

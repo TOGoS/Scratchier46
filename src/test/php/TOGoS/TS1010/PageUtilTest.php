@@ -27,6 +27,25 @@ class TOGoS_TS1010_PageUtilTest extends TOGoS_SimplerTest_TestCase
 			TOGoS_TS1010_PageUtil::splitPipeline('data:,x|'), 'trailing bar alone is not a pending tail');
 	}
 
+	public function testPartIdNameRanges() {
+		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
+		$R = 'urn:oid:1.3.6.1.4.1.44868.265.';
+		$this->assertEquals('p1148', $pu->shortUri($R.'1148'), 'p for 1000+');
+		$this->assertEquals('bt013', $pu->shortUri($R.'613'), '613 -> bt013 per spec example');
+		$this->assertEquals('gfm023', $pu->shortUri($R.'523'), '5xx -> gfm');
+		$this->assertEquals('bt000', $pu->shortUri($R.'600'), 'range base pads to 000');
+		$this->assertEquals($R.'750', $pu->shortUri($R.'750'), 'unassigned 7xx stays full URI');
+		$this->assertEquals($R.'499', $pu->shortUri($R.'499'), 'p below 1000 disallowed: no invented name');
+		$this->assertEquals($R.'613x', $pu->shortUri($R.'613x'), 'non-numeric tail untouched');
+	}
+
+	public function testLegacyTypoEnterpriseStaysVisible() {
+		$pu = new TOGoS_TS1010_PageUtil(new TOGoS_TS1010_Registry('/nonexistent-root'));
+		$legacy = 'urn:oid:1.3.6.1.4.1.44848.265.1148';
+		$this->assertEquals($legacy, $pu->shortUri($legacy),
+			'typo-enterprise data gets NO abbreviation -- stale imports stay obvious');
+	}
+
 	public function testMediaTypeOf() {
 		$this->assertNull(TOGoS_TS1010_PageUtil::mediaTypeOf('data:,hello'), 'empty slot is no type');
 		$this->assertEquals('text/markdown',

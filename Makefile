@@ -29,7 +29,7 @@ test: vendor/autoload.php
 # PHP importer, recreated from the committed TOGETLTSV streams. It deletes any
 # pre-existing file first, since the schema may differ from an older build.
 DEMO_FIXTURES := fixtures/demo
-TOGETLTSV_INPUTS := $(DEMO_FIXTURES)/3DPrintingData.togetltsv $(DEMO_FIXTURES)/namespaces.togetltsv
+TOGETLTSV_INPUTS := $(wildcard $(DEMO_FIXTURES)/*.togetltsv)
 
 out/thedb.sqlite3: vendor/autoload.php $(TOGETLTSV_INPUTS) $(PHP_FILES)
 	rm -f "$@"

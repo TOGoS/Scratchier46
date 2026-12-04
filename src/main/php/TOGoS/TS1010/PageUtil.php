@@ -10,17 +10,22 @@
  */
 class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 {
+	/** Root of the 3D parts number space. */
+	public const PARTS_OID_ROOT = 'urn:oid:1.3.6.1.4.1.44868.265.';
+
 	/** Display-only prefix compression; keys are prefixes, values short forms. */
-	protected static $displayPrefixes = [
-		'tag:nuke24.net,2026-11:togetl:tef:' => 'tef:',
+	protected static $displayPrefixes = [		'tag:nuke24.net,2026-11:togetl:tef:' => 'tef:',
 		'tag:nuke24.net,2026-11:togetl:' => 'togetl:',
 		'tag:nuke24.net,2026-11:3dparts:' => '3dparts:',
 		'tag:nuke24.net,2026-11:general:' => 'general:',
 		// Canonical short names (how these subjects are written in source TEF),
 		// for display. The file aliases (e.g. `wsitem:` in #alias tables) are a
 		// separate concern; see the document view for file fidelity.
-		'urn:oid:1.3.6.1.4.1.44848.265.' => 'p',
-		'urn:oid:1.3.6.1.4.1.44848.260.' => 'WSITEM-',
+		// (The .265 part-number subtree is handled by partIdName() -- its
+		// display prefix depends on the numeric range. Enterprise number is
+		// 44868; data still showing 44848 predates the importer typo fix and
+		// deliberately gets NO abbreviation, keeping stale imports visible.)
+		'urn:oid:1.3.6.1.4.1.44868.260.' => 'WSITEM-',
 		'http://www.w3.org/1999/02/22-rdf-syntax-ns#' => 'rdf:',
 		'http://www.w3.org/2000/01/rdf-schema#' => 'rdfs:',
 		'http://www.w3.org/2001/XMLSchema#' => 'xsd:',
@@ -216,10 +221,32 @@ class TOGoS_TS1010_PageUtil extends TOGoS_TS1010_Component
 	}
 
 	public function shortUri( $uri ) {
+		if( strpos($uri, self::PARTS_OID_ROOT) === 0 ) {
+			$name = self::partIdName(substr($uri, strlen(self::PARTS_OID_ROOT)));
+			if( $name !== null ) return $name;
+		}
 		foreach( self::$displayPrefixes as $prefix => $short ) {
 			if( strpos($uri, $prefix) === 0 ) return $short.substr($uri, strlen($prefix));
 		}
 		return $uri;
+	}
+
+	/**
+	 * Display name for the numeric tail of a part OID, per the "Part IDs"
+	 * section of 3DPrintingLog.org -- the range picks the prefix:
+	 *   gfm + G :: 500 + G      (e.g. 523 -> gfm023)
+	 *   bt  + B :: 600 + B      (e.g. 613 -> bt013)
+	 *   p   + P :: P            (1000+; p-numbers below 1000 are disallowed)
+	 * Null for unassigned/invalid ranges and non-numeric tails, so callers
+	 * show the full URI rather than inventing a name.
+	 */
+	public static function partIdName( $tail ) {
+		if( !preg_match('/^\d+$/', $tail) ) return null;
+		$n = (int)$tail;
+		if( $n >= 500 && $n < 600 ) return 'gfm'.str_pad($n - 500, 3, '0', STR_PAD_LEFT);
+		if( $n >= 600 && $n < 700 ) return 'bt'.str_pad($n - 600, 3, '0', STR_PAD_LEFT);
+		if( $n >= 1000 ) return 'p'.$n;
+		return null;
 	}
 
 	public function isLiteral( $ref ) {

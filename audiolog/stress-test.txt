@@ -1,0 +1,7 @@
+Chapter five, part two: the obviousifier problem.
+
+The agent called it a "mid-render error obviousifier", which the voice said as "ob-VYE-us-ee-fyer" or maybe "obvious if fier", and that is exactly the class of thing this recording exists to test.
+
+It also has to handle dot-relative links, pipeline tails, the W S ITEM prefix, one thousand and thirteen links, twenty-two kilohertz audio, back-to-back phrases like "zero-shot" and "near-real-time", and the sentence: "The report said: revenue rose 14.6 percent, or 2,340 units, in Q3 of 2026, on about 5 minutes a day."
+
+If you are listening and those all sounded like words a human would say, congratulations, you have found the right voice.

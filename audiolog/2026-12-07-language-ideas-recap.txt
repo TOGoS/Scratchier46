@@ -1,0 +1,250 @@
+Conceptual recap, recorded December seventh, twenty twenty six.
+
+This one is not a commit log. It is a map of an idea that has been growing across half a dozen
+projects, assembled from the devlogs and from the conversation history buried in OpenCode session
+data: the S zero zero four one scratch space, the T D A R talk, the brainstorming sessions, and
+today's work inside S zero zero three nine, the S T L munging tool. Think of it as the state of the
+art of a design argument that is not finished, read aloud by a machine voice.
+
+Chapter one. The one idea.
+
+Strip it down and there is a single move: a computation is itself a piece of data. Write the
+expression down, hash it, and that hash is a name for a result that may not exist yet. Ask the name
+for its value and something resolves it, lazily, and remembers. Data transformation pipelines,
+build systems, and programming languages all turn out to be the same object wearing three hats.
+
+The second move is that everything about a computation fits one schema: an input type, an output
+type, and a list of effects. Borrowed from Unison's notation, and used as the lowest common
+denominator for pure functions, side-effecting functions, commands, stream processes, and stack
+operations, which are just functions from one stack to another.
+
+Once you see it that way, the neighbors snap into place. Active U R I s are the tree form of a
+computation. T D A R is the thing that evaluates it. T Script forty four is the text a human would
+actually type. S zero zero three nine is the operator vocabulary that currently ships and gets used
+on real files. And the Open S C A D build system is the same idea arriving late, as the complaint
+that file modification times are a lie and content keys are the cure.
+
+Chapter two. Active U R I s, the tree that fits in a U R I.
+
+The grammar is small. Active colon, then the U R I of a function, then a plus sign followed by a
+name, an at sign, and an argument expression, repeated. Arguments are themselves U R I s of any
+stripe: a file path, a data colon literal, a sha one or bitprint content name, or another nested
+active U R I. Repeating a name is how multiple arguments are written. So the whole call tree lives
+in one flat string, which means it can be a cache key, a table cell, a link, a filename.
+
+The load-bearing limit is that there are no variables. Anything you can spell this way is closed and
+self-contained, and therefore hashable, shareable, and cacheable forever.
+
+Actual surviving evidence, dug out of a twenty twenty two demo's browser storage just to see what
+would still load: one entry maps a rasterize-with-Batik call, over five path-bound inputs each bound
+to a bitprint U R N plus width and height as plain data literals, to a single bitprint U R N. Key is
+the expression, value is the bytes. The blobs themselves are long gone; the keys outlived them,
+which is a nice accidental demonstration of the point.
+
+The other half of the plumbing is the U R I resolution gateway, an http service that will happily
+hand you the bytes of any content-addressed name you ask it for, so the same U R N is simultaneously
+a proof of identity and a fetchable link.
+
+Chapter three. T D A R.
+
+T D A R is the Deno active U R I resolver, written around twenty twenty one inside the Synth Gen
+project's shared package, last used then, and extracted in November of twenty twenty six with its
+full history intact, complete with a proper O I D under the registered enterprise number, because a
+project without a name cannot be referenced.
+
+Two decisions in it matter more than its code. Tools are implementations of named functions in a
+registered vocabulary, and they are handed an injected resolver instead of reaching for the disk or
+the network themselves. And side effects are not performed, they are serialized as data and handed
+to a runner who decides. That is the no-I-O library pattern, written down years before it became a
+cliche, and it is the reason T D A R composes with a build tool: the tool describes work, the caller
+decides whether to do it.
+
+The revival also produced a lesson, learned the hard way. The old cache lived in browser local
+storage, in a directory named by the hash of a web origin that existed only in whichever environment
+file happened to be loaded. The machine moved, the memory evaporated, and the recovered data was
+three lines of J S O N. So: an artifact worth keeping must not live at a path derived from a hash of
+an origin string. Cache persistence has to be an explicit, named, content-addressed choice.
+
+And there is a provenance wish attached to it. The twenty nineteen Factorio map generator logs
+already recorded, for every run, the parameters that produced a result plus the content names of the
+result files. The T D A R revival wants that shape: log first, then update the database, and let the
+log say which process did the evaluation and from what sources.
+
+Chapter four. T Script forty four, the text.
+
+The language idea is the S thirty nine tool's language grown up. Each word is one operation, applied
+left to right to a stack. Loading and storing are just more operations. Namespaces are separated by
+slashes, modifiers ride along after the name, parameters are attached with semicolons, and the whole
+thing is trivially encodable in command-line arguments, which is not a small feature: it is why this
+notation has ever worked here, while the purely functional R D F spellings did not.
+
+The upgrade under discussion is Tcl-style nestable curly braces, so operation names can contain
+spaces inside a script rather than only in arguments, and constructor calls can nest. Plus the
+escape hatch of everything being a string at some point: want a J S O N value in your pipeline, call
+an operator named json-value and put the J S O N in its argument.
+
+A long adversarial dialogue with another agent, and some retorting from the author, produced the
+rules that stuck. The tree is canonical and the stack text is the surface. Text stays the authoring
+form; elaboration runs one way, text to graph. Lossy pretty-printing back to text is fine, lossy
+elaboration is not. No bare terms below the parser, so nothing gets hashed before it is fully
+specified. Tool versions live outside the graph, as a prefix on the key, because as a term inside it
+a rewriter could drop the version and a bump would change meaning instead of changing names. And
+only one delimiter is load-bearing, the semicolon, chosen precisely because it never appears in the
+U R I s that the script-rewriting tools are full of colons and slashes.
+
+Then the author cut most of the remaining machinery. There are no environments in the spec; alias
+tables are tooling. Identity comes from resolving an authored name through a redirect table down to
+its concrete referent and hashing that. Better still, only fully-resolved concrete terms get cached
+at all, so redirects live entirely outside the system, and the elaborate version-in-the-key
+apparatus mostly evaporates: a concrete term needs no resolution algorithm, so there is no algorithm
+to version. The receipt that was going to pin term, table, version, and key shrank to term and key.
+
+Unison came up constantly, as the closest shipped precedent: term identity by content hash, names as
+mutable metadata, an untyped intermediate representation that is basically a small concatenative
+instruction set. The verdict was that Unison is a beautiful cage. Its content identity is buried
+inside the parser and typechecker lowering, opaque to the R D F level tooling that already exists
+here, whereas an operation's identity in this world is simply a U R I, addressable by the same
+pipeline that fetches bytes. Embedding a Haskell toolchain also fights the single-file polyglot
+tradition here, in which the same idea has been implemented in C sharp, Java, P H P, and Deno. And,
+practically, it would not compile, and there was no way to exit a program with a chosen status code.
+What is worth stealing is the trust model, where a receiver re-elaborates and compares rather than
+trusting a sender's key, and refactoring in hash space, where splitting or composing a definition
+makes a new term instead of mutating the old one. The warning is that the forever protocol is real:
+Unison's redesign of code values paid for one release in hash discontinuity because their lowering
+had been baked into the hashes.
+
+Chapter five. S zero zero three nine, the part that runs.
+
+The S T L tool is the existence proof. A chain of words on a command line loads a mesh, simplifies
+it, prunes it, and writes another format, with a shape notation that says what each operation takes
+off the stack and pushes back. There, operation means the concrete thing applied to the stack and
+operator means its constructor, parsed from one token.
+
+Today's changes on that project are a good illustration of the shared instincts biting in small
+ways.
+
+An internal signed-distance representation was added, deliberately lazy. Casting a shape to an S D F
+only records what it came from; the distances are worked out on demand by whoever needs them, and
+memoized. That is exactly the active-expression shape, a name for a computation whose result does not
+exist yet. The mismatch is in the memo: it is keyed by in-process object identity, not by content, so
+it is the right instinct with a much shorter memory. Nothing on that stack is serializable yet.
+
+The parameter delimiter moved from a single colon to a double colon, which is precisely the fix the
+language brainstorm had predicted years earlier in a different repo: with one colon reserved as the
+delimiter, every U R I that appears in an option has to percent-encode its colons. Only the first
+double colon delimits, so a default value may contain as many colons as it likes, and single colons
+inside named parameters are literal.
+
+Emptiness got promoted from an absence to a value. The bounds of an empty object are now an inverted
+infinite region, which is the identity for min and max folds, so an empty member cannot widen a
+union's bounds, and the empty case flows through the same arithmetic as everything else. The
+undefined marker is reserved for its real meanings, not computed, or not applicable. And the shared
+constant is frozen at runtime, so if something does try to write through it, it crashes loudly
+instead of quietly corrupting the model, which is treated as a feature: a bug you would otherwise
+have missed. Unions of zero or one member now collapse into a single, possibly empty, polyhedron
+before conversion or export, so the format writers stop rejecting things they can express perfectly
+well. All of this is the same philosophy as everything-is-a-string and throw-on-ambiguity: prefer an
+ordinary in-band value over a half-out-of-band signal.
+
+The one place where the big idea is already load-bearing in the tool is an accident of the README:
+the example input is a bitprint U R N fetched through the resolution gateway. Content-addressed bytes
+already work. Content-addressed operations do not, yet.
+
+The missing piece is specced and small: separate reading from decoding, so a blob role carries bytes
+and parse and format operators turn them into objects. Then pipelines can pass artifacts that were
+never written to disk, only the command-line front ever touches a file, and the stack starts holding
+things a U R I could name. That retrofit is the agreed first vertical slice of the whole unified
+plan.
+
+Chapter six. Where it meshes.
+
+Active U R I s, T D A R, and the gateway fit together without friction: grammar, resolver, cache
+key, and an http face for the same name.
+
+The stack text and the tree describe the same applications, because an active U R I is essentially a
+keyword-argument call, and repeated names cover multiple arguments. Meanwhile the stack form is
+arguably the simplest complete representation of all: the inputs are whatever was on the stack at
+the start, the outputs whatever is left, so the one variable that expression form refuses to have is
+implicit and needs no syntax.
+
+The build system and content addressing are already tangled historically, not just conceptually. The
+modification-time hook in the build library exists only because T D A R cached artifacts landed with
+useless timestamps. And the long-standing hole in the Open S C A D builds, that a library pulled in
+by a use statement is invisible to the dependency graph, is exactly one missing content-keyed
+elaboration pass: rename imported files by their content hash, and the staleness problem stops being
+a problem.
+
+Naming works the same way throughout: mint a tag, an O I D, or a U U I D when a concept needs an
+identity, and let the pretty name be an alias added later. That is why the S thirty nine data types
+carry dated tag U R I s as class references, and why T D A R got its O I D fifteen seconds after
+someone suggested it.
+
+Chapter seven. Where it grinds.
+
+There are about five escaping and delimiter dialects for five hostile environments, and no single
+story. Plus and at sign in active U R I s. Slash, semicolon, and double colon in the stack token. A
+vertical bar to carry datatypes in the table dialect. Whitespace to end values in the linear encoded
+form. Percent-encoding under all of it. Each choice was made against something specific, so a
+translation table between them is needed, and it does not exist.
+
+The dual-shape obligation is unfilled. If stack text and expression trees are to be intertranslatable
+then every operation needs both a stack to stack form and an arguments to result form, and today the
+S thirty nine vocabulary only has the first.
+
+Variables and closures are a genuine gap. The tree form has none, the older R D F language spec has
+them and maybe lambdas, the stack has one implicit one. Only closed expressions are cacheable, which
+means a program with a free variable is not yet a value, and the interesting half of programming is
+missing.
+
+Types are aspirational. The reason the conversion operation got explicit modifiers, so a program is
+guaranteed to work or not work regardless of an object's current representation, is that someone
+hopes to check that statically. Nothing checks it. The shape notation is prose.
+
+The ontology is scattered. The old code spells its namespaces as http URLs, the new project uses
+dated tags, and no document says which classes exist. Half the survey's answer was that the class
+references themselves are the ontology, scattered, which is true but not a spec.
+
+And the naming is not settled: active expressions as a concept name, a dated namespace tag for the
+ontology, T D A R for the flagship, T Script forty four, or possibly the T O G software number
+forty four, for the notation, with an open question about which repository documents any of it,
+which the author describes as the part that causes anxiety precisely because there has been so much
+thrashing about it. There is also a deliberate non-goal worth recording: unifying the four existing
+interpreter implementations was considered and refused, because that would be the old R D F language
+with extra steps.
+
+Chapter eight. The neighbors, for completeness.
+
+T Script thirty four, the line-based concatenative language with several interpreters, whose
+constructor and runtime namespaces already encode the parse-time versus run-time distinction, and
+whose alias command mutates global definitions during execution, which is a known wart. The T S
+thirty four encoded datatype, in which a value can be the object you would get by concatenating
+these resources, which is lazy content naming smuggled into a table cell. CoolCereal, the stack
+bytecode format for describing objects. Map Translator thirty five, which treats a script as a value
+by running it and taking whatever is left on top of the stack. T O G E T L, the extract, transform,
+load system, whose simple table syntax carries provenance for every statement and whose schemas
+supply the node labels in this picture. T O G V M, the older language spec with redirects. T E F,
+which already pins output bytes by content name, so receipts that pin the input story would sit
+right beside it. And the general convention that every project gets a number, whether it wants one
+or not.
+
+Chapter nine. What happens next, as decided.
+
+Publish T D A R as a package. Write one short specification, on the order of a hundred and fifty
+lines, not a platform. Turn the abandoned concatenation test corpus into the first evaluation
+vectors, written in the notation itself so the test suite self-hosts, and note that translation
+vectors between formats are just evaluation vectors for the converter functions. Retrofit the S T L
+tool with blobs and parse and format, and delete its write operation. Then use the Open S C A D
+renders as the first outside customer, by making dependency discovery content-keyed instead of
+timestamp-based.
+
+Meanwhile the S T L tool itself keeps moving on its own: version zero point two point zero dev now
+carries signed-distance shapes, expand and shrink, marching-cubes conversion, a triangle index for
+distance queries, angle-weighted pseudonormals for correct signs at edges and corners, and today's
+cleanup of empty objects and collapsing unions. A working operator vocabulary, evolving while the
+argument about what it all means continues somewhere else.
+
+The standing caution, which applies to all of it: do not let today's build fix become tomorrow's
+architecture.
+
+That is all for this episode. Transcript generated by the agent, audio generated by the machine
+voice.

@@ -60,3 +60,7 @@ image dimensions, ID3v2 metadata, etc.
 
 Bitprint is the stream's primary identifier; MultiSink fans chunks
 out to extractors which run in parallel at file granularity.
+
+=project C15008
+title: audio summaries/voice synthesis scratch space
+created: 2026-12-07T11:39

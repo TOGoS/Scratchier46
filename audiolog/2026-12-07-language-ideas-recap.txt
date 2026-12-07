@@ -6,6 +6,11 @@ data: the S zero zero four one scratch space, the T D A R talk, the brainstormin
 today's work inside S zero zero three nine, the S T L munging tool. Think of it as the state of the
 art of a design argument that is not finished, read aloud by a machine voice.
 
+Worth saying plainly, because it is a new wrinkle in keeping a development log: a lot of this never
+became a document or a commit. The arguments happened in conversations, so the session database is
+acting as the lab notebook, and the git history is only part of the record. Some of today's work is
+not even in that yet, as I will get to.
+
 Chapter one. The one idea.
 
 Strip it down and there is a single move: a computation is itself a piece of data. Write the
@@ -146,6 +151,12 @@ before conversion or export, so the format writers stop rejecting things they ca
 well. All of this is the same philosophy as everything-is-a-string and throw-on-ambiguity: prefer an
 ordinary in-band value over a half-out-of-band signal.
 
+One caveat, because this episode is being recorded mid-edit: that emptiness work is not committed
+yet. It is sitting in a working tree, tests passing, with the merge review half done and the session
+that started it scheduled to finish tonight. So treat it as described rather than shipped, which is
+itself the theme: the diff is the cheap part, the argument that produced it is the part worth
+keeping.
+
 The one place where the big idea is already load-bearing in the tool is an accident of the README:
 the example input is a bitprint U R N fetched through the resolution gateway. Content-addressed bytes
 already work. Content-addressed operations do not, yet.
@@ -239,9 +250,10 @@ timestamp-based.
 
 Meanwhile the S T L tool itself keeps moving on its own: version zero point two point zero dev now
 carries signed-distance shapes, expand and shrink, marching-cubes conversion, a triangle index for
-distance queries, angle-weighted pseudonormals for correct signs at edges and corners, and today's
-cleanup of empty objects and collapsing unions. A working operator vocabulary, evolving while the
-argument about what it all means continues somewhere else.
+distance queries, angle-weighted pseudonormals for correct signs at edges and corners, and a double
+colon parameter delimiter, with the empty-object and union-collapsing cleanup from chapter five
+still to be committed on top. A working operator vocabulary, evolving while the argument about what
+it all means continues somewhere else.
 
 The standing caution, which applies to all of it: do not let today's build fix become tomorrow's
 architecture.

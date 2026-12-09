@@ -32,3 +32,42 @@ terminals that might want to use some of its features.
 short-description: Dedicated to-do list for 3D-printable design ideas
 
 I should have a dedicated to-do list of 3D-printable design ideas.
+
+=menu help
+short-description: Help / What kind of stuck?
+
+Pick the closest situation. This is just a suggestion aid (no tracking yet).
+
+=option OPT-CONTEXT-SWITCH
+menu: help
+key: c
+short-description: Context switch / feeling scattered
+duration: 10m
+
+Do a 10-minute brain dump.
+- Write down everything in your head (tasks, worries, ideas, don't-forgets).
+- Don't organize or solve.
+- When done, look for the one "release" item.
+- If one stands out, do only that for <=15m, then do one small unit on the due thing.
+
+=option OPT-STUCK
+menu: help
+key: s
+short-description: Stuck on the current task
+duration: 5m
+
+Make the next action tiny.
+- What is the smallest visible step?
+- Can you do 2 minutes of it?
+- If blocked, write the blocker as a note/task and pick a different small win.
+
+=option OPT-BREAK
+menu: help
+key: b
+short-description: Need a real break
+duration: 5m
+
+Step away on purpose.
+- Water / bathroom / stretch / look outside.
+- Set a 5-minute timer (this one).
+- When it ends: choose one small next action, not ten.

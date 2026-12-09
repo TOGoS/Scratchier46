@@ -3,7 +3,7 @@
 // Reads one or more TEF-ish task/note files and shows a live "what now" view.
 // No task-editing input; press q (or Ctrl+C) to quit.
 
-type EntryKind = "task" | "note" | "log" | "project" | "unknown";
+type EntryKind = "task" | "note" | "log" | "project" | "menu" | "option" | "suggestion" | "unknown";
 
 interface Entry {
 	kind: EntryKind;
@@ -15,6 +15,9 @@ interface Entry {
 	estimate?: string;
 	context?: string;
 	energy?: string;
+	key?: string;
+	menu?: string;
+	duration?: string;
 	body: string[];
 	sourceFile: string;
 }
@@ -89,6 +92,15 @@ function parseTef(text: string, sourceFile: string): Entry[] {
 						break;
 					case "energy":
 						current.energy = value;
+						break;
+					case "key":
+						current.key = value;
+						break;
+					case "menu":
+						current.menu = value;
+						break;
+					case "duration":
+						current.duration = value;
 						break;
 					default:
 						// Keep unknown header fields as body-ish context for now.
@@ -171,6 +183,38 @@ function scoreTask(e: Entry, now: Date): number {
 	return score;
 }
 
+function parseDurationMinutes(value: string | undefined): number | undefined {
+	if (!value) return undefined;
+	const m = value.trim().match(/^(\d+)\s*([smhd])$/i);
+	if (!m) return undefined;
+	const n = Number(m[1]);
+	const unit = m[2].toLowerCase();
+	if (unit === "s") return n / 60;
+	if (unit === "m") return n;
+	if (unit === "h") return n * 60;
+	if (unit === "d") return n * 60 * 24;
+	return undefined;
+}
+
+function fmtCountdown(totalSeconds: number): string {
+	const s = Math.max(0, Math.floor(totalSeconds));
+	const mm = Math.floor(s / 60);
+	const ss = s % 60;
+	return `${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
+}
+
+function isMenuEntry(e: Entry): boolean {
+	return e.kind === "menu";
+}
+
+function isOptionEntry(e: Entry): boolean {
+	return e.kind === "option" || e.kind === "suggestion";
+}
+
+function menuOptions(entries: Entry[], menuId: string | undefined): Entry[] {
+	return entries.filter((e) => isOptionEntry(e) && (menuId === undefined || e.menu === menuId || (!e.menu && menuId === "help")));
+}
+
 function reason(e: Entry, now: Date): string {
 	const parts: string[] = [];
 	const due = parseWhen(e.due);
@@ -208,7 +252,12 @@ function truncate(s: string, n: number): string {
 	return s.slice(0, n - 1) + "…";
 }
 
-function render(entries: Entry[], now: Date, sourceFiles: readonly string[]): string {
+type Screen =
+	| { kind: "main" }
+	| { kind: "menu"; menuId: string }
+	| { kind: "option"; optionId: string; startedAtMs: number };
+
+function renderFrame(entries: Entry[], now: Date, sourceFiles: readonly string[], screen: Screen): string {
 	let columns = 100;
 	let rows = 30;
 	try {
@@ -231,41 +280,90 @@ function render(entries: Entry[], now: Date, sourceFiles: readonly string[]): st
 	if (sourceFiles.length > 1) {
 		lines.push(truncate(`Sources: ${sourceFiles.join(", ")}`, width));
 	}
-	lines.push(truncate("Updates every second. Press q (or Ctrl+C) to quit.", width));
-	lines.push("-".repeat(Math.min(width, 80)));
 
-	const tasks = entries.filter(isActionableTask).sort((a, b) => {
-		const sa = scoreTask(a, now);
-		const sb = scoreTask(b, now);
-		if (sa !== sb) return sa - sb;
-		return (a.id ?? "").localeCompare(b.id ?? "");
-	});
+	if (screen.kind === "main") {
+		lines.push(truncate("Updates every second. F1 help. q (or Ctrl+C) quit.", width));
+		lines.push("-".repeat(Math.min(width, 80)));
 
-	lines.push("NOW / NEXT");
-	if (tasks.length === 0) {
-		lines.push("  (no actionable tasks)");
-	} else {
-		const max = Math.min(tasks.length, 6);
-		for (let i = 0; i < max; i++) {
-			const t = tasks[i];
-			const marker = i === 0 ? "->" : "  ";
-			const label = `${marker} ${t.id ?? "?"}  ${t.shortDescription}`;
-			lines.push(truncate(label, width));
-			lines.push(truncate(`     ${reason(t, now)}`, width));
+		const tasks = entries.filter(isActionableTask).sort((a, b) => {
+			const sa = scoreTask(a, now);
+			const sb = scoreTask(b, now);
+			if (sa !== sb) return sa - sb;
+			return (a.id ?? "").localeCompare(b.id ?? "");
+		});
+
+		lines.push("NOW / NEXT");
+		if (tasks.length === 0) {
+			lines.push("  (no actionable tasks)");
+		} else {
+			const max = Math.min(tasks.length, 6);
+			for (let i = 0; i < max; i++) {
+				const t = tasks[i];
+				const marker = i === 0 ? "->" : "  ";
+				const label = `${marker} ${t.id ?? "?"}  ${t.shortDescription}`;
+				lines.push(truncate(label, width));
+				lines.push(truncate(`     ${reason(t, now)}`, width));
+			}
 		}
-	}
 
-	lines.push("");
-	lines.push("NOTES");
-	const notes = entries.filter((e) => e.kind === "note");
-	if (notes.length === 0) {
-		lines.push("  (no notes)");
-	} else {
-		for (const n of notes.slice(0, 4)) {
-			lines.push(truncate(`   ${n.id ?? "?"}  ${n.shortDescription}`, width));
-			const body = n.body.find((l) => l.trim() !== "");
-			if (body) lines.push(truncate(`     ${body.trim()}`, width));
+		lines.push("");
+		lines.push("NOTES");
+		const notes = entries.filter((e) => e.kind === "note");
+		if (notes.length === 0) {
+			lines.push("  (no notes)");
+		} else {
+			for (const n of notes.slice(0, 4)) {
+				lines.push(truncate(`   ${n.id ?? "?"}  ${n.shortDescription}`, width));
+				const body = n.body.find((l) => l.trim() !== "");
+				if (body) lines.push(truncate(`     ${body.trim()}`, width));
+			}
 		}
+	} else if (screen.kind === "menu") {
+		const menu = entries.find((e) => isMenuEntry(e) && (e.id === screen.menuId || e.shortDescription === screen.menuId));
+		const title = menu?.shortDescription ?? "Help / Circumstances";
+		lines.push(truncate(`${title}  (Esc back, q quit)`, width));
+		lines.push("-".repeat(Math.min(width, 80)));
+		if (menu?.body?.length) {
+			for (const b of menu.body) {
+				if (b.trim() !== "") lines.push(truncate(b, width));
+			}
+			lines.push("");
+		}
+		const options = menuOptions(entries, screen.menuId);
+		if (options.length === 0) {
+			lines.push("  (no options defined; add =option entries with menu/key in a TEF file)");
+		} else {
+			for (const o of options) {
+				const key = o.key ? `[${o.key}]` : "[ ]";
+				const dur = o.duration ? ` (${o.duration})` : "";
+				lines.push(truncate(`  ${key} ${o.shortDescription}${dur}`, width));
+			}
+		}
+		lines.push("");
+		lines.push("Press a key to view a suggestion. Esc returns to agenda.");
+	} else if (screen.kind === "option") {
+		const option = entries.find((e) => isOptionEntry(e) && e.id === screen.optionId);
+		const title = option?.shortDescription ?? screen.optionId;
+		lines.push(truncate(`${title}  (Esc back)`, width));
+		lines.push("-".repeat(Math.min(width, 80)));
+		const durMin = parseDurationMinutes(option?.duration);
+		if (durMin !== undefined) {
+			const elapsedSec = (now.getTime() - screen.startedAtMs) / 1000;
+			const remaining = durMin * 60 - elapsedSec;
+			if (remaining > 0) {
+				lines.push(`Countdown: ${fmtCountdown(remaining)} remaining (${option?.duration})`);
+			} else {
+				lines.push(`Countdown: done (${option?.duration})`);
+			}
+			lines.push("");
+		}
+		if (option?.body?.length) {
+			for (const b of option.body) lines.push(truncate(b, width));
+		} else {
+			lines.push("(no details)");
+		}
+		lines.push("");
+		lines.push("Esc returns to help menu. q quits.");
 	}
 
 	// Pad/fill to screen so old content is overwritten.
@@ -381,13 +479,15 @@ async function main(): Promise<void> {
 		// Signal listeners may be unavailable in some environments.
 	}
 
-	// Quit on 'q' or Ctrl+C (byte 3) when running interactively.
+	let screen: Screen = { kind: "main" };
+
+	// Minimal input: q/Ctrl+C quit, F1 opens help, Esc backs out, letter selects option.
 	if (Deno.stdin.isTerminal && Deno.stdin.isTerminal()) {
 		try {
 			Deno.stdin.setRaw(true);
 			rawMode = true;
 			(async () => {
-				const buf = new Uint8Array(8);
+				const buf = new Uint8Array(16);
 				while (!stopped) {
 					const n = await Deno.stdin.read(buf);
 					if (n === null) break;
@@ -396,6 +496,34 @@ async function main(): Promise<void> {
 						if (b === 3 /* Ctrl+C */ || b === 113 /* q */ || b === 81 /* Q */) {
 							await cleanup();
 							Deno.exit(0);
+						}
+						if (b === 27 /* ESC */) {
+							// F1 is ESC O P or ESC [ 1 1 ~ on common terminals.
+							if (i + 2 < n && buf[i + 1] === 79 /* O */ && buf[i + 2] === 80 /* P */) {
+								screen = { kind: "menu", menuId: "help" };
+								i += 2;
+								continue;
+							}
+							if (i + 4 < n && buf[i + 1] === 91 /* [ */ && buf[i + 2] === 49 && buf[i + 3] === 49 && buf[i + 4] === 126) {
+								screen = { kind: "menu", menuId: "help" };
+								i += 4;
+								continue;
+							}
+							// Plain Esc: go back.
+							if (screen.kind === "option") screen = { kind: "menu", menuId: "help" };
+							else screen = { kind: "main" };
+							continue;
+						}
+						// Single-letter option selection on menu screen.
+						if (screen.kind === "menu") {
+							const ch = String.fromCharCode(b).toLowerCase();
+							if ((ch >= "a" && ch <= "z") || (ch >= "0" && ch <= "9")) {
+								const options = menuOptions(entries, screen.menuId);
+								const match = options.find((o) => (o.key ?? "").toLowerCase() === ch);
+								if (match?.id) {
+									screen = { kind: "option", optionId: match.id, startedAtMs: Date.now() };
+								}
+							}
 						}
 					}
 				}
@@ -408,7 +536,7 @@ async function main(): Promise<void> {
 	try {
 		while (!stopped) {
 			await pollSources();
-			const frame = render(entries, new Date(), sourceFiles);
+			const frame = renderFrame(entries, new Date(), sourceFiles, screen);
 			// Home cursor and draw full frame.
 			await write("\x1b[H" + frame);
 			await new Promise((r) => setTimeout(r, 1000));

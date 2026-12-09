@@ -1,7 +1,7 @@
 #!/usr/bin/env -S deno run --allow-read
 // Minimal agenda TUI prototype (C15009).
-// Reads a TEF-ish task/note file and shows a live "what now" view.
-// No input handling yet; Ctrl+C to quit.
+// Reads one or more TEF-ish task/note files and shows a live "what now" view.
+// No task-editing input; press q (or Ctrl+C) to quit.
 
 type EntryKind = "task" | "note" | "log" | "project" | "unknown";
 
@@ -191,7 +191,7 @@ function truncate(s: string, n: number): string {
 	return s.slice(0, n - 1) + "…";
 }
 
-function render(entries: Entry[], now: Date, sourceFile: string): string {
+function render(entries: Entry[], now: Date, sourceFiles: readonly string[]): string {
 	let columns = 100;
 	let rows = 30;
 	try {
@@ -207,7 +207,13 @@ function render(entries: Entry[], now: Date, sourceFile: string): string {
 	const height = Math.max(12, rows);
 	const lines: string[] = [];
 
-	lines.push(truncate(`Agenda prototype (C15009)  now: ${fmtClock(now)}  source: ${sourceFile}`, width));
+	const sourceLabel = sourceFiles.length === 1
+		? sourceFiles[0]
+		: `${sourceFiles.length} files`;
+	lines.push(truncate(`Agenda prototype (C15009)  now: ${fmtClock(now)}  source: ${sourceLabel}`, width));
+	if (sourceFiles.length > 1) {
+		lines.push(truncate(`Sources: ${sourceFiles.join(", ")}`, width));
+	}
 	lines.push(truncate("Updates every second. Press q (or Ctrl+C) to quit.", width));
 	lines.push("-".repeat(Math.min(width, 80)));
 
@@ -251,31 +257,74 @@ function render(entries: Entry[], now: Date, sourceFile: string): string {
 	return lines.slice(0, maxLines).map((l) => padRight(truncate(l, width), width)).join("\n");
 }
 
-async function loadEntries(path: string): Promise<Entry[]> {
-	const text = await Deno.readTextFile(path);
-	return parseTef(text, path);
+async function loadEntries(paths: readonly string[]): Promise<Entry[]> {
+	const all: Entry[] = [];
+	for (const path of paths) {
+		try {
+			const text = await Deno.readTextFile(path);
+			all.push(...parseTef(text, path));
+		} catch {
+			// Keep going; missing/unreadable files shouldn't kill the view.
+		}
+	}
+	return all;
+}
+
+function defaultSourceFiles(): string[] {
+	// Prefer the renamed demo file; fall back to the original prototype name.
+	// Check cwd first (common case), then alongside the script.
+	const candidates = [
+		"./demo-agenda.tef",
+		"./agenda-proto.tef",
+		new URL("./demo-agenda.tef", import.meta.url).pathname,
+		new URL("./agenda-proto.tef", import.meta.url).pathname,
+	];
+	const seen = new Set<string>();
+	for (const p of candidates) {
+		if (seen.has(p)) continue;
+		seen.add(p);
+		try {
+			Deno.statSync(p);
+			return [p];
+		} catch {
+			// try next
+		}
+	}
+	return ["./demo-agenda.tef"];
 }
 
 async function main(): Promise<void> {
-	const sourceFile = Deno.args[0] ?? new URL("./agenda-proto.tef", import.meta.url).pathname;
-	let entries = await loadEntries(sourceFile);
-	let lastMtime = 0;
+	const sourceFiles = Deno.args.length > 0 ? [...Deno.args] : defaultSourceFiles();
+	let entries = await loadEntries(sourceFiles);
+	const lastMtimes = new Map<string, number>();
 
-	// Poll source file for changes so edits show up live.
-	const pollSource = async () => {
-		try {
-			const stat = await Deno.stat(sourceFile);
-			const mtime = stat.mtime?.getTime() ?? 0;
-			if (mtime !== lastMtime) {
-				lastMtime = mtime;
-				entries = await loadEntries(sourceFile);
+	// Poll source files for changes so edits show up live.
+	const pollSources = async () => {
+		let changed = false;
+		let sawAny = false;
+		for (const path of sourceFiles) {
+			try {
+				const stat = await Deno.stat(path);
+				sawAny = true;
+				const mtime = stat.mtime?.getTime() ?? 0;
+				if (lastMtimes.get(path) !== mtime) {
+					lastMtimes.set(path, mtime);
+					changed = true;
+				}
+			} catch {
+				// If a file disappears temporarily, keep last good entries.
+				if (lastMtimes.has(path)) {
+					lastMtimes.delete(path);
+					changed = true;
+				}
 			}
-		} catch {
-			// Keep last good entries; prototype should be tolerant.
+		}
+		if (changed || (entries.length === 0 && sawAny)) {
+			entries = await loadEntries(sourceFiles);
 		}
 	};
 
-	await pollSource();
+	await pollSources();
 
 	const encoder = new TextEncoder();
 	const write = async (s: string) => {
@@ -341,8 +390,8 @@ async function main(): Promise<void> {
 
 	try {
 		while (!stopped) {
-			await pollSource();
-			const frame = render(entries, new Date(), sourceFile);
+			await pollSources();
+			const frame = render(entries, new Date(), sourceFiles);
 			// Home cursor and draw full frame.
 			await write("\x1b[H" + frame);
 			await new Promise((r) => setTimeout(r, 1000));

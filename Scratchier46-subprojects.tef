@@ -64,3 +64,7 @@ out to extractors which run in parallel at file granularity.
 =project C15008
 title: audio summaries/voice synthesis scratch space
 created: 2026-12-07T11:39
+
+=project C15009
+title: UI framework and agenda app scratch space
+created: 2026-12-09

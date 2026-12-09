@@ -1,5 +1,5 @@
 #format http://ns.nuke24.net/TEF/Formats/SyntaxV0.3
-togetl:file-id: tag:nuke24.net,2026-12:c15009:agenda-proto
+togetl:file-id: tag:nuke24.net,2026-12:c15009:DemoAgenda
 togetl:source-dialect: tag:nuke24.net,2026-11:togetl:dialects:Projects
 
 =task XYZ-70001

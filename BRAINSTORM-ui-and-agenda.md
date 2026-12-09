@@ -159,23 +159,24 @@ and exported/public views only read publishable sources.
 
 ### Storage / runtime shape
 
-Two viable options:
+Aspirational direction: use an intermediate SQLite database as a separation
+layer between source files and the application, even when the data could be
+loaded directly into memory.
 
-1. **In-memory load (ListToDo27-style):** read source files/DB dumps at startup,
-   query in memory. Simple, fast enough, easy to reason about.
-2. **Local SQLite cache:** import/sync sources into a local DB, query with SQL.
-   Better for history, snoozes, and "what did I skip?" feedback.
-
-A good compromise:
-
-- Canonical personal state in a local SQLite DB (or plain files, but SQLite is
-  convenient).
-- Import TS1010/public data into local cache tables (or attach as read-only DB).
-- Query in memory for a session if desired; persist decisions (done/snoozed/
-  "not feeling it") locally.
-
-This keeps the private DB local while still allowing a shared schema with
-TS1010.
+- **Ingest:** delegate TEF/source loading to `togetl` (`/home/tog/proj/Scratch38-S0036`)
+  instead of duplicating TEF parsing in the agenda app. `togetl` can watch/import
+  files into SQLite and expose everything it already understands.
+- **Read model:** the TUI/CLI queries SQLite (or an in-memory view derived from
+  it) for "what now?" This keeps UI code independent of file formats.
+- **Live updates:** TUI watches the DB (or polls a revision/mtime) while another
+  process watches source files and reloads them via `togetl`; save file -> import
+  -> DB changes -> TUI refreshes.
+- **Privacy split:** personal/private sources can be imported into a separate
+  local DB (or separate tables) with the same schema; publishable TS1010 data can
+  be attached/read-only. The separation makes "never publish personal rows"
+  structural.
+- **MVP fallback:** direct file slurp (ListToDo27-style) is fine for a prototype,
+  but the SQLite/togetl path is the preferred architecture to grow into.
 
 ### Suggestion behavior
 
@@ -254,3 +255,8 @@ Prototype a terminal-first `agenda next`:
 
 If that feels good, add TS1010 import and a TUI. If a visual calendar/timeline
 is needed, add a small web or X view over the same model.
+
+Prototype note (2026-12-09): `agenda-proto.tef` + `agenda-tui-proto.ts` are a
+minimal file-slurp TUI (no input, live refresh on file mtime). Next iteration
+can switch the loader to a `togetl`-populated SQLite DB for the separation
+layer.

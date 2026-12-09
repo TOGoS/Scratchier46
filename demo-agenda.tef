@@ -15,7 +15,7 @@ I need to do one unit of work work today before 17:00.
 =task XYZ-70002
 short-description: Let Alvin back in if he wants to come
 scheduled: 2026-12-09T16:30
-status: todo
+status/2026-12-09T1540: done
 estimate: 5m
 context: home
 energy: low

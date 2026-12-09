@@ -58,17 +58,22 @@ function parseTef(text: string, sourceFile: string): Entry[] {
 				inHeader = false;
 				continue;
 			}
-			const kv = line.match(/^([a-zA-Z0-9_-]+)\s*:\s*(.*)$/);
+			// Status lines: status[/<datetime>]: <status>[ ; <comment>]
+			// Datetime may contain colons, so handle before generic key:value split.
+			const statusKv = line.match(/^(status(?:\/[^\s]+)?)\s*:\s*(.*)$/);
+			if (statusKv) {
+				// Keep the last one seen as current status.
+				current.status = statusKv[2].trim();
+				continue;
+			}
+			const kv = line.match(/^([^:]+?)\s*:\s*(.*)$/);
 			if (kv) {
-				const key = kv[1];
+				const key = kv[1].trim();
 				const value = kv[2].trim();
 				switch (key) {
 					case "short-description":
 					case "title":
 						current.shortDescription = value;
-						break;
-					case "status":
-						current.status = value;
 						break;
 					case "due":
 						current.due = value;
@@ -126,9 +131,20 @@ function minutesUntil(d: Date, now: Date): number {
 	return Math.round((d.getTime() - now.getTime()) / 60000);
 }
 
+function statusCode(status: string | undefined): string | undefined {
+	if (!status) return undefined;
+	// Support "status[/<datetime>]: <status>[ ; <comment>]".
+	// Also tolerate values like "status: done" as seen in some TEF forms.
+	let code = status.split(";", 1)[0].trim();
+	const m = code.match(/^status\s*:\s*(.*)$/i);
+	if (m) code = m[1].trim();
+	code = code.toLowerCase();
+	return code || undefined;
+}
+
 function isDone(status: string | undefined): boolean {
-	if (!status) return false;
-	const s = status.toLowerCase();
+	const s = statusCode(status);
+	if (!s) return false;
 	return s === "done" || s === "cancelled" || s === "canceled";
 }
 
@@ -151,7 +167,7 @@ function scoreTask(e: Entry, now: Date): number {
 		const scheduledScore = mins <= 0 ? 500 + Math.max(mins, -120) : 500 + mins;
 		score = Math.min(score, scheduledScore);
 	}
-	if (e.status?.toLowerCase() === "in-progress") score -= 50;
+	if (statusCode(e.status) === "in-progress") score -= 50;
 	return score;
 }
 
@@ -174,7 +190,8 @@ function reason(e: Entry, now: Date): string {
 	if (e.estimate) parts.push(`est ${e.estimate}`);
 	if (e.context) parts.push(`@${e.context}`);
 	if (e.energy) parts.push(`${e.energy} energy`);
-	if (e.status) parts.push(e.status);
+	const sc = statusCode(e.status);
+	if (sc) parts.push(sc);
 	if (parts.length === 0) parts.push("no due/scheduled time");
 	return parts.join(", ");
 }

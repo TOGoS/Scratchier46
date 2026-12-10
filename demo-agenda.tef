@@ -4,10 +4,9 @@ togetl:source-dialect: tag:nuke24.net,2026-11:togetl:dialects:Projects
 
 =task XYZ-70001
 short-description: Do one unit of work work
-due: 2026-12-09T17:00
-status: todo
+due: 2026-12-10T17:00
 estimate: 1h
-context: computer
+context: work-computer
 energy: medium
 
 I need to do one unit of work work today before 17:00.

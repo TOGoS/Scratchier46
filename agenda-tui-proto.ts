@@ -1,7 +1,17 @@
 #!/usr/bin/env -S deno run --allow-read
 // Minimal agenda TUI prototype (C15009).
 // Reads one or more TEF-ish task/note files and shows a live "what now" view.
-// No task-editing input; press q (or Ctrl+C) to quit.
+// Built on the Scratch38-S0015 TUI framework.
+// No task-editing input; F1 help, Esc back, q (or Ctrl+C) to quit.
+
+import * as ansi from "https://deno.land/x/scratch38s15@0.0.14/src/lib/ts/termdraw/ansi.ts";
+import TextRaster2 from "https://deno.land/x/scratch38s15@0.0.14/src/lib/ts/termdraw/TextRaster2.ts";
+import { createUniformRaster, drawTextToRaster } from "https://deno.land/x/scratch38s15@0.0.14/src/lib/ts/termdraw/textraster2utils.ts";
+import Vec2D from "https://deno.land/x/scratch38s15@0.0.14/src/lib/ts/termdraw/Vec2D.ts";
+import { vec2dsAreEqual } from "https://deno.land/x/scratch38s15@0.0.14/src/lib/ts/termdraw/vecutils.ts";
+import KeyEvent from "https://deno.land/x/scratch38s15@0.0.14/src/lib/ts/terminput/KeyEvent.ts";
+import { AbstractAppInstance, PossiblyTUIAppContext, runTuiApp } from "https://deno.land/x/scratch38s15@0.0.14/src/lib/ts/tuiappframework3.ts";
+import WatchableVariable, { makeReadonlyWatchable } from "https://deno.land/x/scratch38s15@0.0.14/src/lib/ts/WatchableVariable.ts";
 
 type EntryKind = "task" | "note" | "log" | "project" | "menu" | "option" | "suggestion" | "unknown";
 
@@ -240,11 +250,6 @@ function reason(e: Entry, now: Date): string {
 	return parts.join(", ");
 }
 
-function padRight(s: string, n: number): string {
-	if (s.length >= n) return s.slice(0, n);
-	return s + " ".repeat(n - s.length);
-}
-
 function truncate(s: string, n: number): string {
 	if (n <= 0) return "";
 	if (s.length <= n) return s;
@@ -257,20 +262,7 @@ type Screen =
 	| { kind: "menu"; menuId: string }
 	| { kind: "option"; optionId: string; startedAtMs: number };
 
-function renderFrame(entries: Entry[], now: Date, sourceFiles: readonly string[], screen: Screen): string {
-	let columns = 100;
-	let rows = 30;
-	try {
-		if (Deno.stdout.isTerminal && Deno.stdout.isTerminal()) {
-			const size = Deno.consoleSize();
-			columns = size.columns;
-			rows = size.rows;
-		}
-	} catch {
-		// Not a TTY (or no permission/size); keep defaults.
-	}
-	const width = Math.max(60, columns);
-	const height = Math.max(12, rows);
+function renderLines(entries: Entry[], now: Date, sourceFiles: readonly string[], screen: Screen, width: number, height: number): string[] {
 	const lines: string[] = [];
 
 	const sourceLabel = sourceFiles.length === 1
@@ -366,10 +358,7 @@ function renderFrame(entries: Entry[], now: Date, sourceFiles: readonly string[]
 		lines.push("Esc returns to help menu. q quits.");
 	}
 
-	// Pad/fill to screen so old content is overwritten.
-	const maxLines = Math.max(1, height - 1);
-	while (lines.length < maxLines) lines.push("");
-	return lines.slice(0, maxLines).map((l) => padRight(truncate(l, width), width)).join("\n");
+	return lines.slice(0, height);
 }
 
 async function loadEntries(paths: readonly string[]): Promise<Entry[]> {
@@ -408,142 +397,169 @@ function defaultSourceFiles(): string[] {
 	return ["./demo-agenda.tef"];
 }
 
-async function main(): Promise<void> {
-	const sourceFiles = Deno.args.length > 0 ? [...Deno.args] : defaultSourceFiles();
-	let entries = await loadEntries(sourceFiles);
-	const lastMtimes = new Map<string, number>();
+function sleep(ms: number): Promise<void> {
+	return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
-	// Poll source files for changes so edits show up live.
-	const pollSources = async () => {
+class AgendaAppInstance extends AbstractAppInstance<KeyEvent, number> {
+	#sourceFiles: readonly string[];
+	#entries: Entry[] = [];
+	#lastMtimes: Map<string, number> = new Map();
+	#screen: Screen = { kind: "main" };
+	#timer: ReturnType<typeof setInterval> | undefined;
+
+	constructor(ctx: PossiblyTUIAppContext, sourceFiles: readonly string[]) {
+		super(ctx);
+		this.#sourceFiles = sourceFiles;
+		this._handleRunResult(this._run());
+	}
+
+	override _cleanup(): Promise<void> {
+		if (this.#timer !== undefined) {
+			clearInterval(this.#timer);
+			this.#timer = undefined;
+		}
+		return Promise.resolve();
+	}
+
+	override handleInput(input: KeyEvent): void {
+		if (input.key === "q" || (input.ctrlKey && input.key === "c")) {
+			this._resolve(0);
+			return;
+		}
+		if (input.key === "F1") {
+			this.#screen = { kind: "menu", menuId: "help" };
+			this.#redraw();
+			return;
+		}
+		if (input.key === "Escape") {
+			this.#screen = this.#screen.kind === "option"
+				? { kind: "menu", menuId: "help" }
+				: { kind: "main" };
+			this.#redraw();
+			return;
+		}
+		if (this.#screen.kind === "menu") {
+			const key = input.key.toLowerCase();
+			const options = menuOptions(this.#entries, this.#screen.menuId);
+			const match = options.find((o) => (o.key ?? "").toLowerCase() === key);
+			if (match?.id) {
+				this.#screen = { kind: "option", optionId: match.id, startedAtMs: Date.now() };
+				this.#redraw();
+			}
+		}
+	}
+
+	async #pollSources(): Promise<void> {
 		let changed = false;
-		let sawAny = false;
-		for (const path of sourceFiles) {
+		for (const path of this.#sourceFiles) {
 			try {
 				const stat = await Deno.stat(path);
-				sawAny = true;
 				const mtime = stat.mtime?.getTime() ?? 0;
-				if (lastMtimes.get(path) !== mtime) {
-					lastMtimes.set(path, mtime);
+				if (this.#lastMtimes.get(path) !== mtime) {
+					this.#lastMtimes.set(path, mtime);
 					changed = true;
 				}
 			} catch {
 				// If a file disappears temporarily, keep last good entries.
-				if (lastMtimes.has(path)) {
-					lastMtimes.delete(path);
+				if (this.#lastMtimes.has(path)) {
+					this.#lastMtimes.delete(path);
 					changed = true;
 				}
 			}
 		}
-		if (changed || (entries.length === 0 && sawAny)) {
-			entries = await loadEntries(sourceFiles);
+		if (changed || this.#entries.length === 0) {
+			this.#entries = await loadEntries(this.#sourceFiles);
 		}
-	};
-
-	await pollSources();
-
-	const encoder = new TextEncoder();
-	const write = async (s: string) => {
-		await Deno.stdout.write(encoder.encode(s));
-	};
-
-	// Enter alternate screen + hide cursor.
-	await write("\x1b[?1049h\x1b[?25l");
-
-	let stopped = false;
-	let rawMode = false;
-	const cleanup = async () => {
-		if (stopped) return;
-		stopped = true;
-		try {
-			if (rawMode) {
-				Deno.stdin.setRaw(false);
-				rawMode = false;
-			}
-		} catch {
-			// ignore
-		}
-		try {
-			await write("\x1b[?25h\x1b[?1049l");
-		} catch {
-			// ignore
-		}
-	};
-
-	const onSignal = () => {
-		void cleanup().then(() => Deno.exit(0));
-	};
-	try {
-		Deno.addSignalListener("SIGINT", onSignal);
-		Deno.addSignalListener("SIGTERM", onSignal);
-	} catch {
-		// Signal listeners may be unavailable in some environments.
 	}
 
-	let screen: Screen = { kind: "main" };
-
-	// Minimal input: q/Ctrl+C quit, F1 opens help, Esc backs out, letter selects option.
-	if (Deno.stdin.isTerminal && Deno.stdin.isTerminal()) {
-		try {
-			Deno.stdin.setRaw(true);
-			rawMode = true;
-			(async () => {
-				const buf = new Uint8Array(16);
-				while (!stopped) {
-					const n = await Deno.stdin.read(buf);
-					if (n === null) break;
-					for (let i = 0; i < n; i++) {
-						const b = buf[i];
-						if (b === 3 /* Ctrl+C */ || b === 113 /* q */ || b === 81 /* Q */) {
-							await cleanup();
-							Deno.exit(0);
-						}
-						if (b === 27 /* ESC */) {
-							// F1 is ESC O P or ESC [ 1 1 ~ on common terminals.
-							if (i + 2 < n && buf[i + 1] === 79 /* O */ && buf[i + 2] === 80 /* P */) {
-								screen = { kind: "menu", menuId: "help" };
-								i += 2;
-								continue;
-							}
-							if (i + 4 < n && buf[i + 1] === 91 /* [ */ && buf[i + 2] === 49 && buf[i + 3] === 49 && buf[i + 4] === 126) {
-								screen = { kind: "menu", menuId: "help" };
-								i += 4;
-								continue;
-							}
-							// Plain Esc: go back.
-							if (screen.kind === "option") screen = { kind: "menu", menuId: "help" };
-							else screen = { kind: "main" };
-							continue;
-						}
-						// Single-letter option selection on menu screen.
-						if (screen.kind === "menu") {
-							const ch = String.fromCharCode(b).toLowerCase();
-							if ((ch >= "a" && ch <= "z") || (ch >= "0" && ch <= "9")) {
-								const options = menuOptions(entries, screen.menuId);
-								const match = options.find((o) => (o.key ?? "").toLowerCase() === ch);
-								if (match?.id) {
-									screen = { kind: "option", optionId: match.id, startedAtMs: Date.now() };
-								}
-							}
-						}
-					}
+	#redraw(): void {
+		const now = new Date();
+		const screen = this.#screen;
+		const entries = this.#entries;
+		const sourceFiles = this.#sourceFiles;
+		this._ctx.setScene({
+			rasterForSize: (size: Vec2D<number>): TextRaster2 => {
+				let raster = createUniformRaster(size, " ", ansi.DEFAULT_STYLE);
+				const lines = renderLines(entries, now, sourceFiles, screen, size.x, size.y);
+				for (let i = 0; i < lines.length && i < size.y; i++) {
+					raster = drawTextToRaster(raster, { x: 0, y: i }, lines[i], ansi.DEFAULT_STYLE);
 				}
-			})().catch(() => {/* ignore */});
-		} catch {
-			// Raw input unavailable; signals still work.
-		}
+				return raster;
+			},
+		});
 	}
 
-	try {
-		while (!stopped) {
-			await pollSources();
-			const frame = renderFrame(entries, new Date(), sourceFiles, screen);
-			// Home cursor and draw full frame.
-			await write("\x1b[H" + frame);
-			await new Promise((r) => setTimeout(r, 1000));
+	async _run(): Promise<number> {
+		await this.#pollSources();
+		this.#redraw();
+		this.#timer = setInterval(() => {
+			this.#pollSources()
+				.then(() => this.#redraw())
+				.catch(() => {/* keep last good view */});
+		}, 1000);
+		while (!this._exited) {
+			await sleep(100);
 		}
-	} finally {
-		await cleanup();
+		return 0;
 	}
+}
+
+function makeDenoScreenSizeVariable(initialValue: Vec2D<number>, refreshInterval: number): WatchableVariable<Vec2D<number>> {
+	return makeReadonlyWatchable(
+		initialValue,
+		(abortSignal, setter) => {
+			const refreshScreenSize = () => {
+				try {
+					const cs = Deno.consoleSize();
+					setter({ x: cs.columns, y: cs.rows });
+				} catch {
+					// Not a TTY; keep the last known size.
+				}
+			};
+
+			let signalListenerAdded = false;
+			let interval: ReturnType<typeof setInterval> | undefined = undefined;
+
+			refreshScreenSize();
+
+			try {
+				Deno.addSignalListener("SIGWINCH", refreshScreenSize);
+				signalListenerAdded = true;
+			} catch {
+				interval = setInterval(refreshScreenSize, refreshInterval);
+			}
+
+			abortSignal.addEventListener("abort", () => {
+				if (signalListenerAdded) Deno.removeSignalListener("SIGWINCH", refreshScreenSize);
+				if (interval) clearInterval(interval);
+			});
+		},
+		vec2dsAreEqual,
+	);
+}
+
+async function main(): Promise<void> {
+	const sourceFiles = Deno.args.length > 0 ? [...Deno.args] : defaultSourceFiles();
+	const exitCode = await runTuiApp(
+		{
+			inputMode: "push-key-events",
+			spawn: (ctx: PossiblyTUIAppContext) => new AgendaAppInstance(ctx, sourceFiles),
+		},
+		{
+			stdin: Deno.stdin,
+			stdout: Deno.stdout.writable.getWriter(),
+			outputMode: "screen",
+			screenSizeVar: makeDenoScreenSizeVariable({ x: 100, y: 30 }, 1000),
+			registerCleanup: (cb: () => void) => {
+				Deno.addSignalListener("SIGINT", cb);
+			},
+			unregisterCleanup: (cb: () => void) => {
+				Deno.removeSignalListener("SIGINT", cb);
+			},
+		},
+	);
+	Deno.exit(exitCode);
 }
 
 if (import.meta.main) {

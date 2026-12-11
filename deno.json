@@ -1,0 +1,5 @@
+{
+	// @togos/s38s15 is pinned to an exact version in agenda-tui-proto.ts,
+	// so don't wait 24h after each publish before using it.
+	"minimumDependencyAge": "0"
+}

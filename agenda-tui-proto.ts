@@ -4,14 +4,14 @@
 // Built on the Scratch38-S0015 TUI framework.
 // No task-editing input; F1 help, Esc back, q (or Ctrl+C) to quit.
 
-import * as ansi from "https://deno.land/x/scratch38s15@0.0.14/src/lib/ts/termdraw/ansi.ts";
-import TextRaster2 from "https://deno.land/x/scratch38s15@0.0.14/src/lib/ts/termdraw/TextRaster2.ts";
-import { createUniformRaster, drawTextToRaster } from "https://deno.land/x/scratch38s15@0.0.14/src/lib/ts/termdraw/textraster2utils.ts";
-import Vec2D from "https://deno.land/x/scratch38s15@0.0.14/src/lib/ts/termdraw/Vec2D.ts";
-import { vec2dsAreEqual } from "https://deno.land/x/scratch38s15@0.0.14/src/lib/ts/termdraw/vecutils.ts";
-import KeyEvent from "https://deno.land/x/scratch38s15@0.0.14/src/lib/ts/terminput/KeyEvent.ts";
-import { AbstractAppInstance, PossiblyTUIAppContext, runTuiApp } from "https://deno.land/x/scratch38s15@0.0.14/src/lib/ts/tuiappframework3.ts";
-import WatchableVariable, { makeReadonlyWatchable } from "https://deno.land/x/scratch38s15@0.0.14/src/lib/ts/WatchableVariable.ts";
+import * as ansi from "jsr:@togos/s38s15@0.0.16/termdraw/ansi";
+import TextRaster2 from "jsr:@togos/s38s15@0.0.16/termdraw/TextRaster2";
+import { createUniformRaster, drawTextToRaster } from "jsr:@togos/s38s15@0.0.16/termdraw/textraster2utils";
+import Vec2D from "jsr:@togos/s38s15@0.0.16/termdraw/Vec2D";
+import { vec2dsAreEqual } from "jsr:@togos/s38s15@0.0.16/termdraw/vecutils";
+import KeyEvent from "jsr:@togos/s38s15@0.0.16/terminput/KeyEvent";
+import { AbstractAppInstance, PossiblyTUIAppContext, runTuiApp } from "jsr:@togos/s38s15@0.0.16/tuiappframework3";
+import WatchableVariable, { makeReadonlyWatchable } from "jsr:@togos/s38s15@0.0.16/WatchableVariable";
 
 type EntryKind = "task" | "note" | "log" | "project" | "menu" | "option" | "suggestion" | "unknown";
 

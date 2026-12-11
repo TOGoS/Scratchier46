@@ -1,0 +1,11 @@
+{
+  "version": "5",
+  "specifiers": {
+    "jsr:@togos/s38s15@0.0.16": "0.0.16"
+  },
+  "jsr": {
+    "@togos/s38s15@0.0.16": {
+      "integrity": "d0b5a174d94fa470824698ec4ab98dca62b8d057b15cff3a2db8098082eac0ed"
+    }
+  }
+}

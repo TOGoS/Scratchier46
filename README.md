@@ -6,6 +6,8 @@ Build with `mvn verify`. Run from the directory containing `pom.xml`:
 java -jar path/to/s46-c15010-0.0.1-SNAPSHOT.jar [-b] [-c] [-t] [--tag-prefix=PREFIX] X.Y.Z[-suffix]
 ```
 
+Use `--help` to display the command-line options.
+
 The project's own version is updated in `pom.xml` and, when present,
 `pomAggregate.xml`. Direct dependencies in the aggregate whose group and
 artifact match the main project are updated too. A missing direct project

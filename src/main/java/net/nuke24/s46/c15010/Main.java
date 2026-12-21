@@ -23,6 +23,12 @@ public class Main {
 	static final Pattern VERSION = Pattern.compile("^(\\d+)\\.(\\d+)\\.(\\d+)(?:[-.].*)?$");
 	static final String USAGE =
 		"Usage: java -jar s46-c15010.jar [-b] [-c] [-t] [--tag-prefix=PREFIX] X.Y.Z[-suffix]";
+	static final String HELP = USAGE+"\n"+
+		"  -b  Bump again to the next odd patch version with -SNAPSHOT\n"+
+		"  -c  Commit each version bump\n"+
+		"  -t  Tag the first commit (requires -c)\n"+
+		"  --tag-prefix=PREFIX  Override the tag prefix (requires -t)\n"+
+		"  --help  Show this help";
 	
 	static String git(Path directory, boolean captureOutput, String... args)
 	throws IOException, InterruptedException {
@@ -125,6 +131,9 @@ public class Main {
 		for( String arg : args ) {
 			if( !positionalOnly && "--".equals(arg) ) {
 				positionalOnly = true;
+			} else if( !positionalOnly && "--help".equals(arg) ) {
+				System.out.println(HELP);
+				return;
 			} else if( !positionalOnly && arg.startsWith("--tag-prefix=") ) {
 				if( tagPrefix != null ) throw new IllegalArgumentException("Repeated --tag-prefix");
 				tagPrefix = arg.substring("--tag-prefix=".length());

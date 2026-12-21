@@ -2,11 +2,13 @@ package net.nuke24.s46.c15010;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.attribute.DosFileAttributeView;
 import java.util.Comparator;
 import java.util.stream.Stream;
@@ -252,6 +254,30 @@ public class MainTest extends TestCase {
 				assertEquals(pom(), read("pom.xml"));
 			}
 		}
+	}
+	
+	public void testHelpPrintsUsageAndExitsSuccessfully() throws Exception {
+		write("pom.xml", pom());
+		String java = Paths.get(System.getProperty("java.home"), "bin",
+			File.separatorChar == '\\' ? "java.exe" : "java").toString();
+		String classes = Paths.get(Main.class.getProtectionDomain().getCodeSource()
+			.getLocation().toURI()).toString();
+		Process process = new ProcessBuilder(java, "-cp", classes, Main.class.getName(),
+			"-bct", "2.0.0", "--help")
+			.directory(directory.toFile())
+			.redirectOutput(directory.resolve("stdout").toFile())
+			.redirectError(directory.resolve("stderr").toFile())
+			.start();
+		assertEquals(0, process.waitFor());
+		String stdout = read("stdout");
+		assertTrue(stdout.contains("Usage:"));
+		assertTrue(stdout.contains("-b"));
+		assertTrue(stdout.contains("-c"));
+		assertTrue(stdout.contains("-t"));
+		assertTrue(stdout.contains("--tag-prefix=PREFIX"));
+		assertTrue(stdout.contains("--help"));
+		assertEquals("", read("stderr"));
+		assertEquals(pom(), read("pom.xml"));
 	}
 	
 	public void testReleaseCommitTagAndSnapshotCommit() throws Exception {

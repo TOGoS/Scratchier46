@@ -69,6 +69,14 @@ public class Main {
 		}
 	}
 	
+	static POMXML readPom(Path path) throws IOException, XMLStreamException {
+		try( InputStream in = Files.newInputStream(path) ) {
+			return POMXML.from(in);
+		} catch( XMLStreamException e ) {
+			throw new XMLStreamException("Error parsing "+path+": "+e.getMessage(), e);
+		}
+	}
+	
 	static List<String> applyVersion(Path directory, String version) throws IOException, XMLStreamException {
 		Path pomPath = directory.resolve("pom.xml");
 		Path aggregatePath = directory.resolve("pomAggregate.xml");
@@ -79,10 +87,10 @@ public class Main {
 		if( hasAggregate && !Files.isRegularFile(aggregatePath, LinkOption.NOFOLLOW_LINKS) ) {
 			throw new IOException("Not a regular file: "+aggregatePath);
 		}
-		PomXML pom = new PomXML(pomPath);
+		POMXML pom = readPom(pomPath);
 		byte[] pomContents = pom.withVersion(version, null);
 		byte[] aggregateContents = hasAggregate ?
-			new PomXML(aggregatePath).withVersion(version, pom.coordinates()) : null;
+			readPom(aggregatePath).withVersion(version, pom.coordinates()) : null;
 		Path pomTemporary = null, aggregateTemporary = null;
 		try {
 			pomTemporary = prepare(pomPath, pomContents);

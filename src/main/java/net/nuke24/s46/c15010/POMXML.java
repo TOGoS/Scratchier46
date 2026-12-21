@@ -1,12 +1,11 @@
 package net.nuke24.s46.c15010;
 
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
+import java.io.FilterInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import javax.xml.stream.XMLEventReader;
 import javax.xml.stream.XMLEventWriter;
@@ -20,7 +19,7 @@ import javax.xml.stream.events.StartDocument;
 import javax.xml.stream.events.XMLEvent;
 
 /** A parsed POM and the project coordinates needed to identify dependencies. */
-final class PomXML {
+final class POMXML {
 	static final String POM_NAMESPACE = "http://maven.apache.org/POM/4.0.0";
 	
 	static final class Coordinates {
@@ -33,41 +32,50 @@ final class PomXML {
 		}
 	}
 	
-	final List<XMLEvent> events;
-	final String namespace;
-	final int root;
-	
-	PomXML(Path path) throws IOException, XMLStreamException {
+	/** Parses the stream without closing it; the caller retains ownership. */
+	static POMXML from(InputStream in) throws XMLStreamException {
 		XMLInputFactory factory = XMLInputFactory.newFactory();
 		factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
 		factory.setProperty("javax.xml.stream.isSupportingExternalEntities", false);
-		this.events = new ArrayList<XMLEvent>();
-		try( InputStream in = Files.newInputStream(path) ) {
-			XMLEventReader reader = factory.createXMLEventReader(in);
-			try {
-				while( reader.hasNext() ) {
-					XMLEvent event = reader.nextEvent();
-					if( event.getEventType() == XMLStreamConstants.DTD ) {
-						throw new XMLStreamException("DOCTYPE is not supported", event.getLocation());
-					}
-					events.add(event);
+		List<XMLEvent> events = new ArrayList<XMLEvent>();
+		// Some StAX parsers close their input automatically at end-of-file.
+		InputStream nonClosingInput = new FilterInputStream(in) {
+			@Override public void close() { }
+		};
+		XMLEventReader reader = factory.createXMLEventReader(nonClosingInput);
+		try {
+			while( reader.hasNext() ) {
+				XMLEvent event = reader.nextEvent();
+				if( event.getEventType() == XMLStreamConstants.DTD ) {
+					throw new XMLStreamException("DOCTYPE is not supported", event.getLocation());
 				}
-			} finally {
-				reader.close();
+				events.add(event);
 			}
+		} finally {
+			reader.close();
 		}
 		int foundRoot = -1;
 		for( int i=0; i<events.size(); ++i ) {
 			if( events.get(i).isStartElement() ) { foundRoot = i; break; }
 		}
-		if( foundRoot < 0 ) throw new XMLStreamException("Missing project element in "+path);
+		if( foundRoot < 0 ) throw new XMLStreamException("Missing project element");
 		StartElement start = events.get(foundRoot).asStartElement();
-		this.namespace = start.getName().getNamespaceURI();
+		String namespace = start.getName().getNamespaceURI();
 		if( !"project".equals(start.getName().getLocalPart()) ||
 			!(namespace.isEmpty() || POM_NAMESPACE.equals(namespace)) ) {
-			throw new XMLStreamException("Not a Maven project in "+path);
+			throw new XMLStreamException("Not a Maven project");
 		}
-		this.root = foundRoot;
+		return new POMXML(events, namespace, foundRoot);
+	}
+	
+	final List<XMLEvent> events;
+	final String namespace;
+	final int root;
+	
+	POMXML(List<XMLEvent> events, String namespace, int root) {
+		this.events = Collections.unmodifiableList(new ArrayList<XMLEvent>(events));
+		this.namespace = namespace;
+		this.root = root;
 	}
 	
 	boolean isElement(int index, String localName) {

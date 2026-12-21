@@ -1,5 +1,6 @@
 package net.nuke24.s46.c15010;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -40,7 +41,7 @@ public class MainTest extends TestCase {
 	}
 	
 	String projectVersion(String name) throws Exception {
-		PomXML pom = new PomXML(directory.resolve(name));
+		POMXML pom = Main.readPom(directory.resolve(name));
 		return pom.childText(pom.root, "version", true);
 	}
 	
@@ -61,15 +62,45 @@ public class MainTest extends TestCase {
 			"<version>3.0.0</version></dependency></dependencies></project>";
 	}
 	
+	public void testFromDoesNotCloseInputStream() throws Exception {
+		class TrackingInputStream extends ByteArrayInputStream {
+			boolean closed;
+			
+			TrackingInputStream(String xml) {
+				super(xml.getBytes(StandardCharsets.UTF_8));
+			}
+			
+			@Override public void close() throws IOException {
+				closed = true;
+				super.close();
+			}
+		}
+		TrackingInputStream valid = new TrackingInputStream(pom());
+		POMXML parsed = POMXML.from(valid);
+		assertEquals("1.0.1-SNAPSHOT", parsed.childText(parsed.root, "version", true));
+		assertFalse(valid.closed);
+		valid.close();
+		
+		TrackingInputStream invalid = new TrackingInputStream("<project>");
+		try {
+			POMXML.from(invalid);
+			fail("Expected XML error");
+		} catch( XMLStreamException expected ) {
+			assertFalse(invalid.closed);
+		} finally {
+			invalid.close();
+		}
+	}
+	
 	public void testProjectAndAggregateVersions() throws Exception {
 		write("pom.xml", pom());
 		write("pomAggregate.xml", aggregate("1.0.1-SNAPSHOT"));
 		Main.run(directory, new String[] { "2.3.4" });
-		PomXML main = new PomXML(directory.resolve("pom.xml"));
+		POMXML main = Main.readPom(directory.resolve("pom.xml"));
 		assertEquals("2.3.4", main.childText(main.root, "version", true));
 		assertEquals("9.9.9", main.childText(main.child(main.root, "parent", true), "version", true));
 		assertTrue(read("pom.xml").contains("<!-- keep -->"));
-		PomXML aggregate = new PomXML(directory.resolve("pomAggregate.xml"));
+		POMXML aggregate = Main.readPom(directory.resolve("pomAggregate.xml"));
 		assertEquals("2.3.4", aggregate.childText(aggregate.root, "version", true));
 		int dependencies = aggregate.child(aggregate.root, "dependencies", true);
 		assertEquals("2.3.4", aggregate.childText(aggregate.children(dependencies, "dependency").get(0), "version", true));
@@ -89,7 +120,7 @@ public class MainTest extends TestCase {
 			"<x:version>unrelated</x:version><p:version> 1.0.0 </p:version>"+
 			"<p:description>R&amp;D</p:description></p:project>");
 		Main.run(directory, new String[] { "2.0.0" });
-		PomXML parsed = new PomXML(directory.resolve("pom.xml"));
+		POMXML parsed = Main.readPom(directory.resolve("pom.xml"));
 		assertEquals("2.0.0", parsed.childText(parsed.root, "version", true));
 		assertEquals("R&D", parsed.childText(parsed.root, "description", true));
 		assertTrue(read("pom.xml").contains("standalone=\"yes\""));

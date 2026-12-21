@@ -1,0 +1,175 @@
+package net.nuke24.s46.c15010;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.DosFileAttributeView;
+import java.util.Comparator;
+import java.util.stream.Stream;
+import javax.xml.stream.XMLStreamException;
+import junit.framework.TestCase;
+
+public class MainTest extends TestCase {
+	Path directory;
+	
+	@Override protected void setUp() throws Exception {
+		directory = Files.createTempDirectory("c15010-test-");
+	}
+	
+	@Override protected void tearDown() throws Exception {
+		try( Stream<Path> paths = Files.walk(directory) ) {
+			paths.sorted(Comparator.reverseOrder()).forEach(path -> {
+				try {
+					DosFileAttributeView dos = Files.getFileAttributeView(path, DosFileAttributeView.class);
+					if( dos != null ) dos.setReadOnly(false);
+					Files.delete(path);
+				} catch( IOException e ) {
+					throw new RuntimeException(e);
+				}
+			});
+		}
+	}
+	
+	void write(String name, String content) throws IOException {
+		Files.write(directory.resolve(name), content.getBytes(StandardCharsets.UTF_8));
+	}
+	
+	String read(String name) throws IOException {
+		return new String(Files.readAllBytes(directory.resolve(name)), StandardCharsets.UTF_8);
+	}
+	
+	String projectVersion(String name) throws Exception {
+		PomXML pom = new PomXML(directory.resolve(name));
+		return pom.childText(pom.root, "version", true);
+	}
+	
+	String pom() {
+		return "<project xmlns='http://maven.apache.org/POM/4.0.0'>"+
+			"<parent><groupId>example</groupId><version>9.9.9</version></parent>"+
+			"<artifactId>app</artifactId><!-- keep -->"+
+			"<version>1.0.1-SNAPSHOT</version>"+
+			"<dependencies><dependency><version>8.0.0</version></dependency></dependencies></project>";
+	}
+	
+	String aggregate(String dependencyVersion) {
+		return "<project xmlns='http://maven.apache.org/POM/4.0.0'>"+
+			"<groupId>example</groupId><artifactId>aggregate</artifactId><version>1.0.1-SNAPSHOT</version>"+
+			"<dependencies><dependency><version>"+dependencyVersion+"</version>"+
+			"<artifactId>app</artifactId><groupId>example</groupId></dependency>"+
+			"<dependency><groupId>other</groupId><artifactId>app</artifactId>"+
+			"<version>3.0.0</version></dependency></dependencies></project>";
+	}
+	
+	public void testProjectAndAggregateVersions() throws Exception {
+		write("pom.xml", pom());
+		write("pomAggregate.xml", aggregate("1.0.1-SNAPSHOT"));
+		Main.run(directory, new String[] { "2.3.4" });
+		PomXML main = new PomXML(directory.resolve("pom.xml"));
+		assertEquals("2.3.4", main.childText(main.root, "version", true));
+		assertEquals("9.9.9", main.childText(main.child(main.root, "parent", true), "version", true));
+		assertTrue(read("pom.xml").contains("<!-- keep -->"));
+		PomXML aggregate = new PomXML(directory.resolve("pomAggregate.xml"));
+		assertEquals("2.3.4", aggregate.childText(aggregate.root, "version", true));
+		int dependencies = aggregate.child(aggregate.root, "dependencies", true);
+		assertEquals("2.3.4", aggregate.childText(aggregate.children(dependencies, "dependency").get(0), "version", true));
+		assertEquals("3.0.0", aggregate.childText(aggregate.children(dependencies, "dependency").get(1), "version", true));
+	}
+	
+	public void testAggregateProjectVersionExpressionIsRetained() throws Exception {
+		write("pom.xml", pom());
+		write("pomAggregate.xml", aggregate("${project.version}"));
+		Main.run(directory, new String[] { "2.0.0" });
+		assertTrue(read("pomAggregate.xml").contains("${project.version}"));
+	}
+	
+	public void testXMLDeclarationAndNamespaces() throws Exception {
+		write("pom.xml", "<?xml version='1.0' encoding='UTF-8' standalone='yes'?>"+
+			"<p:project xmlns:p='http://maven.apache.org/POM/4.0.0' xmlns:x='urn:other'>"+
+			"<x:version>unrelated</x:version><p:version> 1.0.0 </p:version>"+
+			"<p:description>R&amp;D</p:description></p:project>");
+		Main.run(directory, new String[] { "2.0.0" });
+		PomXML parsed = new PomXML(directory.resolve("pom.xml"));
+		assertEquals("2.0.0", parsed.childText(parsed.root, "version", true));
+		assertEquals("R&D", parsed.childText(parsed.root, "description", true));
+		assertTrue(read("pom.xml").contains("standalone=\"yes\""));
+		assertTrue(read("pom.xml").contains("unrelated"));
+	}
+	
+	public void testInvalidAggregateDoesNotRewriteMainPom() throws Exception {
+		write("pom.xml", pom());
+		write("pomAggregate.xml", "<project><version>1");
+		try {
+			Main.run(directory, new String[] { "2.0.0" });
+			fail("Expected XML error");
+		} catch( XMLStreamException expected ) {
+			assertEquals(pom(), read("pom.xml"));
+		}
+	}
+	
+	public void testRejectsDoctypeAndMissingProjectVersion() throws Exception {
+		String[] invalid = {
+			"<!DOCTYPE project [<!ENTITY x 'test'>]><project><version>&x;</version></project>",
+			"<project><parent><version>1.0.0</version></parent></project>"
+		};
+		for( String xml : invalid ) {
+			write("pom.xml", xml);
+			try {
+				Main.run(directory, new String[] { "2.0.0" });
+				fail("Expected XML error");
+			} catch( XMLStreamException expected ) {
+				assertEquals(xml, read("pom.xml"));
+			}
+		}
+	}
+	
+	public void testInvalidArgumentsDoNotChangeFiles() throws Exception {
+		write("pom.xml", pom());
+		String[][] invalid = {
+			{ "-b", "1.0.3" }, { "-t", "1.0.0" }, { "1.0" },
+			{ "--tag-prefix=x", "1.0.0" }, { "1.0.0", "2.0.0" }
+		};
+		for( String[] args : invalid ) {
+			try {
+				Main.run(directory, args);
+				fail("Expected argument error");
+			} catch( IllegalArgumentException expected ) {
+				assertEquals(pom(), read("pom.xml"));
+			}
+		}
+	}
+	
+	public void testReleaseCommitTagAndSnapshotCommit() throws Exception {
+		Main.git(directory, false, "init", "-b", "subtrees/example/master");
+		Main.git(directory, false, "config", "user.name", "Test");
+		Main.git(directory, false, "config", "user.email", "test@example.invalid");
+		write("pom.xml", pom());
+		write("pomAggregate.xml", aggregate("1.0.1-SNAPSHOT"));
+		Main.git(directory, false, "add", "pom.xml", "pomAggregate.xml");
+		Main.git(directory, false, "commit", "-m", "Initial");
+		Main.run(directory, new String[] { "-bct", "2.3.4" });
+		assertEquals("2.3.5-SNAPSHOT", projectVersion("pom.xml"));
+		assertEquals("2.3.5-SNAPSHOT", projectVersion("pomAggregate.xml"));
+		assertEquals("Bump version to 2.3.5-SNAPSHOT", Main.git(directory, true, "log", "-1", "--format=%s"));
+		assertEquals("Bump version to 2.3.4", Main.git(directory, true, "log", "-1", "--format=%s", "subtrees/example/2.3.4"));
+		assertEquals("", Main.git(directory, true, "status", "--porcelain"));
+	}
+	
+	public void testExplicitTagPrefix() throws Exception {
+		Main.git(directory, false, "init");
+		Main.git(directory, false, "config", "user.name", "Test");
+		Main.git(directory, false, "config", "user.email", "test@example.invalid");
+		write("pom.xml", pom());
+		Main.git(directory, false, "add", "pom.xml");
+		Main.git(directory, false, "commit", "-m", "Initial");
+		Main.run(directory, new String[] { "-ct", "--tag-prefix=releases/", "1.0.2" });
+		assertEquals("releases/1.0.2", Main.git(directory, true, "tag", "--list"));
+		String before = read("pom.xml");
+		try {
+			Main.run(directory, new String[] { "-ct", "--tag-prefix=releases/", "1.0.2" });
+			fail("Expected existing tag error");
+		} catch( IllegalArgumentException expected ) {
+			assertEquals(before, read("pom.xml"));
+		}
+	}
+}

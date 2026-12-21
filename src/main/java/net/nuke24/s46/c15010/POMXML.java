@@ -1,8 +1,10 @@
 package net.nuke24.s46.c15010;
 
-import java.io.ByteArrayOutputStream;
 import java.io.FilterInputStream;
+import java.io.FilterOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -149,24 +151,8 @@ final class POMXML {
 		return new Coordinates(groupId, artifactId);
 	}
 	
-	byte[] withVersion(String version, Coordinates dependency) throws XMLStreamException {
-		List<Integer> replacements = new ArrayList<Integer>();
-		replacements.add(child(root, "version", true));
-		if( dependency != null ) {
-			for( int dependencies : children(root, "dependencies") ) {
-				for( int item : children(dependencies, "dependency") ) {
-					String groupId = childText(item, "groupId", false);
-					String artifactId = childText(item, "artifactId", false);
-					if( dependency.groupId.equals(groupId) && dependency.artifactId.equals(artifactId) ) {
-						int dependencyVersion = child(item, "version", true);
-						if( !"${project.version}".equals(text(dependencyVersion).trim()) ) {
-							replacements.add(dependencyVersion);
-						}
-					}
-				}
-			}
-		}
-		ByteArrayOutputStream output = new ByteArrayOutputStream();
+	void writeWithVersion(OutputStream output, String version, List<Integer> replacements)
+	throws IOException, XMLStreamException {
 		// The JDK's StAX writer otherwise drops the standalone declaration.
 		StartDocument document = (StartDocument)events.get(0);
 		String xmlVersion = document.getVersion() == null ? "1.0" : document.getVersion();
@@ -175,7 +161,13 @@ final class POMXML {
 			"?>";
 		byte[] declarationBytes = declaration.getBytes(StandardCharsets.UTF_8);
 		output.write(declarationBytes, 0, declarationBytes.length);
-		XMLEventWriter writer = XMLOutputFactory.newFactory().createXMLEventWriter(output, "UTF-8");
+		OutputStream nonClosingOutput = new FilterOutputStream(output) {
+			@Override public void write(byte[] bytes, int offset, int length) throws IOException {
+				out.write(bytes, offset, length);
+			}
+			@Override public void close() throws IOException { flush(); }
+		};
+		XMLEventWriter writer = XMLOutputFactory.newFactory().createXMLEventWriter(nonClosingOutput, "UTF-8");
 		XMLEventFactory eventFactory = XMLEventFactory.newFactory();
 		try {
 			for( int i=0; i<events.size(); ++i ) {
@@ -197,9 +189,35 @@ final class POMXML {
 					writer.add(event);
 				}
 			}
+			writer.flush();
 		} finally {
 			writer.close();
 		}
-		return output.toByteArray();
+	}
+	
+	OutputStreamable serializeWithVersion(String version, Coordinates dependency) throws XMLStreamException {
+		List<Integer> replacements = new ArrayList<Integer>();
+		replacements.add(child(root, "version", true));
+		if( dependency != null ) {
+			for( int dependencies : children(root, "dependencies") ) {
+				for( int item : children(dependencies, "dependency") ) {
+					String groupId = childText(item, "groupId", false);
+					String artifactId = childText(item, "artifactId", false);
+					if( dependency.groupId.equals(groupId) && dependency.artifactId.equals(artifactId) ) {
+						int dependencyVersion = child(item, "version", true);
+						if( !"${project.version}".equals(text(dependencyVersion).trim()) ) {
+							replacements.add(dependencyVersion);
+						}
+					}
+				}
+			}
+		}
+		return output -> {
+			try {
+				writeWithVersion(output, version, replacements);
+			} catch( XMLStreamException e ) {
+				throw new IOException("Failed to serialize POM XML: "+e.getMessage(), e);
+			}
+		};
 	}
 }

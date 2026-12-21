@@ -1,7 +1,9 @@
 package net.nuke24.s46.c15010;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -89,6 +91,88 @@ public class MainTest extends TestCase {
 			assertFalse(invalid.closed);
 		} finally {
 			invalid.close();
+		}
+	}
+	
+	public void testSerializeWithVersionIsRepeatableAndLeavesStreamOpen() throws Exception {
+		POMXML parsed = POMXML.from(new ByteArrayInputStream(pom().getBytes(StandardCharsets.UTF_8)));
+		OutputStreamable contents = parsed.serializeWithVersion("2.0.0", null);
+		class TrackingOutputStream extends ByteArrayOutputStream {
+			boolean closed;
+			
+			@Override public void close() throws IOException {
+				closed = true;
+				super.close();
+			}
+		}
+		TrackingOutputStream first = new TrackingOutputStream();
+		contents.outputTo(first);
+		assertFalse(first.closed);
+		POMXML result = POMXML.from(new ByteArrayInputStream(first.toByteArray()));
+		assertEquals("2.0.0", result.childText(result.root, "version", true));
+		ByteArrayOutputStream second = new ByteArrayOutputStream();
+		contents.outputTo(second);
+		assertEquals(first.toString("UTF-8"), second.toString("UTF-8"));
+	}
+	
+	public void testSerializationAndOutputErrorsAreDeferred() throws Exception {
+		POMXML parsed = POMXML.from(new ByteArrayInputStream(
+			"<project><version><nested/></version></project>".getBytes(StandardCharsets.UTF_8)
+		));
+		OutputStreamable contents = parsed.serializeWithVersion("2.0.0", null);
+		try {
+			contents.outputTo(new ByteArrayOutputStream());
+			fail("Expected serialization error");
+		} catch( IOException expected ) {
+			assertTrue(expected.getCause() instanceof XMLStreamException);
+		}
+		
+		POMXML valid = POMXML.from(new ByteArrayInputStream(pom().getBytes(StandardCharsets.UTF_8)));
+		OutputStream failing = new OutputStream() {
+			@Override public void write(int value) throws IOException {
+				throw new IOException("Output failed");
+			}
+		};
+		try {
+			valid.serializeWithVersion("2.0.0", null).outputTo(failing);
+			fail("Expected output error");
+		} catch( IOException expected ) {
+			assertEquals("Output failed", expected.getMessage());
+		}
+		
+		class FailingOutputStream extends OutputStream {
+			int count;
+			boolean closed;
+			
+			@Override public void write(int value) throws IOException {
+				if( ++count > 100 ) throw new IOException("Output failed after declaration");
+			}
+			
+			@Override public void close() { closed = true; }
+		}
+		FailingOutputStream failingLater = new FailingOutputStream();
+		try {
+			valid.serializeWithVersion("2.0.0", null).outputTo(failingLater);
+			fail("Expected output error during XML serialization");
+		} catch( IOException expected ) {
+			assertTrue(failingLater.count > 100);
+			assertFalse(failingLater.closed);
+		}
+	}
+	
+	public void testSerializationFailureDoesNotReplaceEitherPom() throws Exception {
+		String aggregate = "<project><version><nested/></version></project>";
+		write("pom.xml", pom());
+		write("pomAggregate.xml", aggregate);
+		try {
+			Main.run(directory, new String[] { "2.0.0" });
+			fail("Expected serialization error");
+		} catch( IOException expected ) {
+			assertEquals(pom(), read("pom.xml"));
+			assertEquals(aggregate, read("pomAggregate.xml"));
+			try( Stream<Path> paths = Files.list(directory) ) {
+				assertEquals(2, paths.count());
+			}
 		}
 	}
 	

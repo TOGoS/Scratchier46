@@ -3,6 +3,7 @@ package net.nuke24.s46.c15010;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -56,12 +57,14 @@ public class Main {
 		}
 	}
 	
-	static Path prepare(Path path, byte[] contents) throws IOException {
+	static Path prepare(Path path, OutputStreamable contents) throws IOException {
 		Path temporary = Files.createTempFile(path.getParent(), "."+path.getFileName()+".", ".tmp");
 		boolean prepared = false;
 		try {
 			Files.copy(path, temporary, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
-			Files.write(temporary, contents);
+			try( OutputStream output = Files.newOutputStream(temporary) ) {
+				contents.outputTo(output);
+			}
 			prepared = true;
 			return temporary;
 		} finally {
@@ -88,9 +91,9 @@ public class Main {
 			throw new IOException("Not a regular file: "+aggregatePath);
 		}
 		POMXML pom = readPom(pomPath);
-		byte[] pomContents = pom.withVersion(version, null);
-		byte[] aggregateContents = hasAggregate ?
-			readPom(aggregatePath).withVersion(version, pom.coordinates()) : null;
+		OutputStreamable pomContents = pom.serializeWithVersion(version, null);
+		OutputStreamable aggregateContents = hasAggregate ?
+			readPom(aggregatePath).serializeWithVersion(version, pom.coordinates()) : null;
 		Path pomTemporary = null, aggregateTemporary = null;
 		try {
 			pomTemporary = prepare(pomPath, pomContents);

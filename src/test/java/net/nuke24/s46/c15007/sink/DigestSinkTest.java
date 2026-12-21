@@ -33,11 +33,11 @@ public class DigestSinkTest extends TestCase {
 	
 	public void testNothingUntilEndMarker() {
 		GrokResults results = new GrokResults();
-		ByteSink sink = new DigestSink(new BitprintDigest(), Predicates.BITPRINT, results);
+		ByteSink sink = new DigestSink(new BitprintDigest(), Predicates.BITPRINT_DIGEST, results);
 		sink.accept(Optional.of(ByteSequence.of(bytes("hello"))));
-		assertFalse("no result before EOF", results.has(Predicates.BITPRINT));
+		assertFalse("no result before EOF", results.has(Predicates.BITPRINT_DIGEST));
 		sink.accept(Optional.empty());
-		assertTrue(results.has(Predicates.BITPRINT));
+		assertTrue(results.has(Predicates.BITPRINT_DIGEST));
 	}
 	
 	public void testSha1KnownAnswer() throws Exception {
@@ -48,10 +48,10 @@ public class DigestSinkTest extends TestCase {
 	
 	public void testBitprintRawValueIsSha1PlusTigerTree() {
 		GrokResults results = new GrokResults();
-		ByteSink sink = new DigestSink(new BitprintDigest(), Predicates.BITPRINT, results);
+		ByteSink sink = new DigestSink(new BitprintDigest(), Predicates.BITPRINT_DIGEST, results);
 		sink.accept(Optional.of(ByteSequence.of(bytes("Hello, world!"))));
 		sink.accept(Optional.empty());
-		byte[] raw = results.value(Predicates.BITPRINT);
+		byte[] raw = results.value(Predicates.BITPRINT_DIGEST);
 		assertEquals(44, raw.length);
 		byte[] expectedPrefix = new byte[20];
 		System.arraycopy(raw, 0, expectedPrefix, 0, 20);

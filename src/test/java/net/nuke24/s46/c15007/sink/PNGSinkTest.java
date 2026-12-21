@@ -15,7 +15,7 @@ import net.nuke24.s46.c15007.grok.GrokResults;
 import net.nuke24.s46.c15007.grok.Predicates;
 
 /** The PNG chunk-walker: IHDR dims, tEXt/zTXt/iTXt comments, robustness. */
-public class PngSinkTest extends TestCase {
+public class PNGSinkTest extends TestCase {
 	// -- PNG construction helpers (real CRCs, because honesty tests parsing) --
 	
 	private static final byte[] SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
@@ -58,7 +58,7 @@ public class PngSinkTest extends TestCase {
 	
 	private static GrokResults scan(byte[] png, int chunkSize) {
 		GrokResults results = new GrokResults();
-		ByteSink sink = new PngSink(results);
+		ByteSink sink = new PNGSink(results);
 		ByteSequence window = new ByteSequence();
 		for (int off = 0; off < png.length; off += chunkSize) {
 			int len = Math.min(chunkSize, png.length - off);
@@ -164,7 +164,7 @@ public class PngSinkTest extends TestCase {
 	}
 	
 	public void testOversizedTextChunkSkipped() {
-		byte[] over = new byte[PngSink.TEXT_CHUNK_CAP + 8];
+		byte[] over = new byte[PNGSink.TEXT_CHUNK_CAP + 8];
 		List<byte[]> pngParts = new ArrayList<byte[]>();
 		pngParts.add(SIGNATURE);
 		pngParts.add(chunk("IHDR", ihdr(4, 4)));

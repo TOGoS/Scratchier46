@@ -7,13 +7,12 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.Optional;
 
 import junit.framework.TestCase;
 import net.nuke24.s46.c15007.sink.ByteSequence;
 import net.nuke24.s46.c15007.sink.ByteSink;
-import net.nuke24.s46.c15007.sink.Crc32Sink;
+import net.nuke24.s46.c15007.sink.CRC32Sink;
 import net.nuke24.s46.c15007.sink.Sink;
 
 /** Grokkers.all composes; Scan is the one true entry point. */
@@ -22,7 +21,7 @@ public class ScanTest extends TestCase {
 	
 	public void testComposedGrokkerFansToAllChannels() throws IOException {
 		Grokker g = Grokkers.all(
-			(context, results) -> new Crc32Sink(results),
+			(context, results) -> new CRC32Sink(results),
 			(context, results) -> new ByteSink() {
 				public void accept(Optional<ByteSequence> item) {
 					if (!item.isPresent()) results.accept(Predicates.SHEBANG.result("custom"));
@@ -51,7 +50,7 @@ public class ScanTest extends TestCase {
 		try {
 			Files.write(temp, HELLO);
 			Scan.ScanResult r = Scan.grokFile(temp, Grokkers.all(
-				(context, results) -> new Crc32Sink(results)
+				(context, results) -> new CRC32Sink(results)
 			));
 			assertEquals(temp.toUri(), r.context.sourceUri());
 			assertEquals(HELLO.length, r.context.size());
@@ -79,7 +78,7 @@ public class ScanTest extends TestCase {
 		};
 		try {
 			Scan.grok(broken, new ScanContext(URI.create("data:,"), -1),
-				(context, results) -> new Crc32Sink(results));
+				(context, results) -> new CRC32Sink(results));
 			fail("IOException should propagate");
 		} catch (IOException expected) {}
 		// (the bag is unreachable on failure; the contract is that sinks

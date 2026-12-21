@@ -32,7 +32,7 @@ import net.nuke24.s46.c15007.util.Hex;
  * <p>Order: canonical predicates first (table order below), then
  * dynamic-family results (pngText:*, id3v2:*) in the order they landed.
  */
-public final class JsonRenderer {
+public final class JSONRenderer {
 	
 	private interface Encoder {
 		String encode(Object value);
@@ -78,12 +78,10 @@ public final class JsonRenderer {
 		return new IllegalArgumentException("Renderer expected " + want.getSimpleName()
 			+ " for " + key.uri() + " but got " + (got == null ? "null" : got.getClass().getName()));
 	}
-	
-	private static final Encoder HEX_BYTES = v -> Hex.encode((byte[]) v);
-	
+		
 	// Canonical table: order defines output order.
 	private static final List<Rule> RULES = Arrays.asList(
-		new Rule(Predicates.BITPRINT, "urn", v -> BitprintScheme.instance.hashToUri(bytes(v, Predicates.BITPRINT))),
+		new Rule(Predicates.BITPRINT_DIGEST, "urn", v -> BitprintScheme.instance.hashToUri(bytes(v, Predicates.BITPRINT_DIGEST))),
 		new Rule(Predicates.SHA1_DIGEST, "urn", v -> SHA1Scheme.instance.hashToUri(bytes(v, Predicates.SHA1_DIGEST))),
 		new Rule(Predicates.MD5_DIGEST, "hex", v -> Hex.encode(bytes(v, Predicates.MD5_DIGEST))),
 		new Rule(Predicates.GIT_OBJECT_DIGEST, "x-git-object",
@@ -102,7 +100,7 @@ public final class JsonRenderer {
 		new Rule(Predicates.IMAGE_DIMENSIONS, null, v -> literal(v, Predicates.IMAGE_DIMENSIONS))
 	);
 	
-	private JsonRenderer() {}
+	private JSONRenderer() {}
 	
 	/** Rendered fields, ordered; does not include sourceUri (caller's concern). */
 	public static Map<String, String> render(GrokResults results) {

@@ -4,8 +4,6 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.Random;
@@ -113,10 +111,10 @@ public class FileScannerTest extends TestCase {
 		GrokResults results = new GrokResults();
 		try {
 			FileScanner.feed(new ByteArrayInputStream(data),
-				new DigestSink(new BitprintDigest(), Predicates.BITPRINT, results));
+				new DigestSink(new BitprintDigest(), Predicates.BITPRINT_DIGEST, results));
 		} catch (IOException e) {
 			fail(e.toString());
 		}
-		assertTrue(Arrays.equals(expected, results.value(Predicates.BITPRINT)));
+		assertTrue(Arrays.equals(expected, results.value(Predicates.BITPRINT_DIGEST)));
 	}
 }

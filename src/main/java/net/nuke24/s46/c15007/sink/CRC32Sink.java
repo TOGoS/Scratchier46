@@ -13,11 +13,11 @@ import net.nuke24.s46.c15007.grok.Predicates;
  * presentation layer emits both the hex face and the signed-decimal
  * "sfv" face that some .sfv writers use.
  */
-public final class Crc32Sink implements ByteSink {
+public final class CRC32Sink implements ByteSink {
 	private final CRC32 crc = new CRC32();
 	private final Consumer<GrokResult<?>> results;
 	
-	public Crc32Sink(Consumer<GrokResult<?>> results) {
+	public CRC32Sink(Consumer<GrokResult<?>> results) {
 		this.results = results;
 	}
 	

@@ -25,7 +25,7 @@ public class GrokResultsTest extends TestCase {
 		byte[] raw = bag.value(Predicates.SHA1_DIGEST);
 		assertEquals(3, raw.length);
 		assertTrue(bag.has(Predicates.SHA1_DIGEST));
-		assertFalse(bag.has(Predicates.BITPRINT));
+		assertFalse(bag.has(Predicates.BITPRINT_DIGEST));
 	}
 	
 	public void testDuplicatePredicateThrows() {

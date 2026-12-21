@@ -34,7 +34,7 @@ import net.nuke24.s46.c15007.grok.Predicates;
  * stuffed zeros count toward every declared size (tag, ext header,
  * frame), so the filter decrements those counters when it drops one.
  */
-public final class Id3v2Sink implements ByteSink {
+public final class ID3V2Sink implements ByteSink {
 	public static final int TEXT_FRAME_CAP = 64 * 1024;
 	
 	private static final int HEAD = 0, EXT_LEN = 1, EXT_SKIP = 2, FID = 3, FSZ = 4, FFL = 5, BODY = 6, SKIP = 7, DEAD = 8;
@@ -74,7 +74,7 @@ public final class Id3v2Sink implements ByteSink {
 	private final Map<String, String> frames = new LinkedHashMap<String, String>(); // fold last-wins
 	private final Consumer<GrokResult<?>> results;
 	
-	public Id3v2Sink(Consumer<GrokResult<?>> results) {
+	public ID3V2Sink(Consumer<GrokResult<?>> results) {
 		this.results = results;
 	}
 	

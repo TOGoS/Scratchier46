@@ -20,8 +20,8 @@ public final class Predicates {
 	public static final String NS = "tag:nuke24.net,2026-12:s46:c15007:";
 	
 	// Digests: values are RAW digest bytes; renderers choose hex/base32/URN.
-	public static final GrokResultKey<byte[]> BITPRINT =
-		new GrokResultKey<byte[]>(NS + "bitprint", byte[].class);        // 44: sha1 ++ tigertree
+	public static final GrokResultKey<byte[]> BITPRINT_DIGEST =
+		new GrokResultKey<byte[]>(NS + "bitprintDigest", byte[].class);        // 44: sha1 ++ tigertree
 	public static final GrokResultKey<byte[]> SHA1_DIGEST =
 		new GrokResultKey<byte[]>(NS + "sha1Digest", byte[].class);
 	public static final GrokResultKey<byte[]> MD5_DIGEST =

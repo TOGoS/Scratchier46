@@ -5,7 +5,6 @@ import java.util.Optional;
 import java.util.Random;
 
 import junit.framework.TestCase;
-import net.nuke24.s46.c15007.grok.GrokResultKey;
 import net.nuke24.s46.c15007.grok.GrokResults;
 import net.nuke24.s46.c15007.grok.Predicates;
 

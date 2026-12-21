@@ -10,7 +10,7 @@ import net.nuke24.s46.c15007.grok.GrokResults;
 import net.nuke24.s46.c15007.grok.Predicates;
 
 /** ID3v2.2/2.3/2.4 text frames, unsync de-stuffing, flags, and robustness. */
-public class Id3v2SinkTest extends TestCase {
+public class ID3V2SinkTest extends TestCase {
 	
 	// ---- construction helpers ----
 	
@@ -69,7 +69,7 @@ public class Id3v2SinkTest extends TestCase {
 	
 	private static GrokResults scan(byte[] data, int chunkSize) {
 		GrokResults results = new GrokResults();
-		ByteSink sink = new Id3v2Sink(results);
+		ByteSink sink = new ID3V2Sink(results);
 		ByteSequence window = new ByteSequence();
 		for (int off = 0; off < data.length; off += chunkSize) {
 			int len = Math.min(chunkSize, data.length - off);
@@ -152,7 +152,6 @@ public class Id3v2SinkTest extends TestCase {
 	public void testWholeTagUnsyncDestuffsContentAndHeaders() {
 		// v2.3 tag with unsync flag; a text frame containing 0xFF 0x00 must
 		// survive de-stuffing (and the stuffed zeros count in sizes).
-		byte[] content = textContent(0, "a", true); // enc byte + 'a' + NUL
 		// Manually craft a frame whose raw text holds 0xFF, then stuff it.
 		ByteArrayOutputStream raw = new ByteArrayOutputStream();
 		raw.write(0); // latin-1
@@ -181,7 +180,6 @@ public class Id3v2SinkTest extends TestCase {
 		// content: [enc][text][NUL], DLI prefix (synchsafe unstuffed size), FF stuffed
 		ByteArrayOutputStream content = new ByteArrayOutputStream();
 		// DLI: unstuffed size of the (enc+text+NUL) part = 4 for enc 'T\0'? construct below
-		byte[] plain = textContent(3, "a", true); // 0x03 'a' 0x00
 		byte[] stuffed = new byte[] {0x03, 'a', (byte) 0xFF, 0x00 /* stuffed zero */, 'b', 0x00};
 		// DLI = synchsafe of unstuffed length (5: 03 61 FF 62 00)
 		int unstuffed = 5;

@@ -10,7 +10,7 @@ import junit.framework.TestCase;
 import net.nuke24.s46.c15007.grok.Grokker;
 import net.nuke24.s46.c15007.grok.Predicates;
 import net.nuke24.s46.c15007.grok.Scan;
-import net.nuke24.s46.c15007.output.JsonRenderer;
+import net.nuke24.s46.c15007.output.JSONRenderer;
 
 /** Registry contents and end-to-end key coverage. */
 public class ExtractorsTest extends TestCase {
@@ -35,7 +35,7 @@ public class ExtractorsTest extends TestCase {
 		Path temp = Files.createTempFile("c15007-dedupe", ".bin");
 		try {
 			Files.write(temp, new byte[] {1, 2, 3});
-			Map<String, String> out = JsonRenderer.render(Scan.grokFile(temp,
+			Map<String, String> out = JSONRenderer.render(Scan.grokFile(temp,
 				Extractors.select(Arrays.asList("crc32", "crc32"))).results);
 			assertTrue(out.containsKey(Predicates.NS + "crc32|hex"));
 		} finally {
@@ -48,10 +48,10 @@ public class ExtractorsTest extends TestCase {
 		Path temp = Files.createTempFile("c15007-extractors", ".sh");
 		try {
 			Files.write(temp, data);
-			Map<String, String> out = JsonRenderer.render(
+			Map<String, String> out = JSONRenderer.render(
 				Scan.grokFile(temp, Extractors.select(Arrays.asList("all"))).results);
 			for (String key : Arrays.asList(
-				Predicates.NS + "bitprint|urn", Predicates.NS + "sha1Digest|urn",
+				Predicates.NS + "bitprintDigest|urn", Predicates.NS + "sha1Digest|urn",
 				Predicates.NS + "md5Digest|hex", Predicates.NS + "gitObjectDigest|x-git-object",
 				Predicates.NS + "crc32|hex", Predicates.NS + "crc32|signedDecimal",
 				Predicates.NS + "inetChecksum|hex", Predicates.NS + "first16Bytes|hex",
@@ -72,10 +72,10 @@ public class ExtractorsTest extends TestCase {
 		try {
 			Files.write(temp, data);
 			Grokker only = Extractors.select(Arrays.asList("crc32"));
-			Map<String, String> out = JsonRenderer.render(Scan.grokFile(temp, only).results);
+			Map<String, String> out = JSONRenderer.render(Scan.grokFile(temp, only).results);
 			assertEquals("352441c2", out.get(Predicates.NS + "crc32|hex")); // crc32("abc")
 			assertEquals(2, out.size()); // hex + signedDecimal, from ONE predicate
-			assertFalse(out.containsKey(Predicates.NS + "bitprint|urn"));
+			assertFalse(out.containsKey(Predicates.NS + "bitprintDigest|urn"));
 		} finally {
 			Files.deleteIfExists(temp);
 		}

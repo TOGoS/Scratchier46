@@ -6,8 +6,8 @@ import java.util.Map;
  * Minimal JSON-lines emission: our records are flat string-to-string
  * dictionaries, so we need an encoder but not a parser or a dependency.
  */
-public final class JsonLines {
-	private JsonLines() {}
+public final class JSONLines {
+	private JSONLines() {}
 	
 	/** One object (keys in map iteration order) with no trailing newline. */
 	public static String encode(Map<String, String> fields) {

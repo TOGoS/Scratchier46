@@ -11,17 +11,16 @@ import net.nuke24.s46.c15007.grok.Grokker;
 import net.nuke24.s46.c15007.grok.Grokkers;
 import net.nuke24.s46.c15007.grok.Predicates;
 import net.nuke24.s46.c15007.hash.BitprintDigest;
-import net.nuke24.s46.c15007.sink.ByteSink;
-import net.nuke24.s46.c15007.sink.Crc32Sink;
+import net.nuke24.s46.c15007.sink.CRC32Sink;
 import net.nuke24.s46.c15007.sink.DigestSink;
 import net.nuke24.s46.c15007.sink.FirstBytesSink;
 import net.nuke24.s46.c15007.sink.FormatLineSink;
 import net.nuke24.s46.c15007.sink.GitObjectSink;
-import net.nuke24.s46.c15007.sink.Id3v2Sink;
+import net.nuke24.s46.c15007.sink.ID3V2Sink;
 import net.nuke24.s46.c15007.sink.ImageDimensionsSink;
-import net.nuke24.s46.c15007.sink.InetChecksumSink;
+import net.nuke24.s46.c15007.sink.InternetChecksumSink;
 import net.nuke24.s46.c15007.sink.LastBytesSink;
-import net.nuke24.s46.c15007.sink.PngSink;
+import net.nuke24.s46.c15007.sink.PNGSink;
 
 /**
  * The registry of named grokkers the CLI selects between. Names here
@@ -60,18 +59,18 @@ public final class Extractors {
 	
 	// Bitprint first: it's the stream's primary identifier.
 	public static final List<Named> ALL = Arrays.asList(
-		new Named("bitprint", (context, results) -> new DigestSink(new BitprintDigest(), Predicates.BITPRINT, results)),
+		new Named("bitprint", (context, results) -> new DigestSink(new BitprintDigest(), Predicates.BITPRINT_DIGEST, results)),
 		new Named("sha1", digest("SHA-1", Predicates.SHA1_DIGEST)),
 		new Named("md5", digest("MD5", Predicates.MD5_DIGEST)),
 		new Named("gitobject", GitObjectSink::new),
-		new Named("crc32", (context, results) -> new Crc32Sink(results)),
-		new Named("inetChecksum", (context, results) -> new InetChecksumSink(results)),
+		new Named("crc32", (context, results) -> new CRC32Sink(results)),
+		new Named("inetChecksum", (context, results) -> new InternetChecksumSink(results)),
 		new Named("first16", (context, results) -> new FirstBytesSink(16, Predicates.FIRST_16_BYTES, results)),
 		new Named("last16", (context, results) -> new LastBytesSink(16, Predicates.LAST_16_BYTES, results)),
 		new Named("formatLine", (context, results) -> new FormatLineSink(results)),
-		new Named("png", (context, results) -> new PngSink(results)),
+		new Named("png", (context, results) -> new PNGSink(results)),
 		new Named("imageDimensions", (context, results) -> new ImageDimensionsSink(results)),
-		new Named("id3v2", (context, results) -> new Id3v2Sink(results))
+		new Named("id3v2", (context, results) -> new ID3V2Sink(results))
 	);
 	
 	private Extractors() {}

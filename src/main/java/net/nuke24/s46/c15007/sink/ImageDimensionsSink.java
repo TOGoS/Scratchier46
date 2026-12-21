@@ -8,7 +8,7 @@ import net.nuke24.s46.c15007.grok.Predicates;
 
 /**
  * Dimensions for the common non-PNG raster formats: GIF, BMP, and JPEG.
- * (PNG dimensions come from {@link PngSink}, which parses deeper than
+ * (PNG dimensions come from {@link PNGSink}, which parses deeper than
  * this sink does; input identifying itself as PNG is ignored here so the
  * two never write the same predicates.)
  *

@@ -10,10 +10,10 @@ import net.nuke24.s46.c15007.grok.GrokResults;
 import net.nuke24.s46.c15007.grok.Predicates;
 
 /** CRC-32 sink pushes the unsigned numeric value, not a rendering. */
-public class Crc32SinkTest extends TestCase {
+public class CRC32SinkTest extends TestCase {
 	static long crc32Of(byte[] data, int chunkSize) {
 		GrokResults results = new GrokResults();
-		ByteSink sink = new Crc32Sink(results);
+		ByteSink sink = new CRC32Sink(results);
 		ByteSequence window = new ByteSequence();
 		for (int off = 0; off < data.length; off += chunkSize) {
 			int len = Math.min(chunkSize, data.length - off);

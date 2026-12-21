@@ -9,7 +9,7 @@ import junit.framework.TestCase;
 import net.nuke24.s46.c15007.grok.Grokker;
 import net.nuke24.s46.c15007.grok.Predicates;
 import net.nuke24.s46.c15007.grok.Scan;
-import net.nuke24.s46.c15007.output.JsonRenderer;
+import net.nuke24.s46.c15007.output.JSONRenderer;
 
 /**
  * Integration vectors against real-world blobs from the TOGoS corpus,
@@ -45,7 +45,7 @@ public class RealCorpusTest extends TestCase {
 				+ " absent (run ./scripts/fetch-fixtures.sh)");
 			return null;
 		}
-		return JsonRenderer.render(Scan.grokFile(path, EVERYTHING).results);
+		return JSONRenderer.render(Scan.grokFile(path, EVERYTHING).results);
 	}
 	
 	private void assertProps(Map<String, String> got, String... keyExpectedPairs) {

@@ -15,13 +15,13 @@ import net.nuke24.s46.c15007.grok.Predicates;
  * <p>Accumulation folds only at end-of-input (a long easily holds the
  * sum over any realistic stream: 2^47 at 4 GiB).
  */
-public final class InetChecksumSink implements ByteSink {
+public final class InternetChecksumSink implements ByteSink {
 	private long sum = 0;
 	private boolean oddBytePending = false; // chunk boundaries must not break word alignment
 	private int oddByte = 0;
 	private final Consumer<GrokResult<?>> results;
 	
-	public InetChecksumSink(Consumer<GrokResult<?>> results) {
+	public InternetChecksumSink(Consumer<GrokResult<?>> results) {
 		this.results = results;
 	}
 	

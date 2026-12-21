@@ -2,9 +2,11 @@ package net.nuke24.s46.c15007;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import junit.framework.TestCase;
 import net.nuke24.s46.c15007.grok.Predicates;
@@ -64,9 +66,9 @@ public class MainTest extends TestCase {
 		assertEquals(1, outLines.length);
 		// sourceUri must be a file: URI, not the raw path.
 		assertTrue(c.out, c.out.contains("\"sourceUri\":\"" + file.toUri() + "\""));
-		assertTrue(c.out, c.out.contains("\"" + Predicates.NS + "bitprint|urn\":\"" + HELLO_BITPRINT + "\""));
+		assertTrue(c.out, c.out.contains("\"" + Predicates.NS + "bitprintDigest|urn\":\"" + HELLO_BITPRINT + "\""));
 		assertTrue("keys in order: sourceUri before bitprint",
-			c.out.indexOf("\"sourceUri\"") < c.out.indexOf(Predicates.NS + "bitprint|urn"));
+			c.out.indexOf("\"sourceUri\"") < c.out.indexOf(Predicates.NS + "bitprintDigest|urn"));
 	}
 	
 	public void testDirectoryWalkIsSortedAndRecursive() throws Exception {
@@ -78,7 +80,7 @@ public class MainTest extends TestCase {
 		assertEquals(c.err, 0, c.code);
 		String[] lines = c.out.trim().split("\n");
 		assertEquals(3, lines.length);
-		for (String line : lines) assertTrue(line, line.contains(Predicates.NS + "bitprint|urn"));
+		for (String line : lines) assertTrue(line, line.contains(Predicates.NS + "bitprintDigest|urn"));
 		// Files.walk order is not guaranteed sorted across dirs interleaving, so
 		// we only pin: exactly these three paths appear.
 		assertTrue(c.out, c.out.contains("a.txt"));
@@ -87,11 +89,19 @@ public class MainTest extends TestCase {
 	}
 	
 	public void testMissingFileGivesErrorLineAndExitOne() throws Exception {
-		Captured c = runMain("/no/such/file-c15007-maintest");
+		Path path = Paths.get("/no/such/file-c15007-maintest");
+		Captured c = runMain(path.toString());
 		assertEquals(1, c.code);
 		assertTrue(c.out, c.out.contains("\"error\""));
 		assertTrue("failed scans still identify the attempted source",
-			c.out.contains("\"sourceUri\":\"file:///no/such/file-c15007-maintest\""));
+			c.out.contains("\"sourceUri\":\"" + path.toUri() + "\""));
+	}
+	
+	static String sub(URI dir, String inside) {
+		String p = dir.toString();
+		if( !p.endsWith("/") ) p += "/";
+		p += inside;
+		return p;
 	}
 	
 	public void testRelativePathBecomesAbsoluteFileUri() throws Exception {
@@ -101,7 +111,8 @@ public class MainTest extends TestCase {
 		// absolute with the file: scheme regardless of how it was named.
 		Captured c = runMain(inside.toString());
 		assertEquals(c.err, 0, c.code);
-		assertTrue(c.out, c.out.contains("\"sourceUri\":\"file://" + tempDir + "/rel.txt\""));
+		String containMe = "\"sourceUri\":\"" + sub(tempDir.toUri(), "rel.txt") + "\"";
+		assertTrue(c.out + " expected to contain {{"+containMe+"}}", c.out.contains(containMe));
 	}
 	
 	public void testSourceUriIsUriNotPath() throws Exception {

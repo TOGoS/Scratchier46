@@ -1,6 +1,5 @@
 package net.nuke24.s46.c15007;
 
-import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,8 +18,8 @@ import java.util.stream.Stream;
 import net.nuke24.s46.c15007.grok.Grokker;
 import net.nuke24.s46.c15007.grok.Scan;
 import net.nuke24.s46.c15007.grok.Scan.ScanResult;
-import net.nuke24.s46.c15007.output.JsonRenderer;
-import net.nuke24.s46.c15007.util.JsonLines;
+import net.nuke24.s46.c15007.output.JSONRenderer;
+import net.nuke24.s46.c15007.util.JSONLines;
 
 /**
  * CLI: scan each given file (or each file under each given directory,
@@ -29,7 +28,7 @@ import net.nuke24.s46.c15007.util.JsonLines;
  *
  * <p>Every field comes from the SAME path a library caller uses:
  * {@link Scan#grokFile} to collect typed {@code GrokResults}, and
- * {@link JsonRenderer#render} to spell them as predicate-URI keys with
+ * {@link JSONRenderer#render} to spell them as predicate-URI keys with
  * {@code |encoding} annotations. Main adds only the {@code sourceUri}
  * header field and the per-file {@code error} fallback.
  *
@@ -117,13 +116,13 @@ public final class Main {
 		boolean ok = true;
 		try {
 			ScanResult result = Scan.grokFile(file, grokker);
-			record.putAll(JsonRenderer.render(result.results));
+			record.putAll(JSONRenderer.render(result.results));
 		} catch (Exception e) {
 			record.put("error", e.getClass().getSimpleName() + ": " + e.getMessage());
 			ok = false;
 		}
 		synchronized (outLock) {
-			out.println(JsonLines.encode(record));
+			out.println(JSONLines.encode(record));
 		}
 		return ok;
 	}

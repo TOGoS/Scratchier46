@@ -9,10 +9,10 @@ import net.nuke24.s46.c15007.grok.GrokResults;
 import net.nuke24.s46.c15007.grok.Predicates;
 
 /** RFC 1071 internet checksum, pushed as an Integer in [0, 65535]. */
-public class InetChecksumSinkTest extends TestCase {
+public class InternetChecksumSinkTest extends TestCase {
 	static int inetOf(byte[] data, int chunkSize) {
 		GrokResults results = new GrokResults();
-		ByteSink sink = new InetChecksumSink(results);
+		ByteSink sink = new InternetChecksumSink(results);
 		ByteSequence window = new ByteSequence();
 		for (int off = 0; off < data.length; off += chunkSize) {
 			int len = Math.min(chunkSize, data.length - off);

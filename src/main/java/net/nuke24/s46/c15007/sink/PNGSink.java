@@ -33,7 +33,7 @@ import net.nuke24.s46.c15007.grok.Predicates;
  * The pngComment convenience name is a presentation alias, not a push.
  * Non-PNG input produces nothing.
  */
-public final class PngSink implements ByteSink {
+public final class PNGSink implements ByteSink {
 	public static final int TEXT_CHUNK_CAP = 64 * 1024;
 	
 	private static final byte[] SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
@@ -56,7 +56,7 @@ public final class PngSink implements ByteSink {
 	private final Map<String, String> textChunks = new LinkedHashMap<String, String>();
 	private final Consumer<GrokResult<?>> results;
 	
-	public PngSink(Consumer<GrokResult<?>> results) {
+	public PNGSink(Consumer<GrokResult<?>> results) {
 		this.results = results;
 	}
 	

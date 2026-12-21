@@ -8,20 +8,20 @@
 
 MVN = mvn
 
-.PHONY: all jar fixtures test demo clean
+.PHONY: all jar fixtures run-tests run-demo clean
 
 all: test jar
 
 fixtures:
 	./scripts/fetch-fixtures.sh
 
-test: fixtures
+run-tests: fixtures
 	$(MVN) test
 
 jar:
 	$(MVN) -q package -DskipTests
 
-demo: jar
+run-demo: jar
 	./scripts/demo.sh
 
 clean:

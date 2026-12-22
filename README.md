@@ -1,0 +1,46 @@
+# Scratchier46-C15011: HELO Listener
+
+Listens for UDP datagrams -- IPv4 or IPv6, unicast or broadcast --
+on a caller-specified port and hands each one to a pluggable
+backend. The starter backend prints payload content to stdout,
+framed by lines of 63 '#' characters.
+
+## Usage
+
+    mvn package
+    java -jar target/s46-c15011-0.0.0.jar [options] port
+
+There is no default port; the port argument is required.
+
+Options:
+
+- `--backend=name` -- which backend to feed (default: `print`)
+- `--bind=address` -- local address to bind; the default is the
+  wildcard address, and IPv6 literals are accepted
+  (e.g. `--bind=::`)
+
+Example session: with the listener running on port 9999, sending
+`hello, LAN` as a UDP datagram to that port produces
+
+    #################################################################
+    hello, LAN
+    #################################################################
+
+Stdout carries only framed payload content; status and usage
+messages go to stderr.
+
+## Backends
+
+A backend is a `PacketBackend`: one method, given the sender's
+address and the datagram's payload. Register new ones by name in
+`Backends`; the CLI's `--backend=name` flag selects among them.
+The `print` backend (the default) prints text payloads as UTF-8
+text; payloads that are not text print as a one-line
+`<N non-text bytes: hex>` summary.
+
+## Development
+
+    mvn test      # unit tests; no external network access required
+    mvn package   # build the runnable jar
+
+See AGENT-DEVLOG.md for the running implementation notes.

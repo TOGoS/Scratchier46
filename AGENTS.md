@@ -1,0 +1,32 @@
+# Agent instructions for Scratchier46-C15011
+
+For general instructions:
+[/home/tog/docs/TSoft40/AGENT-STARTER.md](https://github.com/TOGoS/TSoft40/blob/master/AGENT-STARTER.md)
+(if that path is missing locally, fetch the GitHub URL).
+
+Read java-style-guide.md before writing code here; tabs for indent,
+`public @Override` cuddling, and the usual TOGoS camel-case conventions
+are all in play.
+
+## Project shape
+
+- Java 8 (target; builds with `--release 8` on modern JDKs), Maven.
+- A blocking UDP receive loop (`UdpListener.listen`) hands each
+  datagram to a `PacketBackend`; backends are registered by name in
+  `Backends` and selected with the CLI's `--backend=name` flag
+  (default: `print`).
+- The `print` backend (`TextPrintBackend`) frames output with lines
+  of 63 '#'; text payloads print as UTF-8 text, anything else as a
+  one-line length+hex summary. Stdout carries only framed payload
+  content; status and usage messages go to stderr.
+- The port is a required CLI argument; there is deliberately no
+  default port.
+- Tests: JUnit 3 (`junit.framework.TestCase`). Tests must not
+  require external network access. Loopback-only socket tests are
+  allowed (see `UdpListenerTest`) but must be timeout-guarded so a
+  regression fails fast instead of hanging.
+
+## Building and testing
+
+- `mvn test` -- unit tests.
+- `mvn package` -- build the runnable jar.

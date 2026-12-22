@@ -6,30 +6,52 @@ import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.UnknownHostException;
-import java.util.Collections;
+import java.util.ArrayList;
+import java.util.List;
 
 import net.nuke24.tscript34.p0010.ThrowingConsumer;
 
 /**
- * CLI: listen for UDP datagrams on the bound address and hand each
- * one to the selected backend.
+ * CLI: listen for UDP datagrams on each bound address and hand
+ * every packet to every selected backend.
  *
- * <p>Usage: {@code helo-listen [options] --bind=<host>:<port>}
+ * <p>Usage: {@code helo-listen [options] [--bind=<host>:<port>]...}
  * <ul>
- *   <li>{@code --bind=<host>:<port>} -- address to bind; required.
- *       {@code *} means all interfaces (IPv4 and IPv6); IPv6 hosts
- *       are written in brackets: {@code [::1]:9999}</li>
- *   <li>{@code --backend=name} -- backend to feed (default: print)</li>
+ *   <li>{@code --bind=<host>:<port>} -- a local address to bind;
+ *       repeat to listen on several at once. {@code *} means all
+ *       interfaces (IPv4 and IPv6); IPv6 hosts are written in
+ *       brackets: {@code [::1]:9999}. With no --bind at all the
+ *       tool warns and exits 0 immediately.</li>
+ *   <li>{@code --backend=name} -- a backend to feed; repeat to fan
+ *       out to several. Every packet from every bound address is
+ *       delivered to every backend. Default: print</li>
  * </ul>
  *
- * <p>There is deliberately no default port: --bind carries it, and
- * --bind is required. Stdout carries only the backend's output;
- * status and usage messages go to stderr (usage for {@code --help}
- * goes to stdout).
+ * <p>There is deliberately no default port: --bind carries it.
+ * Stdout carries only the backend output; status, warning, and
+ * usage messages go to stderr (usage for {@code --help} goes to
+ * stdout).
  */
 public final class Main {
+	/** What the arguments asked for; nothing is bound or opened yet. */
+	static final class Config {
+		final boolean helpRequested;
+		final List<InetSocketAddress> bindPoints;
+		final List<String> backendNames;
+		
+		Config(
+			boolean helpRequested,
+			List<InetSocketAddress> bindPoints,
+			List<String> backendNames
+		) {
+			this.helpRequested = helpRequested;
+			this.bindPoints = bindPoints;
+			this.backendNames = backendNames;
+		}
+	}
+	
 	private static void usage(PrintStream stream) {
-		stream.println("usage: helo-listen [--backend=" + Backends.names() + "] --bind=<host>:<port>");
+		stream.println("usage: helo-listen [--bind=<host>:<port>]... [--backend=" + Backends.names() + "]...");
 	}
 	
 	private static IllegalArgumentException badBind(String bindSpec) {
@@ -90,67 +112,98 @@ public final class Main {
 		}
 	}
 	
-	public static int run(String[] args, PrintStream out, PrintStream err) {
-		InetSocketAddress bindPoint = null;
-		String backendName = Backends.DEFAULT_NAME;
-		
+	/**
+	 * Collects bind points and backend names from the arguments.
+	 * {@code --help} short-circuits: whatever follows it is not
+	 * examined.  Throws IllegalArgumentException with a usage-style
+	 * message on anything unrecognized.
+	 */
+	static Config parseArgs(String[] args) {
+		List<InetSocketAddress> bindPoints = new ArrayList<InetSocketAddress>();
+		List<String> backendNames = new ArrayList<String>();
 		for (int i = 0; i < args.length; i++) {
 			String arg = args[i];
 			if (arg.equals("--help") || arg.equals("-h")) {
-				usage(out);
-				return 0;
+				return new Config(true, bindPoints, backendNames);
 			} else if (arg.startsWith("--backend=")) {
-				backendName = arg.substring("--backend=".length());
+				backendNames.add(arg.substring("--backend=".length()));
 			} else if (arg.startsWith("--bind=")) {
-				String bindSpec = arg.substring("--bind=".length());
-				if (bindPoint != null) {
-					err.println("Only one --bind option is supported for now");
-					usage(err);
-					return 2;
-				}
-				try {
-					bindPoint = parseBindSpec(bindSpec);
-				} catch (IllegalArgumentException e) {
-					err.println(e.getMessage());
-					usage(err);
-					return 2;
-				}
+				bindPoints.add(parseBindSpec(arg.substring("--bind=".length())));
 			} else if (arg.startsWith("-")) {
-				err.println("Unknown option: " + arg);
-				usage(err);
-				return 2;
+				throw new IllegalArgumentException("Unknown option: " + arg);
 			} else {
-				err.println("Unexpected extra argument: " + arg);
-				usage(err);
-				return 2;
+				throw new IllegalArgumentException("Unexpected extra argument: " + arg);
 			}
 		}
-		
-		if (bindPoint == null) {
-			err.println("Missing required --bind=<host>:<port>");
+		return new Config(false, bindPoints, backendNames);
+	}
+	
+	public static int run(String[] args, PrintStream out, PrintStream err) {
+		final Config config;
+		try {
+			config = parseArgs(args);
+		} catch (IllegalArgumentException e) {
+			err.println(e.getMessage());
 			usage(err);
 			return 2;
 		}
+		if (config.helpRequested) {
+			usage(out);
+			return 0;
+		}
 		
-		final ThrowingConsumer<Packet, IOException> backend;
+		if (config.bindPoints.isEmpty()) {
+			// Valid but pointless: warn and leave rather than idle forever.
+			err.println("warning: no --bind given; nothing to listen on");
+			return 0;
+		}
+		if (config.backendNames.isEmpty()) config.backendNames.add(Backends.DEFAULT_NAME);
+		
+		final List<ThrowingConsumer<Packet, IOException>> backends =
+			new ArrayList<ThrowingConsumer<Packet, IOException>>();
 		try {
-			backend = Backends.create(backendName, out);
+			for (String backendName : config.backendNames) {
+				backends.add(Backends.create(backendName, out));
+			}
 		} catch (IllegalArgumentException e) {
 			err.println(e.getMessage());
 			return 2;
 		}
 		// The core speaks the same protocol toward backends as the
-		// listener speaks toward it; today it fans out to one.
-		ThrowingConsumer<Packet, IOException> core =
-			new MultiSink(Collections.singletonList(backend));
-			
-		try (DatagramSocket socket = new DatagramSocket(bindPoint)) {
-			err.println("Listening on " + socket.getLocalSocketAddress() + " (backend: " + backendName + ")");
-			UDPListener.listen(socket, core);
+		// listener speaks toward it, fanning every packet out to all.
+		ThrowingConsumer<Packet, IOException> core = new MultiSink(backends);
+		
+		List<DatagramSocket> sockets = new ArrayList<DatagramSocket>();
+		for (InetSocketAddress bindPoint : config.bindPoints) {
+			try {
+				sockets.add(new DatagramSocket(bindPoint));
+			} catch (IOException e) {
+				// Fail fast: close what we already have and report.
+				err.println("Could not listen on " + bindPoint + ": " + e);
+				closeAll(sockets);
+				return 1;
+			}
+		}
+		for (DatagramSocket socket : sockets) {
+			err.println(
+				"Listening on " + socket.getLocalSocketAddress()
+					+ " (backends: " + String.join(",", config.backendNames) + ")"
+			);
+		}
+		try {
+			UDPListener.listen(sockets, core);
 			return 0;
 		} catch (IOException e) {
-			err.println("Could not listen on " + bindPoint + ": " + e);
+			err.println("Listener stopped: " + e);
 			return 1;
+		} finally {
+			closeAll(sockets);
+		}
+	}
+	
+	private static void closeAll(List<DatagramSocket> sockets) {
+		for (DatagramSocket socket : sockets) {
+			socket.close();
 		}
 	}
 	

@@ -5,13 +5,15 @@ import java.io.PrintStream;
 import java.net.Inet6Address;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 
 import junit.framework.TestCase;
 
 /**
- * CLI argument handling through Main.run.  Only error and help paths
- * are exercised here: a run with a valid bind would open a socket
- * and listen forever, which no unit test should do.
+ * CLI argument handling through Main.run.  Only error, help, and
+ * empty-argument paths are exercised here: a run with a valid bind
+ * would open sockets and listen forever, which no unit test should
+ * do.  Flag accumulation itself is checked through Main.parseArgs.
  */
 public class MainTest extends TestCase {
 	private ByteArrayOutputStream outBytes;
@@ -45,10 +47,17 @@ public class MainTest extends TestCase {
 		assertTrue(errText().isEmpty());
 	}
 	
-	public void testMissingBindIsUsageError() {
-		assertEquals(2, runMain());
-		assertTrue(errText().contains("Missing required --bind"));
-		assertTrue(errText().contains("usage:"));
+	public void testNoArgumentsWarnsAndExitsZero() {
+		assertEquals(0, runMain());
+		assertTrue(errText().contains("warning"));
+		assertTrue(errText().contains("no --bind"));
+	}
+	
+	public void testBackendWithoutBindStillWarnsAndExitsZero() {
+		// Nothing to listen on wins over an unusable backend name:
+		// we exit before any backend is even resolved.
+		assertEquals(0, runMain("--backend=nope"));
+		assertTrue(errText().contains("warning"));
 	}
 	
 	public void testStrayPositionalArgIsUsageError() {
@@ -82,11 +91,6 @@ public class MainTest extends TestCase {
 		assertTrue(errText().contains("out of range"));
 	}
 	
-	public void testSecondBindIsRejectedForNow() {
-		assertEquals(2, runMain("--bind=*:9999", "--bind=*:9998"));
-		assertTrue(errText().contains("Only one --bind"));
-	}
-	
 	public void testUnknownOptionIsUsageError() {
 		assertEquals(2, runMain("--frobnicate", "--bind=*:9999"));
 		assertTrue(errText().contains("Unknown option"));
@@ -99,26 +103,40 @@ public class MainTest extends TestCase {
 		assertTrue(errText().contains("nope"));
 	}
 	
-	public void testParseWildcardBind() {
+	public void testParseArgsAccumulatesMultipleBindsAndBackends() {
+		Main.Config config = Main.parseArgs(new String[] {
+			"--bind=*:9999",
+			"--bind=[::1]:9998",
+			"--backend=print",
+			"--backend=print",
+		});
+		assertFalse(config.helpRequested);
+		assertEquals(2, config.bindPoints.size());
+		assertEquals(9999, config.bindPoints.get(0).getPort());
+		assertEquals(9998, config.bindPoints.get(1).getPort());
+		assertEquals(Arrays.asList("print", "print"), config.backendNames);
+	}
+	
+	public void testParseBindSpecWildcard() {
 		InetSocketAddress bindPoint = Main.parseBindSpec("*:9999");
 		assertEquals(9999, bindPoint.getPort());
 		assertTrue(bindPoint.getAddress().isAnyLocalAddress());
 	}
 	
-	public void testParseIpv4Bind() {
+	public void testParseBindSpecIpv4() {
 		InetSocketAddress bindPoint = Main.parseBindSpec("127.0.0.1:8888");
 		assertEquals(8888, bindPoint.getPort());
 		assertEquals("127.0.0.1", bindPoint.getAddress().getHostAddress());
 	}
 	
-	public void testParseBracketedIpv6Bind() {
+	public void testParseBindSpecBracketedIpv6() {
 		InetSocketAddress bindPoint = Main.parseBindSpec("[::1]:8888");
 		assertEquals(8888, bindPoint.getPort());
 		assertTrue(bindPoint.getAddress() instanceof Inet6Address);
 		assertTrue(bindPoint.getAddress().isLoopbackAddress());
 	}
 	
-	public void testParseHostnameBind() {
+	public void testParseBindSpecHostname() {
 		// "localhost" resolves via the hosts file; no external network.
 		InetSocketAddress bindPoint = Main.parseBindSpec("localhost:7777");
 		assertEquals(7777, bindPoint.getPort());

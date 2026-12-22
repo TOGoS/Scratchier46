@@ -12,9 +12,13 @@ import net.nuke24.tscript34.p0010.ThrowingConsumer;
  * backend hop speak the same protocol,
  * {@code ThrowingConsumer<Packet, IOException>}.
  *
+ * <p>One receive thread per bound socket may call concurrently, so
+ * dispatch is synchronized: backends need not be thread-safe, and
+ * each backend sees whole packets one at a time.
+ *
  * <p>If a backend throws, the remaining backends do not see that
  * packet; the failure propagates to the listener's caller, which
- * fails fast.
+ * fails fast (closing every socket).
  */
 public final class MultiSink implements ThrowingConsumer<Packet, IOException> {
 	private final List<ThrowingConsumer<Packet, IOException>> sinks;
@@ -24,7 +28,7 @@ public final class MultiSink implements ThrowingConsumer<Packet, IOException> {
 		this.sinks = new ArrayList<ThrowingConsumer<Packet, IOException>>(sinks);
 	}
 	
-	public @Override void accept(Packet packet) throws IOException {
+	public @Override synchronized void accept(Packet packet) throws IOException {
 		for (ThrowingConsumer<Packet, IOException> sink : this.sinks) {
 			sink.accept(packet);
 		}

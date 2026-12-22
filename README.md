@@ -10,18 +10,24 @@ same frame line again.
 ## Usage
 
     mvn package
-    java -jar target/s46-c15011-0.0.1-SNAPSHOT.jar [options] --bind=<host>:<port>
+    java -jar target/s46-c15011-0.0.1-SNAPSHOT.jar [--bind=<host>:<port>]... [--backend=name]...
 
-There is no default port: `--bind` carries it and is required.
+There is no default port: `--bind` carries it. With no `--bind`
+at all, the tool warns on stderr and exits 0 immediately rather
+than idling with nothing to listen on.
 
 Options:
 
-- `--bind=<host>:<port>` -- the local address to bind; required.
+- `--bind=<host>:<port>` -- a local address to bind; repeatable.
   `*` means all interfaces, IPv4 and IPv6 (`--bind=*:9999`);
   IPv6 hosts are written in brackets (`--bind=[::1]:9999`);
   unbracketed hostnames and IPv4 literals work too
-  (`--bind=192.168.1.10:9999`, `--bind=localhost:9999`)
-- `--backend=name` -- which backend to feed (default: `print`)
+  (`--bind=192.168.1.10:9999`, `--bind=localhost:9999`).
+  If any bind fails, the run fails: already-open sockets are
+  closed and the tool exits non-zero.
+- `--backend=name` -- a backend to feed; repeatable (default:
+  `print`). Every packet from every bound address is delivered
+  to every backend.
 
 Example session: with the listener running on `--bind=*:9999`,
 sending `hello, LAN` as a UDP datagram to port 9999 produces

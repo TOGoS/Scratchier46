@@ -68,3 +68,13 @@ created: 2026-12-07T11:39
 =project C15009
 title: UI framework and agenda app scratch space
 created: 2026-12-09
+
+=project C15011
+title: HELO Listener
+created: 2026-12-21T18:39
+
+Java tool that listens on a caller-specified UDP port
+(no default port; required argument) for IPv4/IPv6 unicast
+or broadcast datagrams and hands each packet to a pluggable
+backend.  The starter backend prints text payloads to stdout
+framed by 63 '#' characters and a newline.

@@ -2,8 +2,10 @@
 
 Listens for UDP datagrams -- IPv4 or IPv6, unicast or broadcast --
 on a caller-specified port and hands each one to a pluggable
-backend. The starter backend prints payload content to stdout,
-framed by lines of 63 '#' characters.
+backend. The starter backend prints each datagram to stdout as a
+framed block: a line of 63 '#' characters, `source` and
+`content-length` header lines, a blank line, the content, then the
+same frame line again.
 
 ## Usage
 
@@ -23,8 +25,15 @@ Example session: with the listener running on port 9999, sending
 `hello, LAN` as a UDP datagram to that port produces
 
     #################################################################
+    source 192.0.2.10:54321
+    content-length 10
+
     hello, LAN
     #################################################################
+
+The `source` host is wrapped in square brackets when it is IPv6
+(`source [2001:db8::1]:54321`); `content-length` counts payload
+bytes, not characters.
 
 Stdout carries only framed payload content; status and usage
 messages go to stderr.

@@ -18,10 +18,13 @@ are all in play.
   tscript34-p0010 (v0.0.10). Backends are registered by name in
   `Backends` and selected with the CLI's `--backend=name` flag
   (default: `print`).
-- The `print` backend (`TextPrintBackend`) frames output with lines
-  of 63 '#'; text payloads print as UTF-8 text, anything else as a
-  one-line length+hex summary. Stdout carries only framed payload
-  content; status and usage messages go to stderr.
+- The `print` backend (`TextPrintBackend`) prints each datagram as
+  a framed block: a line of 63 '#', `source <host>:<port>` and
+  `content-length <n>` header lines (IPv6 hosts bracketed), a blank
+  line, the content, then the closing frame line. Text payloads
+  print as UTF-8 text; anything else as a one-line length+hex
+  summary. Stdout carries only framed blocks; status and usage
+  messages go to stderr.
 - The port is a required CLI argument; there is deliberately no
   default port.
 - Tests: JUnit 3 (`junit.framework.TestCase`). Tests must not

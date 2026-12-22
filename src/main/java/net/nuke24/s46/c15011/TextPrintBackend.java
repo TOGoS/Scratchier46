@@ -2,6 +2,8 @@ package net.nuke24.s46.c15011;
 
 import java.io.IOException;
 import java.io.PrintStream;
+import java.net.InetSocketAddress;
+import java.net.SocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CharsetDecoder;
@@ -11,9 +13,10 @@ import java.nio.charset.StandardCharsets;
 import net.nuke24.tscript34.p0010.ThrowingConsumer;
 
 /**
- * The starter backend: prints each payload to the output stream as a
- * framed block -- a line of {@link #FRAME_CHARACTER_COUNT} '#'
- * characters, the payload content, then the same frame line again.
+ * The starter backend: prints each datagram as a framed block --
+ * a line of {@link #FRAME_CHARACTER_COUNT} '#', then the header
+ * lines ({@code source} and {@code content-length}), a blank line,
+ * the payload content, then the same frame line again.
  *
  * <p>Payloads that decode as UTF-8 text (without stray control
  * characters) print as-is; anything else prints as a one-line
@@ -38,6 +41,13 @@ public final class TextPrintBackend implements ThrowingConsumer<Packet, IOExcept
 		String text = tryDecodeText(payload);
 		String body = text != null ? text : describeNonText(payload);
 		out.print(FRAME);
+		out.print('\n');
+		out.print("source ");
+		out.print(formatSender(packet.getSender()));
+		out.print('\n');
+		out.print("content-length ");
+		out.print(payload.length);
+		out.print('\n');
 		out.print('\n');
 		out.print(body);
 		if (body.isEmpty() || body.charAt(body.length() - 1) != '\n') out.print('\n');
@@ -84,5 +94,76 @@ public final class TextPrintBackend implements ThrowingConsumer<Packet, IOExcept
 		}
 		if (previewLength < payload.length) hex.append("...");
 		return "<" + payload.length + " non-text bytes: " + hex + ">";
+	}
+
+	/**
+	 * Formats a sender as {@code host:port}, wrapping the host in
+	 * square brackets (IPv6 style) when it contains a colon.
+	 * Non-{@link InetSocketAddress} senders fall back to their
+	 * toString. getHostString is used so no reverse lookup can stall
+	 * the receive path.
+	 */
+	static String formatSender(SocketAddress sender) {
+		if (sender instanceof InetSocketAddress) {
+			InetSocketAddress inetSender = (InetSocketAddress)sender;
+			String host = inetSender.getHostString();
+			if (host.indexOf(':') >= 0) host = "[" + compressIpv6(host) + "]";
+			return host + ":" + inetSender.getPort();
+		}
+		return String.valueOf(sender);
+	}
+
+	/**
+	 * Compresses the expanded form returned by InetAddress
+	 * (e.g. {@code 2001:db8:0:0:0:0:0:1}) to its RFC 5952 text
+	 * form ({@code 2001:db8::1}): the longest run of zero groups,
+	 * leftmost on a tie and only when it spans two or more groups,
+	 * becomes "::".  Anything that is not eight ':'-separated groups
+	 * (already-compressed input, dotted forms, empty groups) is
+	 * returned unchanged; a "%scope" suffix rides along untouched.
+	 */
+	static String compressIpv6(String hostAddress) {
+		int scopeIndex = hostAddress.indexOf('%');
+		String addressPart = scopeIndex >= 0 ? hostAddress.substring(0, scopeIndex) : hostAddress;
+		String scopePart = scopeIndex >= 0 ? hostAddress.substring(scopeIndex) : "";
+		String[] groups = addressPart.split(":", -1);
+		if (groups.length != 8) return hostAddress;
+		int bestStart = -1;
+		int bestLength = 0;
+		int runStart = -1;
+		int runLength = 0;
+		for (int i = 0; i < groups.length; i++) {
+			if (isZeroGroup(groups[i])) {
+				if (runStart < 0) runStart = i;
+				runLength++;
+				if (runLength > bestLength) {
+					bestStart = runStart;
+					bestLength = runLength;
+				}
+			} else {
+				runStart = -1;
+				runLength = 0;
+			}
+		}
+		if (bestLength <= 1) return hostAddress;
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i < bestStart; i++) {
+			if (i > 0) sb.append(':');
+			sb.append(groups[i]);
+		}
+		sb.append("::");
+		for (int i = bestStart + bestLength; i < groups.length; i++) {
+			if (i > bestStart + bestLength) sb.append(':');
+			sb.append(groups[i]);
+		}
+		return sb.toString() + scopePart;
+	}
+
+	private static boolean isZeroGroup(String group) {
+		if (group.isEmpty()) return false;
+		for (int i = 0; i < group.length(); i++) {
+			if (group.charAt(i) != '0') return false;
+		}
+		return true;
 	}
 }

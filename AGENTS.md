@@ -25,8 +25,10 @@ are all in play.
   print as UTF-8 text; anything else as a one-line length+hex
   summary. Stdout carries only framed blocks; status and usage
   messages go to stderr.
-- The port is a required CLI argument; there is deliberately no
-  default port.
+- The port rides in the required `--bind=<host>:<port>` argument;
+  there is deliberately no default port. `*` means all interfaces
+  (IPv4 and IPv6); IPv6 hosts are bracketed (`[::1]:9999`); a
+  second `--bind` is rejected until they become additive.
 - Tests: JUnit 3 (`junit.framework.TestCase`). Tests must not
   require external network access. Loopback-only socket tests are
   allowed (see `UDPListenerTest`) but must be timeout-guarded so a

@@ -95,7 +95,7 @@ public final class TextPrintBackend implements ThrowingConsumer<Packet, IOExcept
 		if (previewLength < payload.length) hex.append("...");
 		return "<" + payload.length + " non-text bytes: " + hex + ">";
 	}
-
+	
 	/**
 	 * Formats a sender as {@code host:port}, wrapping the host in
 	 * square brackets (IPv6 style) when it contains a colon.
@@ -112,7 +112,7 @@ public final class TextPrintBackend implements ThrowingConsumer<Packet, IOExcept
 		}
 		return String.valueOf(sender);
 	}
-
+	
 	/**
 	 * Compresses the expanded form returned by InetAddress
 	 * (e.g. {@code 2001:db8:0:0:0:0:0:1}) to its RFC 5952 text
@@ -158,7 +158,7 @@ public final class TextPrintBackend implements ThrowingConsumer<Packet, IOExcept
 		}
 		return sb.toString() + scopePart;
 	}
-
+	
 	private static boolean isZeroGroup(String group) {
 		if (group.isEmpty()) return false;
 		for (int i = 0; i < group.length(); i++) {

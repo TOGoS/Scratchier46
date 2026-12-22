@@ -22,6 +22,13 @@
 	</properties>
 
 	<dependencies>
+		<!-- ThrowingConsumer: the sink protocol shared by listener -> core -> backends.
+		     v0.0.10 is the first version to ship it (class files are Java 7 bytecode). -->
+		<dependency>
+			<groupId>net.nuke24.tscript34</groupId>
+			<artifactId>tscript34-p0010</artifactId>
+			<version>0.0.10</version>
+		</dependency>
 		<!-- JUnit 3: dependency-free enough; old-JRE-friendly; TestCase style. -->
 		<dependency>
 			<groupId>junit</groupId>
@@ -60,6 +67,25 @@
 						</manifest>
 					</archive>
 				</configuration>
+			</plugin>
+			<!-- tscript34-p0010 is a compile dependency, so fold it into the
+			     runnable jar; `java -jar target/s46-c15011-0.0.0.jar` must work
+			     without a surrounding classpath. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-shade-plugin</artifactId>
+				<version>3.5.1</version>
+				<configuration>
+					<createDependencyReducedPom>false</createDependencyReducedPom>
+				</configuration>
+				<executions>
+					<execution>
+						<phase>package</phase>
+						<goals>
+							<goal>shade</goal>
+						</goals>
+					</execution>
+				</executions>
 			</plugin>
 		</plugins>
 	</build>

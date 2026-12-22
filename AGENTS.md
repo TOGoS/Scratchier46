@@ -11,8 +11,11 @@ are all in play.
 ## Project shape
 
 - Java 8 (target; builds with `--release 8` on modern JDKs), Maven.
-- A blocking UDP receive loop (`UdpListener.listen`) hands each
-  datagram to a `PacketBackend`; backends are registered by name in
+- A blocking UDP receive loop (`UDPListener.listen`) pushes each
+  datagram as a `Packet` into the core (`MultiSink`); the
+  listener -> core hop and the core -> backend hop speak the same
+  protocol, `ThrowingConsumer<Packet, IOException>` from
+  tscript34-p0010 (v0.0.10). Backends are registered by name in
   `Backends` and selected with the CLI's `--backend=name` flag
   (default: `print`).
 - The `print` backend (`TextPrintBackend`) frames output with lines
@@ -23,7 +26,7 @@ are all in play.
   default port.
 - Tests: JUnit 3 (`junit.framework.TestCase`). Tests must not
   require external network access. Loopback-only socket tests are
-  allowed (see `UdpListenerTest`) but must be timeout-guarded so a
+  allowed (see `UDPListenerTest`) but must be timeout-guarded so a
   regression fails fast instead of hanging.
 
 ## Building and testing

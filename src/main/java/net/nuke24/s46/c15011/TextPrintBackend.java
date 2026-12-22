@@ -1,12 +1,14 @@
 package net.nuke24.s46.c15011;
 
+import java.io.IOException;
 import java.io.PrintStream;
-import java.net.SocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+
+import net.nuke24.tscript34.p0010.ThrowingConsumer;
 
 /**
  * The starter backend: prints each payload to the output stream as a
@@ -17,7 +19,7 @@ import java.nio.charset.StandardCharsets;
  * characters) print as-is; anything else prints as a one-line
  * {@code <N non-text bytes: hex...>} summary.
  */
-public final class TextPrintBackend implements PacketBackend {
+public final class TextPrintBackend implements ThrowingConsumer<Packet, IOException> {
 	public static final char FRAME_CHARACTER = '#';
 	public static final int FRAME_CHARACTER_COUNT = 63;
 	public static final String FRAME = repeat(FRAME_CHARACTER, FRAME_CHARACTER_COUNT);
@@ -31,7 +33,8 @@ public final class TextPrintBackend implements PacketBackend {
 		this.out = out;
 	}
 	
-	public @Override void onDatagram(SocketAddress sender, byte[] payload) {
+	public @Override void accept(Packet packet) {
+		byte[] payload = packet.getPayload();
 		String text = tryDecodeText(payload);
 		String body = text != null ? text : describeNonText(payload);
 		out.print(FRAME);

@@ -32,9 +32,9 @@ public class UDPListenerTest extends TestCase {
 		DatagramSocket sendSocket = new DatagramSocket();
 		Thread listenerThread = new Thread(() -> {
 			try {
-				UDPListener.listen(listenSocket, (sender, payload) -> {
-					senderRef.set(sender);
-					payloadRef.set(payload);
+				UDPListener.listen(listenSocket, packet -> {
+					senderRef.set(packet.getSender());
+					payloadRef.set(packet.getPayload());
 					received.countDown();
 				});
 			} catch (IOException e) {

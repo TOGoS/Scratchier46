@@ -23,7 +23,7 @@ public class TextPrintBackendTest extends TestCase {
 	}
 	
 	private String print(byte[] payload) throws Exception {
-		backend.onDatagram(SENDER, payload);
+		backend.accept(new Packet(SENDER, payload));
 		out.flush();
 		return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
 	}

@@ -8,7 +8,7 @@ framed by lines of 63 '#' characters.
 ## Usage
 
     mvn package
-    java -jar target/s46-c15011-0.0.0.jar [options] port
+    java -jar target/s46-c15011-0.0.1-SNAPSHOT.jar [options] port
 
 There is no default port; the port argument is required.
 
@@ -31,9 +31,12 @@ messages go to stderr.
 
 ## Backends
 
-A backend is a `PacketBackend`: one method, given the sender's
-address and the datagram's payload. Register new ones by name in
-`Backends`; the CLI's `--backend=name` flag selects among them.
+A backend is a `ThrowingConsumer<Packet, IOException>`: one method,
+given the received `Packet` (sender address + payload bytes). The
+listener pushes packets into the core `MultiSink` with that same
+protocol, and the core fans each packet out to every backend.
+Register new backends by name in `Backends`; the CLI's
+`--backend=name` flag selects among them.
 The `print` backend (the default) prints text payloads as UTF-8
 text; payloads that are not text print as a one-line
 `<N non-text bytes: hex>` summary.

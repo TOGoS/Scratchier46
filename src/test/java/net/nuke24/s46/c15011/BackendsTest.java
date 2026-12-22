@@ -1,9 +1,11 @@
 package net.nuke24.s46.c15011;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.PrintStream;
 
 import junit.framework.TestCase;
+import net.nuke24.tscript34.p0010.ThrowingConsumer;
 
 /** Backend name registry; no sockets involved. */
 public class BackendsTest extends TestCase {
@@ -16,7 +18,7 @@ public class BackendsTest extends TestCase {
 	}
 	
 	public void testCreatePrintBackend() {
-		PacketBackend backend = Backends.create(
+		ThrowingConsumer<Packet, IOException> backend = Backends.create(
 			Backends.DEFAULT_NAME,
 			new PrintStream(new ByteArrayOutputStream())
 		);

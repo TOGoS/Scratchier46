@@ -6,6 +6,9 @@ import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.UnknownHostException;
+import java.util.Collections;
+
+import net.nuke24.tscript34.p0010.ThrowingConsumer;
 
 /**
  * CLI: listen for UDP datagrams on the given port and hand each one
@@ -79,20 +82,24 @@ public final class Main {
 			return 2;
 		}
 		
-		final PacketBackend backend;
+		final ThrowingConsumer<Packet, IOException> backend;
 		try {
 			backend = Backends.create(backendName, out);
 		} catch (IllegalArgumentException e) {
 			err.println(e.getMessage());
 			return 2;
 		}
+		// The core speaks the same protocol toward backends as the
+		// listener speaks toward it; today it fans out to one.
+		ThrowingConsumer<Packet, IOException> core =
+			new MultiSink(Collections.singletonList(backend));
 		
 		InetSocketAddress bindPoint = bindAddress == null
 			? new InetSocketAddress(port)
 			: new InetSocketAddress(bindAddress, port);
 		try (DatagramSocket socket = new DatagramSocket(bindPoint)) {
 			err.println("Listening on " + socket.getLocalSocketAddress() + " (backend: " + backendName + ")");
-			UDPListener.listen(socket, backend);
+			UDPListener.listen(socket, core);
 			return 0;
 		} catch (IOException e) {
 			err.println("Could not listen on " + bindPoint + ": " + e);

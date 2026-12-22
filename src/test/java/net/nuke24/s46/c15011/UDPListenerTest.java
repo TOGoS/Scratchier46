@@ -18,7 +18,7 @@ import junit.framework.TestCase;
  * Loopback-only round trip: never touches the external network, and
  * timeout-guarded so a regression fails fast instead of hanging.
  */
-public class UdpListenerTest extends TestCase {
+public class UDPListenerTest extends TestCase {
 	private static final long WAIT_SECONDS = 5;
 	
 	public void testReceivesDatagramSentFromLoopback() throws Exception {
@@ -32,7 +32,7 @@ public class UdpListenerTest extends TestCase {
 		DatagramSocket sendSocket = new DatagramSocket();
 		Thread listenerThread = new Thread(() -> {
 			try {
-				UdpListener.listen(listenSocket, (sender, payload) -> {
+				UDPListener.listen(listenSocket, (sender, payload) -> {
 					senderRef.set(sender);
 					payloadRef.set(payload);
 					received.countDown();

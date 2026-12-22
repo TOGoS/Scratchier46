@@ -10,11 +10,11 @@ import java.util.Arrays;
  * Blocking receive loop: reads datagrams off a socket and hands each
  * one's payload to a {@link PacketBackend}.
  */
-public final class UdpListener {
+public final class UDPListener {
 	/** UDP payloads top out below this; the buffer just needs to be big enough. */
 	public static final int MAX_PAYLOAD_LENGTH = 65535;
 	
-	private UdpListener() {}
+	private UDPListener() {}
 	
 	public static void listen(DatagramSocket socket, PacketBackend backend) throws IOException {
 		byte[] buffer = new byte[MAX_PAYLOAD_LENGTH];

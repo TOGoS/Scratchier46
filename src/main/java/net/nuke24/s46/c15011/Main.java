@@ -92,7 +92,7 @@ public final class Main {
 			: new InetSocketAddress(bindAddress, port);
 		try (DatagramSocket socket = new DatagramSocket(bindPoint)) {
 			err.println("Listening on " + socket.getLocalSocketAddress() + " (backend: " + backendName + ")");
-			UdpListener.listen(socket, backend);
+			UDPListener.listen(socket, backend);
 			return 0;
 		} catch (IOException e) {
 			err.println("Could not listen on " + bindPoint + ": " + e);
